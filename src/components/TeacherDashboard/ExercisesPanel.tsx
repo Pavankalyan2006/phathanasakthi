@@ -75,6 +75,14 @@ export const ExercisesPanel: React.FC<{ grade: string; grades?: string[]; onSele
           <p className="text-xs text-stone-600">
             {EPISODES_PER_CLASS} episodes per module for {grade}. <b>Practised</b> = the child ticked the practice checklist; <b>verified</b> = you saw them do it; <b>watched</b> = watched only, not counted as practice.
           </p>
+          {data?.publication && (
+            <p className="mt-1 text-xs font-bold text-stone-700" role="status">
+              Open to children:{' '}
+              {EXERCISE_MODULES.map((m) => `${m === 'yoga' ? 'Yoga' : 'Karate'} ${data.publication![m].published} of ${data.publication![m].total}`).join(' · ')}
+              {EXERCISE_MODULES.some((m) => data.publication![m].published < data.publication![m].total) &&
+                ' — the others are waiting for a qualified instructor\'s review before children can use them.'}
+            </p>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <div role="tablist" aria-label="Class" className="flex flex-wrap gap-1.5">

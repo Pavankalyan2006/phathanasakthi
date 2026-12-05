@@ -91,6 +91,17 @@ export const SchoolExercisesPanel: React.FC<{ schoolId?: string; onOpenClass?: (
         )}
         {data && (
           <>
+            {data.publication && (
+              <p className="rounded-xl bg-sky-50 px-4 py-2 text-xs font-bold text-sky-900" role="status">
+                Curriculum review (Classes 1-10):{' '}
+                {(['yoga', 'karate'] as const)
+                  .map((m) => {
+                    const c = data.publication![m];
+                    return `${m === 'yoga' ? 'Yoga' : 'Karate'}: ${c.published} of ${c.total} published, ${c.approved} reviewed, ${c.awaiting_review} awaiting review, ${c.changes_requested} changes requested`;
+                  })
+                  .join(' · ')}
+              </p>
+            )}
             {data.truncated && <p className="rounded-xl bg-amber-50 px-4 py-2 text-xs font-bold text-amber-900">Very large school: only the first 50,000 progress records were counted.</p>}
             <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5">
               <Stat label="Children" value={data.totals.students} />

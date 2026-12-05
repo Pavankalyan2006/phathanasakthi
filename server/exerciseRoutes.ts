@@ -5,13 +5,16 @@
 //   exerciseProgress/{studentId}_{episodeId}  one record per child per episode
 //   students/{id}.exerciseInstructor / exerciseSuitability / exerciseDays
 //   exerciseContent/{episodeId}               a superadmin's edit (draft/published/archived)
-//   exerciseContentAudit/{auto}               every content change
+//   exerciseContentAudit/{auto}               every content change and review action
+//   exerciseReviews/{episodeId}               curriculum review + publication (review.ts):
+//                                             children only get approved AND published episodes
 // Identity always comes from the signed-in profile, never from the request.
 import { Router, Response } from "express";
 import { FieldValue, Query } from "firebase-admin/firestore";
 import { episodeById, episodesFor } from "../src/data/exercises/catalogue";
 import { ContentOverride, applyOverride, checkOverride } from "../src/data/exercises/content";
 import { earnedBadges } from "../src/data/exercises/progress";
+import { EpisodeReview, ReviewRequest, applyReviewAction, reviewCounts, reviewOf, visibleToStudents } from "../src/data/exercises/review";
 import { EXERCISE_LEVELS, EXERCISE_MODULES, isExerciseModule } from "../src/data/exercises/types";
 import { gradeNum } from "../src/data/grades";
 import { getFirebaseAdmin } from "./firebaseAdmin";
@@ -36,6 +39,7 @@ const router = Router();
 const PROGRESS = "exerciseProgress";
 const CONTENT = "exerciseContent";
 const AUDIT = "exerciseContentAudit";
+const REVIEWS = "exerciseReviews";
 
 const student = [requireFirebaseUser, requireRole(["student"])];
 const staff = [requireFirebaseUser, requireRole(["faculty", "admin", "superadmin"]), rateLimit("exercises-staff", 60, 60_000)];
@@ -66,6 +70,33 @@ async function overridesForClass(classNum: number): Promise<ContentOverride[]> {
     console.warn("[EXERCISES] content overrides unavailable:", error?.message || error);
     return [];
   }
+}
+
+/* ---------------- review / publication (cached a minute) ---------------- */
+
+let reviewCache: { at: number; byId: Map<string, EpisodeReview> } | null = null;
+async function allReviews(): Promise<Map<string, EpisodeReview>> {
+  if (reviewCache && Date.now() - reviewCache.at < 60_000) return reviewCache.byId;
+  const snap = await getFirebaseAdmin().db.collection(REVIEWS).get();
+  const byId = new Map(snap.docs.map((d) => [d.id, d.data() as EpisodeReview]));
+  reviewCache = { at: Date.now(), byId };
+  return byId;
+}
+
+/** Ids of a class's episodes children may use. Fails closed: nothing is open when reviews can't be read. */
+async function publishedIdsForClass(classNum: number): Promise<string[]> {
+  try {
+    const reviews = await allReviews();
+    return EXERCISE_MODULES.flatMap((m) => episodesFor(m, classNum).map((e) => e.id)).filter((id) => visibleToStudents(reviews.get(id)));
+  } catch (error: any) {
+    console.warn("[EXERCISES] reviews unavailable:", error?.message || error);
+    return [];
+  }
+}
+
+async function publicationForClass(classNum: number) {
+  const reviews = await allReviews();
+  return Object.fromEntries(EXERCISE_MODULES.map((m) => [m, reviewCounts(episodesFor(m, classNum).map((e) => e.id), reviews)]));
 }
 
 const recordList = (docs: FirebaseFirestore.QueryDocumentSnapshot[]) => docs.map((d) => d.data() as StoredProgress);
@@ -115,6 +146,7 @@ router.get("/student/exercises", ...student, rateLimit("student-exercises", 60, 
       days,
       badges: earnedBadges(records, days),
       content: await overridesForClass(classNum),
+      published: await publishedIdsForClass(classNum),
       stars: s.stars || 0,
     });
   } catch (error: any) {
@@ -140,6 +172,9 @@ router.post(
     const episodeId = String(req.params.episodeId || "");
     const episode = episodeById(episodeId);
     if (!episode) return res.status(404).json({ error: "Unknown episode." });
+    if (!(await publishedIdsForClass(episode.classNum)).includes(episode.id)) {
+      return res.status(403).json({ error: "This lesson is not open yet: it is still being checked by an instructor." });
+    }
     const { db } = getFirebaseAdmin();
     const studentRef = db.collection("students").doc(id);
     const progressRef = db.collection(PROGRESS).doc(progressDocId(id, episode.id));
@@ -252,6 +287,7 @@ router.get("/class/:grade/exercises", ...staff, async (req: AuthenticatedRequest
     const PAGE = 50;
     return res.json({
       ...view,
+      publication: await publicationForClass(gradeNum(grade)),
       review: view.review.slice((page - 1) * PAGE, page * PAGE),
       reviewTotal: view.review.length,
       page,
@@ -392,7 +428,11 @@ router.get("/school/exercises", ...admins, async (req: AuthenticatedRequest, res
       teachers: teachers.filter((t) => t.active).map((t) => ({ uid: t.uid, name: t.name, grades: t.grades })),
       records: recordList(progressSnap.docs),
     });
-    return res.json({ school: { id: school.id, name: school.name }, ...report, truncated: progressSnap.size >= 50000 });
+    const reviews = await allReviews();
+    const publication = Object.fromEntries(
+      EXERCISE_MODULES.map((m) => [m, reviewCounts(Array.from({ length: 10 }, (_, i) => episodesFor(m, i + 1).map((e) => e.id)).flat(), reviews)]),
+    );
+    return res.json({ school: { id: school.id, name: school.name }, ...report, publication, truncated: progressSnap.size >= 50000 });
   } catch (error: any) {
     console.error("[EXERCISES] school report error:", error?.message || error);
     return res.status(500).json({ error: "Could not load the school's exercise report." });
@@ -412,14 +452,22 @@ router.get("/exercises/content", ...admins, async (req: AuthenticatedRequest, re
   const classNum = Math.min(10, Math.max(1, gradeNum(String(req.query.grade || "Class 1"))));
   try {
     const episodes = episodesFor(module, classNum);
-    const snaps = await getFirebaseAdmin().db.getAll(...episodes.map((e) => getFirebaseAdmin().db.collection(CONTENT).doc(e.id)));
+    const [snaps, reviews] = await Promise.all([
+      getFirebaseAdmin().db.getAll(...episodes.map((e) => getFirebaseAdmin().db.collection(CONTENT).doc(e.id))),
+      allReviews(),
+    ]);
     const edits = new Map(snaps.filter((s) => s.exists).map((s) => [s.id, s.data() as ContentOverride]));
     return res.json({
       module,
       classNum,
+      publication: reviewCounts(episodes.map((e) => e.id), reviews),
+      canEdit: req.appUser?.role === "superadmin",
       episodes: episodes.map((e) => {
         const o = edits.get(e.id);
+        const r = reviewOf(reviews, e.id);
         return {
+          kind: e.kind,
+          review: { status: r.status, published: r.published, reviewedBy: r.reviewedBy || null, qualification: r.qualification || null, note: r.note || null, reviewedAt: r.reviewedAt || null },
           id: e.id,
           number: e.number,
           level: e.level,
@@ -443,10 +491,12 @@ router.get("/exercises/content/:id", ...admins, async (req: AuthenticatedRequest
   if (!episode) return res.status(404).json({ error: "Unknown episode." });
   try {
     const { db } = getFirebaseAdmin();
-    const [snap, auditSnap] = await Promise.all([
+    const [snap, auditSnap, reviewSnap] = await Promise.all([
       db.collection(CONTENT).doc(episode.id).get(),
       db.collection(AUDIT).where("episodeId", "==", episode.id).get(),
+      db.collection(REVIEWS).doc(episode.id).get(),
     ]);
+    const review = reviewOf(reviewSnap.exists ? { [episode.id]: reviewSnap.data() as EpisodeReview } : {}, episode.id);
     const override = snap.exists ? (snap.data() as ContentOverride) : null;
     const audit = auditSnap.docs
       .map((d) => d.data())
@@ -454,7 +504,7 @@ router.get("/exercises/content/:id", ...admins, async (req: AuthenticatedRequest
       .slice(0, 30);
     // What children would see if this edit were published.
     const preview = override ? applyOverride(episode, { ...override, status: "published" }) : episode;
-    return res.json({ episode, override, preview, audit, canEdit: req.appUser?.role === "superadmin" });
+    return res.json({ episode, override, preview, audit, review, canEdit: req.appUser?.role === "superadmin" });
   } catch (error: any) {
     console.error("[EXERCISES] content detail error:", error?.message || error);
     return res.status(500).json({ error: "Could not load this episode." });
@@ -542,6 +592,67 @@ router.post("/exercises/content/:id/archive", ...superadmin, async (req: Authent
   } catch (error: any) {
     console.error("[EXERCISES] content archive error:", error?.message || error);
     return res.status(500).json({ error: "Could not archive." });
+  }
+});
+
+/* ---------------------------------------------------------------
+   POST /api/exercises/review   (superadmin)
+   { episodeIds[≤50], action: approve|request_changes|publish|unpublish|reset,
+     reviewedBy, qualification, confirmSafety, note }
+   Records a qualified instructor's review and publishes / hides episodes.
+   Approval never publishes by itself, and nothing unreviewed can be published.
+   Each episode is checked on its own; the answer lists what was done and what
+   was refused.
+---------------------------------------------------------------- */
+router.post("/exercises/review", ...superadmin, async (req: AuthenticatedRequest, res: Response) => {
+  const ids: string[] = Array.isArray(req.body?.episodeIds) ? Array.from(new Set(req.body.episodeIds.map(String))).slice(0, 50) as string[] : [];
+  const episodes = ids.map((id) => episodeById(id)).filter(Boolean);
+  if (!episodes.length) return res.status(400).json({ error: "Choose at least one episode." });
+  const request: ReviewRequest = {
+    action: req.body?.action,
+    reviewedBy: req.body?.reviewedBy,
+    qualification: req.body?.qualification,
+    note: req.body?.note,
+    confirmSafety: req.body?.confirmSafety,
+  };
+  const by = String(req.appUser?.name || req.appUser?.email || "superadmin").slice(0, 80);
+  try {
+    const { db } = getFirebaseAdmin();
+    const at = new Date().toISOString();
+    const done: string[] = [];
+    const refused: { episodeId: string; errors: string[] }[] = [];
+    await db.runTransaction(async (tx) => {
+      const refs = episodes.map((e) => db.collection(REVIEWS).doc(e!.id));
+      const snaps = await tx.getAll(...refs);
+      done.length = 0;
+      refused.length = 0;
+      snaps.forEach((snap, i) => {
+        const episodeId = episodes[i]!.id;
+        const prev = reviewOf(snap.exists ? { [episodeId]: snap.data() as EpisodeReview } : {}, episodeId);
+        const next = applyReviewAction(prev, request, at, by);
+        if ("errors" in next) return refused.push({ episodeId, errors: next.errors });
+        tx.set(refs[i], withoutUndefined({ ...next.review, episodeId }));
+        tx.set(db.collection(AUDIT).doc(), withoutUndefined({
+          episodeId,
+          action: `review_${request.action}`,
+          version: next.review.version,
+          by: req.firebaseUser?.uid || null,
+          byName: by,
+          at,
+          reviewedBy: next.review.reviewedBy,
+          qualification: next.review.qualification,
+          note: next.review.note,
+          published: next.review.published,
+        }));
+        done.push(episodeId);
+      });
+    });
+    reviewCache = null;
+    if (!done.length) return res.status(400).json({ error: refused[0]?.errors[0] || "Nothing changed.", errors: refused[0]?.errors || [], refused });
+    return res.json({ done, refused });
+  } catch (error: any) {
+    console.error("[EXERCISES] review error:", error?.message || error);
+    return res.status(500).json({ error: "Could not save the review." });
   }
 });
 

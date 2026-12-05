@@ -208,6 +208,11 @@ const S = {
     Telugu: 'ఈ యాప్ మీ కెమెరాను ఎప్పుడూ వాడదు. మీ ప్రగతి మీకు, మీ ఉపాధ్యాయులకు మాత్రమే కనిపిస్తుంది.',
     Hindi: 'यह ऐप कभी तुम्हारा कैमरा नहीं इस्तेमाल करता। तुम्हारी प्रगति सिर्फ़ तुम और तुम्हारे शिक्षक देखते हैं।',
   },
+  notReviewedYet: {
+    English: 'These lessons are still being checked by a trained instructor. They will open here soon.',
+    Telugu: 'ఈ పాఠాలను శిక్షణ పొందిన బోధకులు ఇంకా పరిశీలిస్తున్నారు. త్వరలో ఇక్కడ తెరుచుకుంటాయి.',
+    Hindi: 'इन पाठों की जाँच अभी एक प्रशिक्षित प्रशिक्षक कर रहे हैं। ये जल्द ही यहाँ खुलेंगे।',
+  },
   loading: { English: 'Loading…', Telugu: 'లోడ్ అవుతోంది…', Hindi: 'लोड हो रहा है…' },
   loadFailed: {
     English: 'Could not load your exercises. Check the internet and try again.',

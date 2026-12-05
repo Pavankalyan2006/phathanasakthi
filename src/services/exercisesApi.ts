@@ -13,6 +13,7 @@ import type {
   Suitability,
 } from '../data/exercises/types';
 import type { BadgeId, ModuleSummary } from '../data/exercises/progress';
+import type { EpisodeReview, ReviewAction, ReviewCounts, ReviewStatus } from '../data/exercises/review';
 import { todayLocal } from './exerciseDay';
 
 export class ApiError extends Error {
@@ -50,6 +51,8 @@ export interface MyExercises {
   days: string[];
   badges: BadgeId[];
   content: ContentOverride[];
+  /** Episodes of this class reviewed by an instructor and published (only these are shown). */
+  published: string[];
   stars: number;
 }
 
@@ -114,6 +117,8 @@ export interface ClassExercises {
   page: number;
   pages: number;
   episodesPerModule: number;
+  /** How many of this class's episodes are reviewed / published (children see only published ones). */
+  publication?: Record<ExerciseModule, ReviewCounts>;
 }
 
 export interface EpisodeRow {
@@ -159,6 +164,7 @@ export const classExercisesApi = {
 /* ---------------- headmaster / superadmin ---------------- */
 
 export interface SchoolExercises {
+  publication?: Record<ExerciseModule, ReviewCounts>;
   school: { id: string; name: string };
   from: string;
   to: string;
@@ -189,6 +195,8 @@ export interface ContentListItem {
   updatedAt: string | null;
   updatedBy: string | null;
   safetyReviewedBy: string | null;
+  kind: 'single' | 'pair' | 'flow';
+  review: { status: ReviewStatus; published: boolean; reviewedBy: string | null; qualification: string | null; note: string | null; reviewedAt: string | null };
 }
 
 export interface ContentDetail {
@@ -197,6 +205,7 @@ export interface ContentDetail {
   preview: ExerciseEpisode;
   audit: { action: string; version: number; byName: string; at: string; safetyReviewedBy?: string }[];
   canEdit: boolean;
+  review: EpisodeReview;
 }
 
 export const schoolExercisesApi = {
@@ -206,7 +215,7 @@ export const schoolExercisesApi = {
     return call<SchoolExercises>(`/api/school/exercises?${params}`);
   },
   contentList: (module: ExerciseModule, classNum: number) =>
-    call<{ episodes: ContentListItem[] }>(`/api/exercises/content?module=${module}&grade=${encodeURIComponent(`Class ${classNum}`)}`),
+    call<{ episodes: ContentListItem[]; publication: ReviewCounts; canEdit: boolean }>(`/api/exercises/content?module=${module}&grade=${encodeURIComponent(`Class ${classNum}`)}`),
   contentDetail: (id: string) => call<ContentDetail>(`/api/exercises/content/${encodeURIComponent(id)}`),
   saveDraft: (id: string, override: Partial<ContentOverride>) =>
     call<{ override: ContentOverride }>(`/api/exercises/content/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(override) }),
@@ -216,4 +225,6 @@ export const schoolExercisesApi = {
       body: JSON.stringify({ safetyReviewedBy }),
     }),
   archive: (id: string) => call<{ ok: true }>(`/api/exercises/content/${encodeURIComponent(id)}/archive`, { method: 'POST', body: '{}' }),
+  review: (body: { episodeIds: string[]; action: ReviewAction; reviewedBy?: string; qualification?: string; confirmSafety?: boolean; note?: string }) =>
+    call<{ done: string[]; refused: { episodeId: string; errors: string[] }[] }>('/api/exercises/review', { method: 'POST', body: JSON.stringify(body) }),
 };
