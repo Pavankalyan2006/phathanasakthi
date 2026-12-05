@@ -640,6 +640,7 @@ export type AppViewRoute =
   | 'student_library'
   | 'learn_play'
   | 'dictionary'
+  | 'exercises'
   | 'voice_setup'
   | 'reader'
   | 'student_profile'

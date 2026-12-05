@@ -36,6 +36,7 @@ import { LoginPage } from './components/Pages/LoginPage';
 import { ReadAlongReader } from './components/ReadAlongReader';
 import { VoiceSetupPage } from './components/Pages/VoiceSetupPage';
 import { WordDictionaryPage } from './components/Pages/WordDictionaryPage';
+import ExercisesPage from './components/exercises/ExercisesPage';
 
 import {
   markQuizBonus,
@@ -178,6 +179,9 @@ export default function App() {
         path = '/details';
       } else if (target === 'dictionary') {
         path = '/dictionary';
+      } else if (target === 'exercises') {
+        // Sub-pages (/exercises/yoga/...) are kept by ExercisesPage itself.
+        path = window.location.pathname.startsWith('/exercises') ? window.location.pathname : '/exercises';
       } else if (target === 'student_profile') {
         path = '/profile';
       } else if (target === 'reader') {
@@ -220,6 +224,11 @@ export default function App() {
 
       if (path.startsWith('/dictionary')) {
         setCurrentRoute('dictionary');
+        return;
+      }
+
+      if (path.startsWith('/exercises')) {
+        setCurrentRoute('exercises');
         return;
       }
 
@@ -769,6 +778,7 @@ export default function App() {
           ) : (
             <StudentLibraryPage
               onOpenDictionary={() => navigateTo('dictionary')}
+              onOpenExercises={() => navigateTo('exercises')}
               onOpenLab={handleOpenLab}
               stories={stories}
               student={currentStudent}
@@ -887,6 +897,14 @@ export default function App() {
             onOpenRewardChest={() => setShowRewardModal(true)}
             onOpenCertificateModal={() => setShowCertificateModal(true)}
             onRefreshStudent={refreshStudentState}
+          />
+        )}
+
+        {currentRoute === 'exercises' && (
+          <ExercisesPage
+            student={currentStudent}
+            onBack={() => navigateTo('student_library')}
+            onStudentChanged={refreshStudentState}
           />
         )}
 
