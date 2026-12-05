@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { BarChart3, BookOpen, ClipboardList, GraduationCap, Layers, Loader2, RefreshCw, School, Users } from 'lucide-react';
+import { BarChart3, BookOpen, ClipboardList, Dumbbell, GraduationCap, Layers, Loader2, RefreshCw, School, Users } from 'lucide-react';
 import { backendApi, SchoolOverview } from '../../services/backendApi';
 import { soundEffects } from '../../services/soundEffects';
 import { ClassDashboard, ClassView } from '../TeacherDashboard/ClassDashboard';
@@ -11,12 +11,15 @@ import { PublishedBooksPanel } from '../TeacherDashboard/PublishedBooksPanel';
 import { SchoolRegistersPanel } from '../TeacherDashboard/SchoolRegistersPanel';
 import { BarList, ColumnChart } from '../TeacherDashboard/charts';
 import { downloadCsv } from '../../services/csv';
+import { SchoolExercisesPanel } from '../TeacherDashboard/SchoolExercisesPanel';
+import { ExercisesPanel } from '../TeacherDashboard/ExercisesPanel';
+import { ExerciseContentPanel } from '../TeacherDashboard/ExerciseContentPanel';
 
 interface SchoolAdminPageProps {
   onNavigate: (route: string) => void;
 }
 
-type AdminTab = 'overview' | 'registers' | 'classes' | 'teachers' | 'students' | 'books';
+type AdminTab = 'overview' | 'registers' | 'classes' | 'teachers' | 'students' | 'books' | 'exercises';
 const TABS: { id: AdminTab; label: string; icon: React.FC<{ className?: string }> }[] = [
   { id: 'overview', label: 'School overview', icon: BarChart3 },
   { id: 'registers', label: 'Registers & FLN', icon: ClipboardList },
@@ -24,6 +27,7 @@ const TABS: { id: AdminTab; label: string; icon: React.FC<{ className?: string }
   { id: 'teachers', label: 'Teachers', icon: GraduationCap },
   { id: 'students', label: 'Students & roll numbers', icon: Users },
   { id: 'books', label: 'Published books', icon: BookOpen },
+  { id: 'exercises', label: 'Exercises (Yoga & Karate)', icon: Dumbbell },
 ];
 
 const shortDay = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
@@ -292,6 +296,18 @@ export const SchoolAdminPage: React.FC<SchoolAdminPageProps> = () => {
           ))}
         {tab === 'students' && <RosterPanel grade={grade} onSelectGrade={setGrade} />}
         {tab === 'books' && <PublishedBooksPanel refreshKey={0} />}
+        {tab === 'exercises' && (
+          <div className="space-y-6">
+            <SchoolExercisesPanel
+              onOpenClass={(g) => {
+                setGrade(g);
+                window.setTimeout(() => document.getElementById('exercises-panel')?.scrollIntoView({ behavior: 'smooth' }), 50);
+              }}
+            />
+            <ExercisesPanel grade={grade} onSelectGrade={setGrade} />
+            <ExerciseContentPanel />
+          </div>
+        )}
       </main>
       <MitraAgentLauncher contextHint={`Headmaster dashboard · ${tab} · ${grade}`} />
     </div>

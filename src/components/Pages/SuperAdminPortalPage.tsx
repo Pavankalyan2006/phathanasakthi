@@ -13,6 +13,7 @@ import {
   Mail,
   RefreshCw,
   Terminal,
+  Dumbbell,
   FileCheck,
   AlertTriangle,
   LogOut,
@@ -25,6 +26,8 @@ import { offlineStorage } from '../../services/offlineStorage';
 import { soundEffects } from '../../services/soundEffects';
 import { SchoolInfo, SystemTelemetry, AuditLog } from '../../types';
 import { SystemCheckPanel } from './SystemCheckPanel';
+import { ExerciseContentPanel } from '../TeacherDashboard/ExerciseContentPanel';
+import { SchoolExercisesPanel } from '../TeacherDashboard/SchoolExercisesPanel';
 
 interface SuperAdminPortalProps {
   onNavigate: (route: string) => void;
@@ -40,7 +43,7 @@ export const SuperAdminPortalPage: React.FC<SuperAdminPortalProps> = ({ onNaviga
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
   const [schools, setSchools] = useState<SchoolInfo[]>([]);
   const [telemetryError, setTelemetryError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'overview' | 'schools' | 'telemetry' | 'audit_logs'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'schools' | 'telemetry' | 'audit_logs' | 'exercises'>('overview');
 
   // Check if session is already superadmin
   useEffect(() => {
@@ -268,6 +271,7 @@ export const SuperAdminPortalPage: React.FC<SuperAdminPortalProps> = ({ onNaviga
             { id: 'schools', label: 'Multi-School Network', icon: Building },
             { id: 'telemetry', label: 'Gemini AI Telemetry', icon: Cpu },
             { id: 'audit_logs', label: 'System Audit Logs', icon: Terminal },
+            { id: 'exercises', label: 'Exercises content & report', icon: Dumbbell },
           ] as const
         ).map((tab) => {
           const Icon = tab.icon;
@@ -470,6 +474,13 @@ export const SuperAdminPortalPage: React.FC<SuperAdminPortalProps> = ({ onNaviga
               </div>
             </div>
             {telemetryError && <p className="text-xs text-rose-400">{telemetryError}</p>}
+          </div>
+        )}
+
+        {activeTab === 'exercises' && (
+          <div className="space-y-6">
+            <ExerciseContentPanel />
+            <SchoolExercisesPanel />
           </div>
         )}
 
