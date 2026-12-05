@@ -18,6 +18,7 @@ import curriculumRouter from "./server/curriculumRoutes";
 import { createTeacherAgentRouter } from "./server/teacherAgent";
 import classRouter, { createClassPlanRouter } from "./server/classRoutes";
 import schoolRouter from "./server/schoolRoutes";
+import exerciseRouter from "./server/exerciseRoutes";
 import dictionaryRouter from "./server/dictionary";
 import { createTutorRouter } from "./server/tutorRoutes";
 import { createFlnRouter } from "./server/flnRoutes";
@@ -167,6 +168,7 @@ app.use("/api", dictionaryRouter);
 app.use("/api", createTutorRouter((prompt, options) => generateWithOllama(prompt, options as TextGenerationOptions)));
 app.use("/api", createFlnRouter((prompt, options) => generateWithOllama(prompt, options as TextGenerationOptions)));
 app.use("/api", schoolRouter);
+app.use("/api", exerciseRouter);
 app.use("/api", createClassPlanRouter((prompt, options) => generateWithOllama(prompt, options as TextGenerationOptions)));
 app.use("/api", createTeacherAgentRouter((prompt, options) => generateWithOllama(prompt, options as TextGenerationOptions)));
 /* =========================================================

@@ -9,6 +9,7 @@ import { effectiveReadingLevel, isReadingLevel } from "../src/data/readingLevels
 import { isEasySetting, isUiLang } from "../src/data/uiStrings";
 import { PRACTICE_KIND_LIST } from "../src/data/practice";
 import { MATHS_TEST_KINDS } from "../src/data/mathsTest";
+import { isInstructorId } from "../src/data/exercises/types";
 import { getFirebaseAdmin, isFirebaseAdminConfigured } from "./firebaseAdmin";
 import { AuthenticatedRequest, requireFirebaseUser, requireRole } from "./firebaseRoutes";
 import { forgetProfile, rateLimit } from "./security";
@@ -65,6 +66,10 @@ export function studentView(id: string, s: any) {
     // child's screens (null = English), set by the child or the teacher.
     easyMode: isEasySetting(s.easyMode) ? s.easyMode : null,
     appLanguage: isUiLang(s.appLanguage) ? s.appLanguage : null,
+    // Exercises: the guide the child picked (presentation only) and the levels
+    // a teacher has opened (src/data/exercises).
+    exerciseInstructor: isInstructorId(s.exerciseInstructor) ? s.exerciseInstructor : null,
+    exerciseSuitability: s.exerciseSuitability && typeof s.exerciseSuitability === "object" ? s.exerciseSuitability : {},
   };
 }
 
@@ -234,7 +239,7 @@ router.post("/auth/student-login", rateLimit("student-login", 120, 60_000), code
 
 // The child's own calendar day (India is UTC+5:30, so a UTC day would split
 // a school morning). Accepted only within a day of the server's clock.
-function clientDay(value: unknown, now: Date): string {
+export function clientDay(value: unknown, now: Date): string {
   const v = String(value || "");
   if (/^\d{4}-\d{2}-\d{2}$/.test(v)) {
     const t = Date.parse(`${v}T12:00:00Z`);
@@ -244,7 +249,7 @@ function clientDay(value: unknown, now: Date): string {
 }
 
 // Any activity on a new day extends (or restarts) the streak.
-function nextStreak(s: any, day: string, _now: Date): number {
+export function nextStreak(s: any, day: string, _now: Date): number {
   const yesterday = todayKey(new Date(Date.parse(`${day}T12:00:00Z`) - 86_400_000));
   if (s.lastActiveDate === day) return s.streakDays || 1;
   return s.lastActiveDate === yesterday ? (s.streakDays || 0) + 1 : 1;
@@ -292,6 +297,10 @@ export function prefsUpdate(body: any): Record<string, unknown> | string {
     if (body.appLanguage === "auto") update.appLanguage = FieldValue.delete();
     else if (isUiLang(body.appLanguage)) update.appLanguage = body.appLanguage;
     else return "Choose English, Telugu or Hindi.";
+  }
+  if (body?.exerciseInstructor !== undefined) {
+    if (isInstructorId(body.exerciseInstructor)) update.exerciseInstructor = body.exerciseInstructor;
+    else return "Choose a guide.";
   }
   return Object.keys(update).length ? update : "Nothing to change.";
 }

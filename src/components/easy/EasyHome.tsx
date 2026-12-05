@@ -6,6 +6,7 @@ import { kidPrefs, say, uiLangOf } from '../../services/kidPrefs';
 import { soundEffects } from '../../services/soundEffects';
 import { TeacherMessagesCard } from '../TeacherMessagesCard';
 import { LanguageSwitch, MitraSays, SayButton, useVoiceGuide } from './EasyBits';
+import { et } from '../../data/exercises/exerciseStrings';
 
 // The student home in easy mode, for children who can't read yet: big
 // pictures, one word each in the child's language, and Shakthi Mitra saying
@@ -27,10 +28,11 @@ export const EasyHome: React.FC<{
   subjects: string[];
   onOpenSubject?: (subject: string) => void;
   onOpenDictionary?: () => void;
+  onOpenExercises?: () => void;
   onOpenRewardChest: () => void;
   onSelectStory: (story: Story) => void;
   onOpenLab?: (chapterId: string) => void;
-}> = ({ student, subjects, onOpenSubject, onOpenDictionary, onOpenRewardChest, onSelectStory, onOpenLab }) => {
+}> = ({ student, subjects, onOpenSubject, onOpenDictionary, onOpenExercises, onOpenRewardChest, onSelectStory, onOpenLab }) => {
   const lang = uiLangOf(student);
   const firstName = String(student.name || '').split(/\s+/)[0];
   const greeting = t(lang, 'hello', { name: firstName });
@@ -118,6 +120,22 @@ export const EasyHome: React.FC<{
             </button>
             <SayButton text={t(lang, 'wordsSay')} lang={lang} className="absolute right-2 top-2" />
           </div>
+          {onOpenExercises && (
+            <div className="relative">
+              <button
+                type="button"
+                id="easy-exercises"
+                onClick={() => open(et(lang, 'exercises'), onOpenExercises)}
+                className="easy-subject card-3d flex min-h-[150px] w-full flex-col items-center justify-center gap-2 rounded-[28px] bg-gradient-to-br from-emerald-200 to-teal-300 p-3 shadow-md active:scale-[0.97]"
+              >
+                <span className="text-6xl leading-none" aria-hidden>
+                  🧘
+                </span>
+                <span className="text-xl font-black text-stone-900">{et(lang, 'exercises')}</span>
+              </button>
+              <SayButton text={`${et(lang, 'exercises')}. ${et(lang, 'exercisesSay')}`} lang={lang} className="absolute right-2 top-2" />
+            </div>
+          )}
         </div>
 
         <footer className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-stone-200 bg-white p-3">

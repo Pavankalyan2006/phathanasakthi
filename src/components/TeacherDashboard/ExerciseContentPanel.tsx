@@ -1,0 +1,389 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Loader2 } from 'lucide-react';
+import { CLASS_NUMBERS } from '../../data/exercises/catalogue';
+import { ContentOverride } from '../../data/exercises/content';
+import { EXERCISE_MODULES, ExerciseEpisode, ExerciseModule, Text } from '../../data/exercises/types';
+import { UI_LANGS, UiLang } from '../../data/uiStrings';
+import { ApiError, ContentDetail, ContentListItem, schoolExercisesApi } from '../../services/exercisesApi';
+
+// Episode text editor. The 400 built-in episodes are code; an edit is stored
+// on top (title, introduction, step wording per language, extra safety lines,
+// approved media links). Draft → Publish (needs the name of whoever checked
+// its safety) → Archive (the built-in text returns). Every change is audited.
+// Only the superadmin can edit; headmasters see it read-only.
+
+const STATUS_STYLE: Record<ContentListItem['status'], string> = {
+  built_in: 'bg-stone-100 text-stone-600',
+  draft: 'bg-amber-100 text-amber-900',
+  published: 'bg-emerald-100 text-emerald-900',
+  archived: 'bg-stone-200 text-stone-600',
+};
+const STATUS_LABEL: Record<ContentListItem['status'], string> = { built_in: 'Built-in', draft: 'Draft', published: 'Published', archived: 'Archived' };
+
+type Draft = {
+  title: Text;
+  intro: Text;
+  steps: Text[];
+  extraSafety: Text[];
+  videoUrl: string;
+  lottieUrl: string;
+  posterUrl: string;
+};
+
+const emptyText = (): Text => ({ English: '', Telugu: '', Hindi: '' });
+const merge = (base: Text, over?: Partial<Text>): Text => ({ ...base, ...(over || {}) });
+
+function draftFrom(episode: ExerciseEpisode, o: ContentOverride | null): Draft {
+  const live = o && o.status !== 'archived' ? o : null;
+  return {
+    title: merge(episode.title, live?.title),
+    intro: merge(episode.intro, live?.intro),
+    steps: episode.steps.map((s, i) => merge(s.text, live?.steps?.[String(i)])),
+    extraSafety: (live?.extraSafety || []).map((t) => ({ ...emptyText(), ...t })),
+    videoUrl: live?.media?.videoUrl || '',
+    lottieUrl: live?.media?.lottieUrl || '',
+    posterUrl: live?.media?.posterUrl || '',
+  };
+}
+
+const sameText = (a: Text, b: Text) => UI_LANGS.every((l) => (a[l] || '').trim() === (b[l] || '').trim());
+
+/** Only what differs from the built-in episode is sent. */
+function overrideFrom(episode: ExerciseEpisode, d: Draft): Partial<ContentOverride> {
+  const steps: Record<string, Text> = {};
+  d.steps.forEach((t, i) => {
+    if (!sameText(t, episode.steps[i].text)) steps[String(i)] = t;
+  });
+  return {
+    ...(sameText(d.title, episode.title) ? {} : { title: d.title }),
+    ...(sameText(d.intro, episode.intro) ? {} : { intro: d.intro }),
+    ...(Object.keys(steps).length ? { steps } : {}),
+    ...(d.extraSafety.some((t) => t.English.trim()) ? { extraSafety: d.extraSafety.filter((t) => t.English.trim() || t.Telugu.trim() || t.Hindi.trim()) } : {}),
+    media: { videoUrl: d.videoUrl.trim() || null, lottieUrl: d.lottieUrl.trim() || null, posterUrl: d.posterUrl.trim() || null },
+  };
+}
+
+export const ExerciseContentPanel: React.FC = () => {
+  const [module, setModule] = useState<ExerciseModule>('yoga');
+  const [classNum, setClassNum] = useState(1);
+  const [list, setList] = useState<ContentListItem[] | null>(null);
+  const [error, setError] = useState('');
+  const [openId, setOpenId] = useState<string | null>(null);
+
+  const loadList = useCallback(async () => {
+    setError('');
+    try {
+      setList((await schoolExercisesApi.contentList(module, classNum)).episodes);
+    } catch (e) {
+      setList(null);
+      setError(e instanceof Error ? e.message : 'Could not load.');
+    }
+  }, [module, classNum]);
+
+  useEffect(() => {
+    setList(null);
+    void loadList();
+  }, [loadList]);
+
+  return (
+    <section id="exercise-content" className="overflow-hidden rounded-3xl border border-stone-200 bg-white text-stone-900 shadow-sm">
+      <div className="flex flex-col gap-3 border-b border-stone-100 px-5 py-4 lg:flex-row lg:items-end lg:justify-between">
+        <div>
+          <h2 className="text-lg font-black">Exercise episodes (content)</h2>
+          <p className="text-xs text-stone-600">
+            The built-in text is always safe to show. An edit reaches children only once it is published, and publishing needs the name of the person
+            who checked its safety. Telugu/Hindi left empty fall back to English.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2 text-xs font-bold">
+          <label className="flex flex-col">
+            Module
+            <select value={module} onChange={(e) => setModule(e.target.value as ExerciseModule)} className="rounded-lg border border-stone-300 px-2 py-1">
+              {EXERCISE_MODULES.map((m) => (
+                <option key={m} value={m}>
+                  {m === 'yoga' ? 'Yoga' : 'Karate'}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex flex-col">
+            Class
+            <select value={classNum} onChange={(e) => setClassNum(Number(e.target.value))} className="rounded-lg border border-stone-300 px-2 py-1">
+              {CLASS_NUMBERS.map((n) => (
+                <option key={n} value={n}>
+                  Class {n}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      </div>
+      <div className="p-4 sm:p-5">
+        {error && <p role="alert" className="mb-3 rounded-xl bg-rose-50 px-4 py-2 text-sm font-bold text-rose-700">{error}</p>}
+        {!list && !error && (
+          <p className="flex items-center gap-2 text-xs font-bold text-stone-500">
+            <Loader2 className="h-4 w-4 animate-spin" /> Loading…
+          </p>
+        )}
+        {list && (
+          <ul className="grid gap-2 md:grid-cols-2">
+            {list.map((e) => (
+              <li key={e.id}>
+                <button
+                  type="button"
+                  onClick={() => setOpenId(e.id)}
+                  className="flex w-full items-center gap-3 rounded-2xl border border-stone-200 p-3 text-left hover:border-emerald-400 focus:outline-none focus-visible:ring-4 focus-visible:ring-sky-400"
+                >
+                  <span className="w-8 text-sm font-black text-stone-500">{e.number}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-bold">{e.title}</span>
+                    <span className="block text-xs text-stone-500">
+                      {e.level} · {e.id}
+                      {e.version ? ` · v${e.version}` : ''}
+                      {e.updatedBy ? ` · ${e.updatedBy}` : ''}
+                    </span>
+                  </span>
+                  <span className={`rounded-full px-2 py-0.5 text-xs font-black ${STATUS_STYLE[e.status]}`}>{STATUS_LABEL[e.status]}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      {openId && (
+        <EpisodeEditor
+          id={openId}
+          onClose={() => {
+            setOpenId(null);
+            void loadList();
+          }}
+        />
+      )}
+    </section>
+  );
+};
+
+const EpisodeEditor: React.FC<{ id: string; onClose: () => void }> = ({ id, onClose }) => {
+  const [detail, setDetail] = useState<ContentDetail | null>(null);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [lang, setLang] = useState<UiLang>('English');
+  const [reviewer, setReviewer] = useState('');
+  const [errors, setErrors] = useState<string[]>([]);
+  const [notice, setNotice] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    const d = await schoolExercisesApi.contentDetail(id);
+    setDetail(d);
+    setDraft(draftFrom(d.episode, d.override));
+    // Keep a name already typed; fill it from the stored edit otherwise.
+    setReviewer((typed) => typed || d.override?.safetyReviewedBy || '');
+  }, [id]);
+
+  useEffect(() => {
+    load().catch((e) => setErrors([e instanceof Error ? e.message : 'Could not load.']));
+  }, [load]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  const readOnly = !detail?.canEdit;
+  const run = async (what: 'save' | 'publish' | 'archive') => {
+    if (!detail || !draft) return;
+    setBusy(true);
+    setErrors([]);
+    setNotice('');
+    try {
+      let message: string;
+      if (what === 'save') {
+        await schoolExercisesApi.saveDraft(id, { ...overrideFrom(detail.episode, draft), safetyReviewedBy: reviewer });
+        message = 'Draft saved. Children still see the published (or built-in) text.';
+      } else if (what === 'publish') {
+        await schoolExercisesApi.saveDraft(id, { ...overrideFrom(detail.episode, draft), safetyReviewedBy: reviewer });
+        await schoolExercisesApi.publish(id, reviewer);
+        message = 'Published. Children will see it within a minute.';
+      } else {
+        await schoolExercisesApi.archive(id);
+        message = 'Archived. Children see the built-in text again.';
+      }
+      await load();
+      setNotice(message);
+    } catch (e) {
+      setErrors(e instanceof ApiError && e.errors.length ? e.errors : [e instanceof Error ? e.message : 'Could not save.']);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const status = detail?.override?.status || 'built_in';
+  const textField = (label: string, value: Text, onChange: (t: Text) => void, builtIn?: Text, multiline = false) => (
+    <label className="block text-sm">
+      <span className="font-bold text-stone-800">{label}</span>
+      {builtIn && <span className="block text-xs text-stone-500">Built-in: {builtIn[lang] || builtIn.English}</span>}
+      {multiline ? (
+        <textarea
+          readOnly={readOnly}
+          value={value[lang]}
+          maxLength={300}
+          rows={2}
+          lang={lang === 'Telugu' ? 'te' : lang === 'Hindi' ? 'hi' : 'en'}
+          onChange={(e) => onChange({ ...value, [lang]: e.target.value })}
+          className="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2"
+        />
+      ) : (
+        <input
+          readOnly={readOnly}
+          value={value[lang]}
+          maxLength={120}
+          lang={lang === 'Telugu' ? 'te' : lang === 'Hindi' ? 'hi' : 'en'}
+          onChange={(e) => onChange({ ...value, [lang]: e.target.value })}
+          className="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2"
+        />
+      )}
+    </label>
+  );
+
+  const changedCount = useMemo(() => {
+    if (!detail || !draft) return 0;
+    const o = overrideFrom(detail.episode, draft);
+    return (o.title ? 1 : 0) + (o.intro ? 1 : 0) + Object.keys(o.steps || {}).length + (o.extraSafety?.length || 0);
+  }, [detail, draft]);
+
+  return (
+    <div className="fixed inset-0 z-50 flex justify-end bg-black/40" onClick={onClose}>
+      <aside role="dialog" aria-modal="true" aria-labelledby="ed-title" onClick={(e) => e.stopPropagation()} className="h-full w-full max-w-3xl overflow-y-auto bg-white p-5 text-stone-900 shadow-xl">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 id="ed-title" className="text-xl font-black">
+              {detail ? `${detail.episode.title.English}` : 'Loading…'}
+            </h2>
+            {detail && (
+              <p className="text-xs text-stone-500">
+                {detail.episode.id} · {detail.episode.level} · {STATUS_LABEL[status as ContentListItem['status']]}
+                {detail.override?.version ? ` · v${detail.override.version}` : ''}
+                {readOnly && ' · read-only'}
+              </p>
+            )}
+          </div>
+          <button type="button" onClick={onClose} className="rounded-xl border border-stone-200 px-3 py-1 text-sm font-bold">
+            Close
+          </button>
+        </div>
+
+        {errors.length > 0 && (
+          <ul role="alert" className="mt-3 list-disc rounded-xl bg-rose-50 py-2 pl-8 pr-3 text-sm font-bold text-rose-800">
+            {errors.map((e, i) => (
+              <li key={i}>{e}</li>
+            ))}
+          </ul>
+        )}
+        {notice && <p role="status" className="mt-3 rounded-xl bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-800">{notice}</p>}
+
+        {detail && draft && (
+          <div className="mt-4 space-y-4">
+            <div role="tablist" aria-label="Language" className="flex gap-2">
+              {UI_LANGS.map((l) => (
+                <button key={l} type="button" role="tab" aria-selected={l === lang} onClick={() => setLang(l)} className={`rounded-xl px-3 py-1.5 text-sm font-black ${l === lang ? 'bg-stone-900 text-white' : 'border border-stone-200'}`}>
+                  {l}
+                </button>
+              ))}
+            </div>
+            {textField('Title', draft.title, (t) => setDraft({ ...draft, title: t }), detail.episode.title)}
+            {textField('Introduction', draft.intro, (t) => setDraft({ ...draft, intro: t }), detail.episode.intro, true)}
+            <fieldset className="space-y-3 rounded-2xl border border-stone-200 p-3">
+              <legend className="px-1 text-sm font-black">Steps (warm-up and cool-down are shared and not edited here)</legend>
+              {draft.steps.map((t, i) => (
+                <React.Fragment key={i}>
+                  {textField(`Step ${i + 1}`, t, (v) => setDraft({ ...draft, steps: draft.steps.map((x, j) => (j === i ? v : x)) }), detail.episode.steps[i].text, true)}
+                </React.Fragment>
+              ))}
+            </fieldset>
+            <fieldset className="space-y-3 rounded-2xl border border-stone-200 p-3">
+              <legend className="px-1 text-sm font-black">Extra safety lines (added after the built-in ones, which cannot be removed)</legend>
+              <ul className="list-disc pl-5 text-xs text-stone-600">
+                {detail.episode.safety.map((s, i) => (
+                  <li key={i}>{s[lang] || s.English}</li>
+                ))}
+              </ul>
+              {draft.extraSafety.map((t, i) => (
+                <div key={i} className="flex gap-2">
+                  <div className="flex-1">{textField(`Extra line ${i + 1}`, t, (v) => setDraft({ ...draft, extraSafety: draft.extraSafety.map((x, j) => (j === i ? v : x)) }), undefined, true)}</div>
+                  {!readOnly && (
+                    <button type="button" onClick={() => setDraft({ ...draft, extraSafety: draft.extraSafety.filter((_, j) => j !== i) })} className="self-end rounded-lg border px-2 py-1 text-xs">
+                      Remove
+                    </button>
+                  )}
+                </div>
+              ))}
+              {!readOnly && draft.extraSafety.length < 5 && (
+                <button type="button" onClick={() => setDraft({ ...draft, extraSafety: [...draft.extraSafety, emptyText()] })} className="rounded-lg border px-3 py-1 text-xs font-bold">
+                  + Add a safety line
+                </button>
+              )}
+            </fieldset>
+            <fieldset className="space-y-2 rounded-2xl border border-stone-200 p-3 text-sm">
+              <legend className="px-1 text-sm font-black">Approved media (https links only; empty = the built-in cartoon)</legend>
+              <p className="text-xs text-stone-500">Asset id: {detail.episode.media.assetId}. No produced video exists until one is linked here.</p>
+              {(
+                [
+                  ['videoUrl', 'Video (.mp4 / .webm)'],
+                  ['lottieUrl', 'Animation (.json / .lottie)'],
+                  ['posterUrl', 'Poster picture (.jpg / .png / .webp)'],
+                ] as const
+              ).map(([k, label]) => (
+                <label key={k} className="block">
+                  <span className="font-bold">{label}</span>
+                  <input readOnly={readOnly} type="url" value={draft[k]} onChange={(e) => setDraft({ ...draft, [k]: e.target.value })} placeholder="https://…" className="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2" />
+                </label>
+              ))}
+            </fieldset>
+
+            {!readOnly && (
+              <div className="space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-3">
+                <label className="block text-sm">
+                  <span className="font-bold">Safety checked by (needed to publish)</span>
+                  <input value={reviewer} maxLength={80} onChange={(e) => setReviewer(e.target.value)} placeholder="Name and role, e.g. PE teacher / yoga instructor" className="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2" />
+                </label>
+                <p className="text-xs text-stone-600">{changedCount} text change(s) from the built-in episode.</p>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" disabled={busy} onClick={() => void run('save')} className="rounded-xl border border-stone-300 bg-white px-4 py-2 text-sm font-black disabled:opacity-50">
+                    Save draft
+                  </button>
+                  <button type="button" disabled={busy || reviewer.trim().length < 3} onClick={() => void run('publish')} className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-black text-white disabled:opacity-50">
+                    Publish
+                  </button>
+                  {detail.override && status !== 'archived' && (
+                    <button type="button" disabled={busy} onClick={() => void run('archive')} className="rounded-xl border border-rose-300 bg-white px-4 py-2 text-sm font-black text-rose-700 disabled:opacity-50">
+                      Archive edit
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
+            <div className="rounded-2xl border border-stone-200 p-3">
+              <h3 className="text-sm font-black">Change history</h3>
+              {detail.audit.length === 0 ? (
+                <p className="text-xs text-stone-500">No changes yet.</p>
+              ) : (
+                <ul className="mt-1 space-y-1 text-xs text-stone-700">
+                  {detail.audit.map((a, i) => (
+                    <li key={i}>
+                      {new Date(a.at).toLocaleString()} · {a.action.replace('_', ' ')} · v{a.version} · {a.byName}
+                      {a.safetyReviewedBy ? ` · safety checked by ${a.safetyReviewedBy}` : ''}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        )}
+      </aside>
+    </div>
+  );
+};
+
+export default ExerciseContentPanel;
