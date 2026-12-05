@@ -284,7 +284,7 @@ router.get("/class/:grade/exercises/students/:id", ...staff, async (req: Authent
 });
 
 /*
- * POST /api/class/:grade/exercises/verify { studentId, episodeIds[≤20], undo? }
+ * POST /api/class/:grade/exercises/verify { studentId, episodeIds[≤50], undo? }
  * The teacher saw the child do it. Stars once (if the child had not been given
  * them already); undo puts the earlier status back.
  */
@@ -292,7 +292,7 @@ router.post("/class/:grade/exercises/verify", ...staff, async (req: Authenticate
   const grade = await allowedGrade(req, res);
   if (!grade) return;
   const studentId = String(req.body?.studentId || "");
-  const episodeIds: string[] = Array.isArray(req.body?.episodeIds) ? req.body.episodeIds.map(String).slice(0, 20) : [];
+  const episodeIds: string[] = Array.isArray(req.body?.episodeIds) ? req.body.episodeIds.map(String).slice(0, 50) : [];
   if (!episodeIds.length) return res.status(400).json({ error: "Choose at least one episode." });
   const undo = req.body?.undo === true;
   try {

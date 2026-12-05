@@ -117,6 +117,49 @@ export const POSES: Record<string, Pose> = {
   kick_low: side({ ...GUARD_ARMS, fist: true, lR: [55, 70], lL: [0, 0], torso: -6 }),
   kick: side({ ...GUARD_ARMS, fist: true, lR: [75, 82], lL: [0, 0], torso: -8 }),
   side_step: stand({ ...GUARD_ARMS, fist: true, x: 112, lL: [-14, -10], lR: [10, 6] }),
+
+  /* ---------- yoga, added for the 50-episode classes ----------
+   * Hip heights are worked out from the bone lengths so the feet reach the
+   * floor (feet at y = GROUND_Y - 3); knees always bend forward (thigh
+   * down-forward, shin down-back), never backward. */
+  chair_low: side({ y: 117.5, torso: 12, lR: [25, -5], lL: [23, -5], aR: [90, 90], aL: [88, 88] }),
+  chair: side({ y: 123, torso: 22, lR: [45, -10], lL: [43, -10], aR: [140, 145], aL: [138, 143] }),
+  star: stand({ y: 119.9, lL: [-25, -25], lR: [25, 25], aL: [-120, -120], aR: [120, 120] }),
+  warrior2_prep: stand({ y: 122, lL: [-30, -30], lR: [30, 30], aL: [-90, -90], aR: [90, 90] }),
+  warrior2: stand({ y: 126.1, lL: [-40, -40], lR: [55, 0], aL: [-90, -90], aR: [90, 90] }),
+  side_bend: stand({ torso: -14, aR: [-168, -152], aL: [-10, -4] }),
+  side_bend_other: stand({ torso: 14, aL: [168, 152], aR: [10, 4] }),
+  stork: side({ lR: [75, 0], lL: [0, 0], aR: [90, 90], aL: [88, 88] }),
+  stork_low: side({ lR: [40, -10], lL: [0, 0], aR: [90, 90], aL: [88, 88] }),
+  low_lunge_hands: side({ x: 90, y: 141, lR: [90, 0], lL: [-15, -90], aR: [55, 10], aL: [53, 10] }),
+  low_lunge_reach: side({ x: 90, y: 141, lR: [90, 0], lL: [-15, -90], aR: [172, 176], aL: [170, 174] }),
+  plank_knees: { view: 'side', x: 80, y: 141, torso: 66, aL: [4, 4], aR: [2, 2], lL: [-35, -90], lR: [-37, -90] },
+  plank: { view: 'side', x: 80, y: 142.5, torso: 62, aL: [2, 2], aR: [0, 0], lL: [-62, -62], lR: [-63, -63] },
+  boat_supported: { view: 'side', x: 70, y: 162, torso: -15, aL: [92, 92], aR: [90, 90], lL: [127, 35], lR: [125, 35] },
+  boat: { view: 'side', x: 70, y: 162, torso: -25, aL: [92, 92], aR: [90, 90], lL: [132, 75], lR: [130, 75] },
+  half_fold: side({ torso: 70, head: 5, aL: [12, 12], aR: [10, 10], lL: [-2, -2], lR: [2, 2] }),
+  bee: { view: 'front', x: 100, y: 158, torso: 0, aL: [-120, 140], aR: [120, -140], lL: [-80, 75], lR: [80, -75], eyes: 'closed' },
+  belly_hands: { view: 'front', x: 100, y: 158, torso: 0, aL: [-15, 65], aR: [15, -65], lL: [-80, 75], lR: [80, -75] },
+  belly_hands_breathe: { view: 'front', x: 100, y: 158, torso: 0, arch: 0, aL: [-17, 63], aR: [17, -63], lL: [-80, 75], lR: [80, -75], eyes: 'closed' },
+  arm_circle_front: stand({ aL: [-150, -150], aR: [150, 150] }),
+
+  /* ---------- karate, added for the 50-episode classes ---------- */
+  front_stance: side({ y: 122.6, x: 95, lR: [45, 0], lL: [-35, -35], ...GUARD_ARMS, fist: true }),
+  front_stance_chamber: side({ y: 122.6, x: 95, lR: [45, 0], lL: [-35, -35], fist: true, aR: CHAMBER_SIDE, aL: CHAMBER_SIDE }),
+  step_punch: side({ y: 122.6, x: 95, lR: [45, 0], lL: [-35, -35], fist: true, aR: [90, 90], aL: CHAMBER_SIDE }),
+  reverse_punch: side({ y: 122.6, x: 95, lR: [45, 0], lL: [-35, -35], fist: true, aL: [90, 90], aR: CHAMBER_SIDE }),
+  horse_stance: stand({ y: 126.2, lL: [-55, -5], lR: [55, 5], fist: true, aL: CHAMBER_FRONT, aR: [12, -15] }),
+  horse_block: stand({ y: 126.2, lL: [-55, -5], lR: [55, 5], fist: true, aL: CHAMBER_FRONT, aR: [60, 175] }),
+  back_stance: side({ y: 118.1, lL: [20, -20], lR: [35, 35], ...GUARD_ARMS, fist: true }),
+  back_stance_block: side({ y: 118.1, lL: [20, -20], lR: [35, 35], fist: true, aR: [120, 175], aL: CHAMBER_SIDE }),
+  knife_block_prep: stand({ ...READY_LEGS, aL: CHAMBER_FRONT, aR: [-60, -100] }),
+  knife_block: stand({ ...READY_LEGS, aL: CHAMBER_FRONT, aR: [60, 175] }),
+  side_knee: stand({ ...GUARD_ARMS, fist: true, torso: -6, lR: [80, -10], lL: [-2, -2] }),
+  side_kick_low: stand({ ...GUARD_ARMS, fist: true, torso: -14, lR: [62, 66], lL: [-4, -4] }),
+  crane: side({ lR: [80, 0], lL: [0, 0], aR: [150, 165], aL: [148, 163] }),
+  stop_hand: side({ lL: [-10, -6], lR: [10, 6], aR: [90, 92], aL: [6, 6] }),
+  calm_step_back: side({ x: 88, lL: [-18, -12], lR: [8, 4], aR: [60, 70], aL: [6, 6] }),
+  ready_breathe: stand({ ...READY_LEGS, aL: [-10, -6], aR: [10, 6], eyes: 'closed' }),
 };
 
 export const POSE_IDS = Object.keys(POSES);

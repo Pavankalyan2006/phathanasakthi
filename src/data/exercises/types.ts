@@ -61,8 +61,15 @@ export interface ExerciseTheme {
   bands: AgeBand[];
   /** In these bands only the supported version is ever used. */
   supportedOnlyIn?: AgeBand[];
+  /** Not before this level (moves that build on simpler ones). Default beginner. */
+  minLevel?: ExerciseLevel;
+  /** Breathing or calming practice (counts as a rest move when flows are built). */
+  calm?: boolean;
   equipment: Text;
 }
+
+/** single = one move taught; pair = two learned moves; flow = three or more joined. */
+export type EpisodeKind = 'single' | 'pair' | 'flow';
 
 export interface EpisodeStep {
   id: string;
@@ -80,10 +87,10 @@ export interface ExerciseEpisode {
   grade: string;
   classNum: number;
   band: AgeBand;
-  /** 1-20 within the class. */
+  /** 1-50 within the class. */
   number: number;
   level: ExerciseLevel;
-  kind: 'single' | 'flow';
+  kind: EpisodeKind;
   /** Theme ids, in the order practised. */
   themes: string[];
   variant: 'supported' | 'standard';
@@ -109,6 +116,16 @@ export interface ExerciseEpisode {
   media: ExerciseMedia;
   /** Set when an admin override changed this episode (exerciseContent). */
   edited?: boolean;
+  /** Classes of the age band, and the typical ages of this class (not a child's verified age). */
+  ageRange: { classes: [number, number]; typicalYears: [number, number] };
+  /** The reusable animation clips (start → action → end) its steps use; see animationAssets.ts. */
+  animationAssetIds: string[];
+  /** Instructor presentations offered (same lesson for both). */
+  instructorOptions: string[];
+  /** Captions are the steps' own text (built in); no separate caption file. */
+  captionRef: string;
+  /** No recorded voice-over exists: the player reads the text aloud with the app's voice. */
+  audioRef: string | null;
 }
 
 /** Media references only: no real video/animation exists until an admin adds one. */

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Download, Loader2, X } from 'lucide-react';
 import { ALL_GRADES } from '../../data/grades';
+import { EPISODES_PER_CLASS } from '../../data/exercises/catalogue';
 import { EXERCISE_MODULES, ExerciseLevel, ExerciseModule, ProgressStatus } from '../../data/exercises/types';
 import { ClassExercises, StudentExercises, classExercisesApi } from '../../services/exercisesApi';
 import { downloadCsv } from '../../services/csv';
@@ -72,7 +73,7 @@ export const ExercisesPanel: React.FC<{ grade: string; grades?: string[]; onSele
         <div>
           <h2 className="text-lg font-black text-stone-900">Exercises: Yoga & Karate</h2>
           <p className="text-xs text-stone-600">
-            20 episodes per module for {grade}. <b>Practised</b> = the child ticked the practice checklist; <b>verified</b> = you saw them do it; <b>watched</b> = watched only, not counted as practice.
+            {EPISODES_PER_CLASS} episodes per module for {grade}. <b>Practised</b> = the child ticked the practice checklist; <b>verified</b> = you saw them do it; <b>watched</b> = watched only, not counted as practice.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

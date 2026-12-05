@@ -38,7 +38,7 @@ import { StatusChip } from './ExerciseBits';
 
 export { StatusChip };
 
-// The child's Exercises area: Yoga and Karate for their class, 20 episodes
+// The child's Exercises area: Yoga and Karate for their class, 50 episodes
 // each, with their own guide (a presentation choice only: both guides teach
 // every lesson). Sub-pages live in the URL: /exercises, /exercises/yoga,
 // /exercises/yoga/yoga-c3-e04.

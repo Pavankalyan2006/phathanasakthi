@@ -16,29 +16,53 @@ const checkText = (t: Text, where: string) => {
   assert.match(t.Hindi, DEVANAGARI, `${where}: Hindi is not in Devanagari`);
 };
 
-test('exactly ten core themes per module, numbered 1-10', () => {
+test('the ten core themes come first, then the added ones, numbered in order with unique ids', () => {
   for (const module of ['yoga', 'karate'] as const) {
-    assert.equal(THEMES[module].length, 10);
-    assert.deepEqual(THEMES[module].map((t) => t.core), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    assert.deepEqual(THEMES[module].map((t) => t.core), THEMES[module].map((_, i) => i + 1));
+    assert.equal(new Set(THEMES[module].map((t) => t.id)).size, THEMES[module].length);
+    for (const t of THEMES[module]) {
+      for (const x of [t.name, t.intro, t.why, t.goal, t.breathing, t.mistake, t.safety, t.modification, t.equipment]) checkText(x, t.id);
+      for (const s of t.steps) {
+        checkText(s.text, t.id);
+        if (s.supported) checkText(s.supported, t.id);
+      }
+    }
   }
+  assert.equal(THEMES.yoga.length, 23);
+  assert.equal(THEMES.karate.length, 22);
   assert.deepEqual(
-    THEMES.yoga.map((t) => t.name.English),
+    THEMES.yoga.slice(0, 10).map((t) => t.name.English),
     ['Mountain Pose', 'Tree Pose', 'Butterfly Pose', 'Cobra Pose', 'Cat-Cow Pose', "Child's Pose", 'Triangle Pose', 'Bridge Pose', 'Seated Forward Bend', 'Corpse Pose (Relaxation)'],
   );
   assert.deepEqual(
-    THEMES.karate.map((t) => t.name.English),
+    THEMES.karate.slice(0, 10).map((t) => t.name.English),
     ['Introduction to Karate', 'Ready Position', 'Basic Fighting Stance', 'Basic Punch', 'Upper Block', 'Lower Block', 'Middle Block', 'Front Kick', 'Basic Movement and Footwork', 'Basic Defensive Combinations'],
   );
 });
 
-test('400 episodes: 20 per class per module, unique stable ids, levels 1-7 / 8-14 / 15-20', () => {
+test('1,000 episodes: 50 per class per module, unique stable ids, levels 1-17 / 18-34 / 35-50', () => {
   const all = allEpisodes();
-  assert.equal(all.length, 400);
-  assert.equal(new Set(all.map((e) => e.id)).size, 400);
+  assert.equal(all.length, 1000);
+  assert.equal(new Set(all.map((e) => e.id)).size, 1000);
+  assert.deepEqual(LEVEL_RANGES, { beginner: [1, 17], intermediate: [18, 34], advanced: [35, 50] });
   for (const module of ['yoga', 'karate'] as const) {
     for (const c of CLASS_NUMBERS) {
       const eps = episodesFor(module, `Class ${c}`);
-      assert.equal(eps.length, 20, `${module} class ${c}`);
+      assert.equal(eps.length, 50, `${module} class ${c}`);
+      assert.deepEqual(
+        ['beginner', 'intermediate', 'advanced'].map((l) => eps.filter((e) => e.level === l).length),
+        [17, 17, 16],
+      );
+      // Within a class no two episodes teach the same moves in the same way.
+      const keys = eps.map((e) => `${e.kind}|${e.variant}|${e.themes.join('+')}`);
+      assert.equal(new Set(keys).size, 50, `${module} class ${c}: duplicate episode`);
+      // Every step's clip is listed for the animation pipeline; both instructors offered.
+      for (const e of eps) {
+        assert.deepEqual(e.instructorOptions, ['tara', 'veer']);
+        for (const s of playerSteps(e)) assert.ok(e.animationAssetIds.includes(`clip:${s.demo.start}>${s.demo.action}>${s.demo.end}`), `${s.id} clip`);
+        assert.equal(e.audioRef, null, 'no invented voice-over files');
+        assert.deepEqual(e.ageRange.typicalYears, [c + 5, c + 6]);
+      }
       eps.forEach((e, i) => {
         assert.equal(e.number, i + 1);
         assert.equal(e.grade, `Class ${c}`);
@@ -53,7 +77,7 @@ test('400 episodes: 20 per class per module, unique stable ids, levels 1-7 / 8-1
   assert.equal(episodeById('chess-c1-e01'), null);
 });
 
-test('every class gets its own sequence (no two classes share the same 20 episodes)', () => {
+test('every class gets its own sequence (no two classes share the same 50 episodes)', () => {
   for (const module of ['yoga', 'karate'] as const) {
     const signatures = CLASS_NUMBERS.map((c) =>
       episodesFor(module, c)
@@ -61,6 +85,13 @@ test('every class gets its own sequence (no two classes share the same 20 episod
         .join('|'),
     );
     assert.equal(new Set(signatures).size, 10, module);
+    // Not just counts: the order of moves differs between neighbouring classes.
+    for (const c of CLASS_NUMBERS.slice(1)) {
+      const a = episodesFor(module, c - 1).map((e) => e.themes.join('+'));
+      const b = episodesFor(module, c).map((e) => e.themes.join('+'));
+      const same = a.filter((x, i) => x === b[i]).length;
+      assert.ok(same < 35, `${module} class ${c} repeats ${same} of class ${c - 1}'s episodes in place`);
+    }
   }
 });
 
@@ -101,8 +132,18 @@ test('Classes 1-3 never get Triangle or Bridge, and always the easier tree/cobra
       assert.ok(e.steps.every((s) => s.demo.action !== 'kick'), `${e.id} uses the knee lift`);
     }
   }
-  // Combinations only after the single moves.
-  for (const e of allEpisodes().filter((x) => x.themes.includes('combos'))) assert.notEqual(e.level, 'beginner');
+  // Moves that build on others wait for their level; plank/boat/sun salutation never in Class 1-3.
+  for (const e of allEpisodes()) {
+    for (const id of e.themes) {
+      const t = THEMES[e.module].find((x) => x.id === id)!;
+      assert.ok(t.bands.includes(e.band), `${e.id}: ${id} not for ${e.band}`);
+      const rank = { beginner: 0, intermediate: 1, advanced: 2 };
+      const min = t.minLevel || (id === 'combos' ? 'intermediate' : 'beginner');
+      assert.ok(rank[e.level] >= rank[min], `${e.id}: ${id} before ${min}`);
+    }
+    if (e.classNum <= 3) assert.ok(!e.themes.some((id) => ['plank', 'boat', 'sunsal', 'warrior2', 'sidekick', 'horseblock', 'backstance', 'openhandblock'].includes(id)), e.id);
+    if (e.classNum <= 7) assert.ok(!e.themes.includes('sidekick'), `${e.id}: side kick is Class 8-10 only`);
+  }
 });
 
 test('no unsafe wording in any built-in step', () => {
@@ -153,7 +194,7 @@ test('levels: intermediate opens after 5 practised (or a teacher); advanced only
   assert.equal(levelAccess('yoga', 'intermediate', eps, map, {}).open, true);
   assert.equal(levelAccess('yoga', 'intermediate', eps, {}, { yoga: ['intermediate'] }).open, true);
   // Advanced: practice alone is not enough.
-  for (const e of eps.slice(7, 14)) map[e.id] = prog(e.id, 'practice_completed');
+  for (const e of eps.slice(17, 24)) map[e.id] = prog(e.id, 'practice_completed');
   assert.deepEqual(levelAccess('yoga', 'advanced', eps, map, {}), { open: false, reason: 'teacher' });
   assert.equal(levelAccess('yoga', 'advanced', eps, map, { yoga: ['advanced'] }).open, true);
   assert.equal(levelAccess('yoga', 'advanced', eps, {}, { yoga: ['advanced'] }).reason, 'practise_more');
@@ -174,7 +215,7 @@ test('status only moves forward; summaries count practice separately from viewin
   const s = moduleSummary(eps, map);
   assert.deepEqual(
     { total: s.total, practiced: s.practiced, verified: s.verified, viewed: s.viewed, inProgress: s.inProgress, remaining: s.remaining, pct: s.percentPracticed },
-    { total: 20, practiced: 2, verified: 1, viewed: 1, inProgress: 1, remaining: 18, pct: 10 },
+    { total: 50, practiced: 2, verified: 1, viewed: 1, inProgress: 1, remaining: 48, pct: 4 },
   );
   assert.equal(s.lastActivityAt, '2026-12-03T10:00:00Z');
   // Continue: the unfinished one first.

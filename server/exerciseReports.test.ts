@@ -124,7 +124,7 @@ test('class view: summaries per child, review queue, other classes ignored', () 
   assert.equal(a.yoga.practiced, 2);
   assert.equal(a.yoga.verified, 1);
   assert.equal(a.yoga.viewed, 1);
-  assert.equal(a.yoga.percentPracticed, 10);
+  assert.equal(a.yoga.percentPracticed, 4);
   assert.equal(a.waiting, 1);
   assert.deepEqual(v.students[1].suitability, { karate: ['intermediate'] });
   assert.equal(v.review.length, 1);
@@ -132,7 +132,7 @@ test('class view: summaries per child, review queue, other classes ignored', () 
   assert.equal(v.totals.yoga.practised, 2);
   assert.equal(v.totals.karate.studentsStarted, 1);
   const detail = studentExerciseDetail('Class 3', records.filter((r) => r.studentId === 'A'));
-  assert.equal(detail.yoga.length, 20);
+  assert.equal(detail.yoga.length, 50);
   assert.equal(detail.yoga[1].status, 'teacher_verified');
   assert.equal(detail.karate[0].status, 'not_started');
 });
@@ -169,7 +169,7 @@ test('school report: date range, classes, teachers, weeks; no child names', () =
   assert.ok(!JSON.stringify(report).includes('"A"'));
   const karateOnly = buildSchoolExerciseReport({ ...{ from: '2026-08-01', to: '2026-11-20', teachers: [] }, module: 'karate', students: [{ id: 'C', grade: 'Class 5' }], records: [rec('C', episodesFor('karate', 5)[0].id, 'practice_completed', { practicedAt: '2026-09-01T09:00:00Z' })] });
   assert.equal(karateOnly.totals.practised, 1);
-  assert.equal(karateOnly.byClass[0].percentPractisedToDate, 5);
+  assert.equal(karateOnly.byClass[0].percentPractisedToDate, 2);
 });
 
 test('date ranges are clamped to a valid, past, year-long window', () => {
