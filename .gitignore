@@ -1,0 +1,30 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+
+# Python / PaddleOCR
+backend/ocr/.venv/
+.venv/
+venv/
+env/
+backend/ocr/__pycache__/
+__pycache__/
+*.pyc
+*.pyo
+backend/docling/.venv/
+backend/docling/__pycache__/
+
+# Local OCR test scratch (rendered test images, downloaded PDFs)
+tmp/
+
+# Firebase private credentials
+firebase-service-account.json
+
+# IDE
+.vscode/
+.idea/

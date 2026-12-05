@@ -1,0 +1,72 @@
+{
+  "name": "react-example",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx server.ts",
+    "build": "vite build && esbuild server.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=dist/server.cjs",
+    "start": "node dist/server.cjs",
+    "clean": "rm -rf dist server.js",
+    "lint": "tsc --noEmit",
+    "test": "npm run test:unit && npm run test:ocr",
+    "test:unit": "tsx --test server/tutorFallback.test.ts server/schoolCode.test.ts server/imageCheck.test.ts server/textbookOcr.test.ts server/sarvamKeys.test.ts server/systemCheck.test.ts server/pronunciationCheck.test.ts server/pronunciationDictionary.test.ts server/geminiAi.test.ts server/dictionary.test.ts server/schoolRoutes.test.ts server/unitWorkbook.test.ts server/classSupport.test.ts server/dayPlan.test.ts server/classReport.test.ts server/agentLoop.test.ts server/schoolRegisters.test.ts src/services/publishedReadingToStory.test.ts src/data/learnPlay.test.ts src/data/telanganaSyllabus.test.ts src/data/dictionary.test.ts src/data/readingLevels.test.ts src/data/explainer.test.ts src/data/mathsScenes.test.ts src/data/workbookExercises.test.ts src/data/uiStrings.test.ts src/data/competencies.test.ts src/data/practice.test.ts src/data/registers.test.ts src/data/curriculumMap.test.ts src/data/flnCheck.test.ts src/data/tlmLibrary.test.ts src/data/mathsTest.test.ts src/data/chapterActions.test.ts src/components/learnplay/sims/sims.test.ts src/services/csv.test.ts src/services/tlm.test.ts src/services/phonetic.test.ts",
+    "test:ocr": "cd backend/ocr && python3 -m unittest test_main -v",
+    "seed:firebase": "tsx scripts/seedFirebase.ts && tsx scripts/seedCurriculum.ts && tsx scripts/seedStudents.ts",
+    "seed:students": "tsx scripts/seedStudents.ts"
+  },
+  "dependencies": {
+    "@google-cloud/firestore": "^9.2.0",
+    "@google/genai": "^2.4.0",
+    "@hugeicons/core-free-icons": "^4.3.5",
+    "@hugeicons/react": "^1.1.10",
+    "@lottiefiles/dotlottie-react": "^0.19.16",
+    "@napi-rs/canvas": "^1.1.0",
+    "@tailwindcss/vite": "^4.1.14",
+    "@vitejs/plugin-react": "^5.0.4",
+    "animejs": "^4.5.0",
+    "canvas-confetti": "^1.9.4",
+    "compression": "^1.8.2",
+    "dotenv": "^17.2.3",
+    "express": "^4.21.2",
+    "firebase": "^12.19.0",
+    "firebase-admin": "^14.4.0",
+    "gsap": "^3.15.0",
+    "lucide-react": "^0.546.0",
+    "matter-js": "^0.20.0",
+    "motion": "^12.23.24",
+    "ogl": "^1.0.11",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^6.5.438",
+    "postprocessing": "^6.39.4",
+    "react": "^19.0.1",
+    "react-dom": "^19.0.1",
+    "three": "^0.185.1",
+    "vite": "^6.2.3"
+  },
+  "devDependencies": {
+    "@types/canvas-confetti": "^1.9.0",
+    "@types/compression": "^1.8.1",
+    "@types/express": "^4.17.21",
+    "@types/matter-js": "^0.20.2",
+    "@types/node": "^22.14.0",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.7",
+    "@types/three": "^0.185.4",
+    "autoprefixer": "^10.4.21",
+    "esbuild": "^0.25.0",
+    "tailwindcss": "^4.1.14",
+    "tsx": "^4.21.0",
+    "typescript": "~5.8.2"
+  },
+  "overrides": {
+    "jwks-rsa": "^3.2.2",
+    "@grpc/grpc-js": "^1.14.7",
+    "gaxios": {
+      "uuid": "^11.1.1"
+    },
+    "rimraf": {
+      "glob": "^14.0.4"
+    }
+  }
+}
