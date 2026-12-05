@@ -146,7 +146,7 @@ export function buildSchoolOverview(input: OverviewInput) {
 
 // Admins and teachers act on their own school. Superadmin may name one
 // (?schoolId=), otherwise the first school on record.
-async function resolveSchool(req: AuthenticatedRequest): Promise<{ id: string; name: string } | null> {
+export async function resolveSchool(req: AuthenticatedRequest): Promise<{ id: string; name: string } | null> {
   const { db } = getFirebaseAdmin();
   const own = req.appUser?.schoolId;
   if (req.appUser?.role !== "superadmin") return own ? { id: own, name: req.appUser?.schoolName || "" } : null;
@@ -159,7 +159,7 @@ async function resolveSchool(req: AuthenticatedRequest): Promise<{ id: string; n
 
 // Seeded teachers carry their classes in faculty/{id}; teachers created here
 // carry them on users/{uid}.grades.
-async function loadTeachers(schoolId: string) {
+export async function loadTeachers(schoolId: string) {
   const { db, auth } = getFirebaseAdmin();
   const [userSnap, facultySnap] = await Promise.all([
     db.collection("users").where("schoolId", "==", schoolId).get(),
