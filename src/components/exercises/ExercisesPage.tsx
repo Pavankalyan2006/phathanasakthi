@@ -411,13 +411,13 @@ const ModuleView: React.FC<{
             </div>
             {lockText && <p className="mt-1 text-sm font-semibold text-stone-600">{lockText}</p>}
             {teacherOpened && access.open && <p className="mt-1 text-sm font-semibold text-emerald-700">✔ {et(lang, 'teacherOpened')}</p>}
-            <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {inLevel.map((e) => {
                 const p = progress[e.id];
                 const status: ProgressStatus = p?.status || 'not_started';
                 const disabled = !access.open && !p;
                 return (
-                  <li key={e.id}>
+                  <li key={e.id} className="min-w-0">
                     <button
                       type="button"
                       disabled={disabled}

@@ -753,6 +753,55 @@ The owner asked for no read-along in maths and direct tests with questions & ans
   maths test first tries (`MATHS_TEST_COMPETENCY_KINDS`: operations = sums/differences/products/shares,
   number sense = patterns/place value/graphs, shapes, measurement = time/length/money, fractions).
 
+## Exercises: Yoga and Karate (Dec 2026)
+
+A physical-activity area for every child, Class 1-10: **Yoga** and **Karate**, 20 episodes per class
+each (400 in all). Levels: Beginner 1-7, Intermediate 8-14, Advanced 15-20. No camera, microphone,
+pose detection or body data of any kind.
+- **Catalogue is code** (`src/data/exercises/`, unit tested in `exercises.test.ts`): 10 core themes per
+  module (`yogaLibrary.ts`: mountain, tree, butterfly, cobra, cat-cow, child, triangle, bridge,
+  forward bend, corpse; `karateLibrary.ts`: intro/bow, ready, stance, punch, upper/lower/middle block,
+  front kick, footwork, combinations), every line in English/Telugu/Hindi. `catalogue.ts`
+  `buildEpisodes(module, class)` composes them into the class's 20 episodes by age band (Class 1-3 /
+  4-7 / 8-10): Class 1-3 never get triangle/bridge, use the supported tree/forward bend and the knee
+  lift instead of a kick; karate always opens intro → ready → stance; combinations never at Beginner;
+  15-19 are flows, 20 "My routine". Breaths/reps/minutes grow with class and level. Ids
+  `yoga-c3-e08`. Safety lines (stop if pain, rest, skip, no contact) are on every episode; Class 1-3
+  and all Advanced need an adult (Advanced karate: a trained instructor). Karate is non-contact
+  only (no sparring, partners, weapons; `UNSAFE_STEP_WORDS` in `content.ts` refuses such wording).
+  `media` holds an asset id and null URLs: **no produced video exists**; the built-in demo is an SVG
+  cartoon rig (`poses.ts` ~70 poses, `InstructorFigure.tsx`: start → action → end loop, camera
+  framing, motion arrow, static under reduced motion).
+- **Guides** (`characters.ts`): Tara (girl) and Veer (boy), same body, same lessons, both in a yoga
+  outfit and a white gi with a "learning" belt — a presentation choice only (`students.exerciseInstructor`,
+  set through `POST /api/student/prefs`); gender is never used for access.
+- **Progress** (`progress.ts`, shared with the server): not_started → in_progress → viewed →
+  practice_completed (the child ticks a 3-line practice checklist) → teacher_verified; status only moves
+  forward. Intermediate opens after 5 Beginner practised or when a teacher opens it; Advanced needs the
+  teacher's OK (`students.exerciseSuitability`) **and** 5 Intermediate practised. 3 stars the first time an
+  episode is practised or verified; learning badges (not belts) are computed from progress, so never
+  given twice.
+- **Server** (`server/exerciseRoutes.ts`, pure logic in `server/exerciseReports.ts` + tests):
+  `exerciseProgress/{student}_{episode}` (own class only, locked levels refused, transaction, history),
+  `GET /api/student/exercises`, `POST /api/student/exercises/:episodeId/progress`; teacher (classes from
+  `gradesForUser`, own school) `GET /api/class/:grade/exercises[?page]`, `.../students/:id`,
+  `POST .../verify {studentId, episodeIds, undo?}`, `PATCH .../suitability`; headmaster/superadmin
+  `GET /api/school/exercises?from&to&module` (counts by class, teacher, level, week; no child names);
+  content `GET /api/exercises/content[/:id]` (admins read), `PUT`, `POST .../publish
+  {safetyReviewedBy}`, `POST .../archive` (superadmin only) → `exerciseContent/{episodeId}` +
+  `exerciseContentAudit`. A published edit changes title/intro/step wording and adds safety lines or
+  https media links; it can never remove built-in safety lines.
+- **UI:** student `/exercises`, `/exercises/<module>`, `/exercises/<module>/<episodeId>`
+  (`src/components/exercises/`: `ExercisesPage`, `EpisodePlayer` — intro → safety check → warm-up,
+  steps, cool-down read aloud → checklist → saved; resume from the last step), sidebar "Exercises",
+  tiles on the library and easy home, labels in `exerciseStrings.ts` (3 languages, tested). Teacher tab
+  "Exercises (Yoga & Karate)" (`ExercisesPanel.tsx`), headmaster tab (`SchoolExercisesPanel.tsx` +
+  class panel + read-only `ExerciseContentPanel.tsx`), superadmin tab "Exercises content & report".
+- **Needs review before classroom use:** the Telugu/Hindi text by native speakers, and the
+  exercises themselves by a qualified yoga/PE and karate instructor (edit via the content tab).
+  Tested on 5 Dec in Chromium at phone/tablet/desktop size with the real screens and an in-memory
+  stand-in for the routes (not against Firestore).
+
 ## Teacher Handbook and TLM library (1 Nov)
 
 - **TLM library** (teacher tab "TLM & materials" opens on 📚 TLM library; printables are the second

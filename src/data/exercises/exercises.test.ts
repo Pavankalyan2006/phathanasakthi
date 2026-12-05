@@ -227,3 +227,9 @@ test('every Exercises screen label exists in all three languages, in its own scr
   assert.equal(et('Hindi', 'episodeN', { n: 4 }), 'एपिसोड 4');
   assert.equal(et(undefined, 'stepOf', { n: 2, total: 6 }), 'Step 2 of 6');
 });
+
+test('karate always starts with the bow, ready position and stance before any technique', () => {
+  for (const c of CLASS_NUMBERS) {
+    assert.deepEqual(episodesFor('karate', c).slice(0, 3).map((e) => e.themes[0]), ['intro', 'ready', 'stance'], `Class ${c}`);
+  }
+});

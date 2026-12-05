@@ -55,8 +55,9 @@ function cameraFor(demo: StepDemo): VB {
     return [k.head, k.handL, k.handR, k.footL, k.footR, k.kneeL, k.kneeR, k.hip];
   });
   const pad = demo.framing === 'close' ? 18 : 30;
-  const minX = Math.min(...pts.map((p) => p.x)) - pad;
-  const maxX = Math.max(...pts.map((p) => p.x)) + pad;
+  // Points are joint centres: leave room for the head, hair and plait too.
+  const minX = Math.min(...pts.map((p) => p.x)) - pad - 14;
+  const maxX = Math.max(...pts.map((p) => p.x)) + pad + 14;
   const minY = Math.min(...pts.map((p) => p.y)) - pad - 14;
   const maxY = Math.max(GROUND_Y + 8, Math.max(...pts.map((p) => p.y)) + pad / 2);
   const size = Math.min(200, Math.max(maxX - minX, maxY - minY, 110));

@@ -176,7 +176,8 @@ const EpisodeEditor: React.FC<{ id: string; onClose: () => void }> = ({ id, onCl
     const d = await schoolExercisesApi.contentDetail(id);
     setDetail(d);
     setDraft(draftFrom(d.episode, d.override));
-    setReviewer(d.override?.safetyReviewedBy || '');
+    // Keep a name already typed; fill it from the stored edit otherwise.
+    setReviewer((typed) => typed || d.override?.safetyReviewedBy || '');
   }, [id]);
 
   useEffect(() => {
@@ -196,18 +197,20 @@ const EpisodeEditor: React.FC<{ id: string; onClose: () => void }> = ({ id, onCl
     setErrors([]);
     setNotice('');
     try {
+      let message: string;
       if (what === 'save') {
         await schoolExercisesApi.saveDraft(id, { ...overrideFrom(detail.episode, draft), safetyReviewedBy: reviewer });
-        setNotice('Draft saved. Children still see the published (or built-in) text.');
+        message = 'Draft saved. Children still see the published (or built-in) text.';
       } else if (what === 'publish') {
         await schoolExercisesApi.saveDraft(id, { ...overrideFrom(detail.episode, draft), safetyReviewedBy: reviewer });
         await schoolExercisesApi.publish(id, reviewer);
-        setNotice('Published. Children will see it within a minute.');
+        message = 'Published. Children will see it within a minute.';
       } else {
         await schoolExercisesApi.archive(id);
-        setNotice('Archived. Children see the built-in text again.');
+        message = 'Archived. Children see the built-in text again.';
       }
       await load();
+      setNotice(message);
     } catch (e) {
       setErrors(e instanceof ApiError && e.errors.length ? e.errors : [e instanceof Error ? e.message : 'Could not save.']);
     } finally {
@@ -292,9 +295,11 @@ const EpisodeEditor: React.FC<{ id: string; onClose: () => void }> = ({ id, onCl
             {textField('Introduction', draft.intro, (t) => setDraft({ ...draft, intro: t }), detail.episode.intro, true)}
             <fieldset className="space-y-3 rounded-2xl border border-stone-200 p-3">
               <legend className="px-1 text-sm font-black">Steps (warm-up and cool-down are shared and not edited here)</legend>
-              {draft.steps.map((t, i) =>
-                textField(`Step ${i + 1}`, t, (v) => setDraft({ ...draft, steps: draft.steps.map((x, j) => (j === i ? v : x)) }), detail.episode.steps[i].text, true),
-              )}
+              {draft.steps.map((t, i) => (
+                <React.Fragment key={i}>
+                  {textField(`Step ${i + 1}`, t, (v) => setDraft({ ...draft, steps: draft.steps.map((x, j) => (j === i ? v : x)) }), detail.episode.steps[i].text, true)}
+                </React.Fragment>
+              ))}
             </fieldset>
             <fieldset className="space-y-3 rounded-2xl border border-stone-200 p-3">
               <legend className="px-1 text-sm font-black">Extra safety lines (added after the built-in ones, which cannot be removed)</legend>

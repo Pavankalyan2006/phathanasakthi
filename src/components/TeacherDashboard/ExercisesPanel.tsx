@@ -269,10 +269,14 @@ const ChildDrawer: React.FC<{
 
   const setLevels = async (levels: ExerciseLevel[]) => {
     setSaving(true);
+    const before = detail;
+    // Shown at once; put back if the save fails.
+    setDetail((d) => (d ? { ...d, suitability: { ...d.suitability, [module]: levels } } : d));
     try {
       await classExercisesApi.suitability(grade, [studentId], module, levels);
       await Promise.all([load(), onChanged()]);
     } catch (e) {
+      setDetail(before);
       setError(e instanceof Error ? e.message : 'Could not save.');
     } finally {
       setSaving(false);
@@ -340,7 +344,18 @@ const ChildDrawer: React.FC<{
                       type="checkbox"
                       disabled={saving}
                       checked={opened.includes(l)}
-                      onChange={(e) => void setLevels(e.target.checked ? [...opened, l] : opened.filter((x) => x !== l))}
+                      onChange={(e) =>
+                        // Advanced includes Intermediate; closing Intermediate closes Advanced too.
+                        void setLevels(
+                          e.target.checked
+                            ? l === 'advanced'
+                              ? ['intermediate', 'advanced']
+                              : [...new Set([...opened, l])]
+                            : l === 'intermediate'
+                              ? []
+                              : opened.filter((x) => x !== l),
+                        )
+                      }
                       className="h-5 w-5 accent-emerald-600"
                     />
                     {LEVEL_LABEL[l]}

@@ -291,7 +291,14 @@ export function buildEpisodes(module: ExerciseModule, classNum: number): Exercis
   const episodes: ExerciseEpisode[] = [];
 
   // Beginner 1-7: welcome (theme 1), then six themes in this class's order.
-  const beginnerPool = rotate(allowedThemes(module, band, 'beginner').filter((t) => t.id !== first.id), classNum - 1);
+  // Karate's ready position and stance come before any punch, block or kick,
+  // in every class; only the moves after them change order between classes.
+  const foundations = module === 'karate' ? ['ready', 'stance'] : [];
+  const allowed = allowedThemes(module, band, 'beginner').filter((t) => t.id !== first.id);
+  const beginnerPool = [
+    ...foundations.map((id) => allowed.find((t) => t.id === id)!).filter(Boolean),
+    ...rotate(allowed.filter((t) => !foundations.includes(t.id)), classNum - 1),
+  ];
   const beginner = [first, ...beginnerPool].slice(0, 7);
   while (beginner.length < 7) beginner.push(beginnerPool[beginner.length % beginnerPool.length]);
   beginner.forEach((t, i) =>
