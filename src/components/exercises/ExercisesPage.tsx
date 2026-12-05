@@ -228,7 +228,7 @@ const ExercisesPage: React.FC<{ student: Student; onBack: () => void; onStudentC
                         instructor === id && data.instructor ? 'ring-sky-500' : 'ring-stone-200'
                       }`}
                     >
-                      <InstructorFigure demo={{ start: 'stand', action: 'namaste', end: 'namaste' }} instructor={id} module="yoga" still stillPose="end" className="h-28 w-28" title={tx(INSTRUCTORS[id].name, lang)} />
+                      <img src={INSTRUCTORS[id].portrait} alt="" width={84} height={176} loading="lazy" className="h-44 w-auto rounded-xl object-contain" />
                       <span className="mt-1 font-black text-stone-800">{tx(INSTRUCTORS[id].name, lang)}</span>
                       <span className="text-xs text-stone-500">{tx(INSTRUCTORS[id].label, lang)}</span>
                     </button>
@@ -236,7 +236,7 @@ const ExercisesPage: React.FC<{ student: Student; onBack: () => void; onStudentC
                 </div>
               ) : (
                 <div className="mt-3 flex items-center gap-3">
-                  <InstructorFigure demo={{ start: 'stand', action: 'namaste', end: 'namaste' }} instructor={instructor} module="yoga" still stillPose="end" className="h-20 w-20" title={tx(INSTRUCTORS[instructor].name, lang)} />
+                  <img src={INSTRUCTORS[instructor].portrait} alt={tx(INSTRUCTORS[instructor].name, lang)} width={48} height={100} className="h-24 w-auto rounded-xl object-contain" />
                   <p className="font-bold text-stone-700">{tx(INSTRUCTORS[instructor].hello, lang)}</p>
                 </div>
               )}

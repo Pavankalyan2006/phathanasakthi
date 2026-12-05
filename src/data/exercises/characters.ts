@@ -9,6 +9,9 @@ export interface Outfit {
   topShade: string;
   bottom: string;
   bottomShade: string;
+  /** Short-sleeve colour when it differs from the shirt (the portraits' coloured sleeves). */
+  sleeve?: string;
+  sleeveShade?: string;
   /** Karate gi only: the cloth belt (a learning badge colour, never a rank). */
   belt?: string;
 }
@@ -22,6 +25,8 @@ export interface InstructorCharacter {
   skinShade: string;
   hair: string;
   hairStyle: 'plait' | 'short';
+  /** Full-body portrait (public/exercises/instructors/), used in the picker and intros. */
+  portrait: string;
   ribbon?: string;
   outfits: { yoga: Outfit; karate: Outfit };
   /** One-line intro the instructor says when chosen. */
@@ -35,13 +40,15 @@ export const INSTRUCTORS: Record<InstructorId, InstructorCharacter> = {
     id: 'tara',
     name: L('Tara', 'తార', 'तारा'),
     label: L('Girl instructor', 'అమ్మాయి శిక్షకురాలు', 'लड़की प्रशिक्षक'),
-    skin: '#b07552',
-    skinShade: '#94603f',
-    hair: '#2a1c15',
+    skin: '#f0b98f',
+    skinShade: '#d69a70',
+    hair: '#3a2418',
     hairStyle: 'plait',
-    ribbon: '#e4572e',
+    ribbon: '#e04a9a',
+    portrait: '/exercises/instructors/tara.webp',
     outfits: {
-      yoga: { top: '#7b5cc6', topShade: '#5f45a3', bottom: '#3d3768', bottomShade: '#2c2850' },
+      // Matches the portrait: white T-shirt with pink sleeves, pink track pants.
+      yoga: { top: '#fbf7f8', topShade: '#e2d9dc', sleeve: '#f05aae', sleeveShade: '#c9408c', bottom: '#f24fae', bottomShade: '#cf3a90' },
       karate: GI,
     },
     hello: L("Hi, I'm Tara! Let's move slowly and safely.", 'నమస్తే, నేను తార! నెమ్మదిగా, జాగ్రత్తగా చేద్దాం.', 'नमस्ते, मैं तारा हूँ! धीरे-धीरे और ध्यान से करेंगे।'),
@@ -50,12 +57,14 @@ export const INSTRUCTORS: Record<InstructorId, InstructorCharacter> = {
     id: 'veer',
     name: L('Veer', 'వీర్', 'वीर'),
     label: L('Boy instructor', 'అబ్బాయి శిక్షకుడు', 'लड़का प्रशिक्षक'),
-    skin: '#8f5c3c',
-    skinShade: '#744a30',
-    hair: '#1d1511',
+    skin: '#f2ad80',
+    skinShade: '#d69268',
+    hair: '#2a1a12',
     hairStyle: 'short',
+    portrait: '/exercises/instructors/veer.webp',
     outfits: {
-      yoga: { top: '#2f9e8f', topShade: '#237a6e', bottom: '#2d4760', bottomShade: '#203449' },
+      // Matches the portrait: white T-shirt with blue sleeves, blue track pants.
+      yoga: { top: '#f7f8fb', topShade: '#d8dbe4', sleeve: '#2f62c9', sleeveShade: '#234b9c', bottom: '#1f4fb4', bottomShade: '#173d8c' },
       karate: GI,
     },
     hello: L("Hi, I'm Veer! Let's move slowly and safely.", 'నమస్తే, నేను వీర్! నెమ్మదిగా, జాగ్రత్తగా చేద్దాం.', 'नमस्ते, मैं वीर हूँ! धीरे-धीरे और ध्यान से करेंगे।'),

@@ -258,7 +258,7 @@ const Figure: React.FC<{
             {seg(e, sleeve, top, 8.5)}
           </>
         ) : (
-          seg(s, sleeve, top, 9)
+          seg(s, sleeve, (back ? outfit.sleeveShade : outfit.sleeve) || top, 9)
         )}
         <circle cx={h.x} cy={h.y} r={pose.fist ? 5 : 4.2} fill={skin} stroke={pose.fist ? character.skinShade : 'none'} strokeWidth={1} />
       </g>
