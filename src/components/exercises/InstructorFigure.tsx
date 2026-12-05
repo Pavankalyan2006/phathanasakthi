@@ -4,31 +4,9 @@
 // With reduced motion (or `still`) it shows the end pose without moving.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { INSTRUCTORS, Outfit } from '../../data/exercises/characters';
-import { GROUND_Y, Pose, Skeleton, lerpPose, poseOf, skeleton } from '../../data/exercises/poses';
+import { GROUND_Y, Pose, Skeleton, poseOf, skeleton } from '../../data/exercises/poses';
+import { ease, poseAt } from '../../data/exercises/motion';
 import type { ExerciseModule, InstructorId, StepDemo } from '../../data/exercises/types';
-
-const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-
-// Phases of one loop, in ms: hold start, move to action, hold, move to end, hold, back to start.
-const PHASES = [700, 1000, 900, 700, 1100, 700];
-const LOOP_MS = PHASES.reduce((a, b) => a + b, 0);
-
-/** The pose at a moment of the loop, and whether the action is happening (for the arrow). */
-function poseAt(demo: StepDemo, ms: number): { pose: Pose; moving: number } {
-  const s = poseOf(demo.start);
-  const a = poseOf(demo.action);
-  const e = poseOf(demo.end);
-  let t = ms % LOOP_MS;
-  const segs: [Pose, Pose][] = [[s, s], [s, a], [a, a], [a, e], [e, e], [e, s]];
-  for (let i = 0; i < PHASES.length; i++) {
-    if (t < PHASES[i]) {
-      const k = ease(t / PHASES[i]);
-      return { pose: lerpPose(segs[i][0], segs[i][1], k), moving: i === 1 || i === 2 ? 1 : i === 3 ? 1 - k : 0 };
-    }
-    t -= PHASES[i];
-  }
-  return { pose: e, moving: 0 };
-}
 
 export function usePrefersReducedMotion(): boolean {
   const [reduced, setReduced] = useState(
@@ -73,6 +51,8 @@ interface Props {
   instructor: InstructorId;
   module: ExerciseModule;
   playing?: boolean;
+  /** Playback speed: 1 = normal, 0.5 = slow motion. */
+  speed?: number;
   /** Show the end pose only (thumbnails, reduced motion). */
   still?: boolean;
   /** Which pose to show when still. */
@@ -87,6 +67,7 @@ export const InstructorFigure: React.FC<Props> = ({
   instructor,
   module,
   playing = true,
+  speed = 1,
   still = false,
   stillPose = 'end',
   showArrow = true,
@@ -119,7 +100,7 @@ export const InstructorFigure: React.FC<Props> = ({
     const tick = (now: number) => {
       const dt = now - last;
       last = now;
-      if (playing) setMs((m) => m + dt);
+      if (playing) setMs((m) => m + dt * speed);
       const k = Math.min(1, (now - camFrom.current.at) / 650);
       if (k < 1 || vbRef.current !== target) {
         const e = ease(k);
@@ -130,7 +111,7 @@ export const InstructorFigure: React.FC<Props> = ({
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [playing, frozen, target]);
+  }, [playing, frozen, target, speed]);
 
   const { pose, moving } = frozen
     ? { pose: poseOf(demo[stillPose]), moving: stillPose === 'action' ? 1 : 0 }

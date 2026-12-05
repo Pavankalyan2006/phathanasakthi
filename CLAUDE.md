@@ -770,8 +770,26 @@ pose detection or body data of any kind.
   and all Advanced need an adult (Advanced karate: a trained instructor). Karate is non-contact
   only (no sparring, partners, weapons; `UNSAFE_STEP_WORDS` in `content.ts` refuses such wording).
   `media` holds an asset id and null URLs: **no produced video exists**; the built-in demo is an SVG
-  cartoon rig (`poses.ts` ~70 poses, `InstructorFigure.tsx`: start → action → end loop, camera
+  cartoon rig (`poses.ts` ~95 poses, `InstructorFigure.tsx`: start → action → end loop, camera
   framing, motion arrow, static under reduced motion).
+- **3D guide** (`src/components/exercises/three/Instructor3D.tsx`, lazy chunk, plain three.js — no
+  R3F): the same poses and timeline (`src/data/exercises/motion.ts`, shared with the SVG, unit tested
+  in `motion.test.ts`) as a 3D body built in code from simple toon-shaded shapes in the portraits'
+  colours. `body3D` lifts each 2D pose into 3D (front poses face +Z, side poses face +X with far
+  limbs at -Z) and fixes what the flat drawings fake: joints under the floor swing forward keeping
+  bone length (`onTheFloor`: butterfly feet, cobra palms, child's-pose head), front-view hands inside
+  the torso reach in front of the chest or beside the hips with a two-bone reach (`clearOfBody`,
+  faded at the outline so nothing jumps), and a front ↔ side change blends joint positions and
+  restores every bone length. The player (`EpisodePlayer` `StageControls`) has 3D / Drawing
+  (`ps_exercise_view`, 3D by default when WebGL exists, the drawing otherwise or on a WebGL failure),
+  Normal / Slow (½×, also for the drawing), Replay, Pause, camera Angle / Front / Side / Zoom in and
+  drag-to-turn (OrbitControls; a preset button undoes a drag). Steps glide the camera to frame the
+  whole move. A fading trail follows the hand or foot that moves most. **These are stylised figures,
+  not artist-made rigged models**: realistic GLB characters (Blender, humanoid rig, reviewed clips)
+  still have to be made; `buildCharacter()` is the one place to swap them in. Portraits of Tara and
+  Veer (the owner's art) are `public/exercises/instructors/*.webp`, shown in the guide picker.
+  Checked on 5 Dec in headless Chromium (SwiftShader WebGL) for both guides: Class 3 Tree Pose and
+  Basic Punch, every camera, slow motion, pause (frames identical), replay, drag, phone size.
 - **Guides** (`characters.ts`): Tara (girl) and Veer (boy), same body, same lessons, both in a yoga
   outfit and a white gi with a "learning" belt — a presentation choice only (`students.exerciseInstructor`,
   set through `POST /api/student/prefs`); gender is never used for access.

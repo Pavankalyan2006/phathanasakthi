@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { playerSteps } from '../../data/exercises/catalogue';
 import { INSTRUCTORS } from '../../data/exercises/characters';
 import { BADGES, isPracticed } from '../../data/exercises/progress';
@@ -11,6 +11,31 @@ import { ApiError, ProgressResult, exercisesApi } from '../../services/exercises
 import { SayButton } from '../easy/EasyBits';
 import InstructorFigure, { usePrefersReducedMotion } from './InstructorFigure';
 import { StatusChip } from './ExerciseBits';
+import type { CameraView } from './three/Instructor3D';
+
+// The 3D guide is its own chunk (three.js), loaded only when a step opens.
+const Instructor3D = lazy(() => import('./three/Instructor3D'));
+
+let webgl: boolean | null = null;
+/** Can this device draw 3D? Checked once; old phones get the flat drawing. */
+function hasWebGL(): boolean {
+  if (webgl !== null) return webgl;
+  try {
+    const c = document.createElement('canvas');
+    webgl = !!(c.getContext('webgl2') || c.getContext('webgl'));
+  } catch {
+    webgl = false;
+  }
+  return webgl;
+}
+const VIEW_KEY = 'ps_exercise_view';
+const SPEEDS = [1, 0.5] as const;
+const CAMERAS: { id: CameraView; label: 'camAngle' | 'camFront' | 'camSide' | 'camClose' }[] = [
+  { id: 'angle', label: 'camAngle' },
+  { id: 'front', label: 'camFront' },
+  { id: 'side', label: 'camSide' },
+  { id: 'close', label: 'camClose' },
+];
 
 // One episode, start to finish: what it is → a safety check → warm-up, the
 // steps and cool-down (the cartoon guide shows each move, a voice reads it) →
@@ -37,6 +62,27 @@ const EpisodePlayer: React.FC<Props> = ({ episode, instructor, lang, saved, next
   const [phase, setPhase] = useState<Phase>('intro');
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [speed, setSpeed] = useState<number>(1);
+  const [replayToken, setReplayToken] = useState(0);
+  const [camera, setCamera] = useState<CameraView>('angle');
+  const [cameraToken, setCameraToken] = useState(0);
+  const [view, setView] = useState<'3d' | '2d'>(() => {
+    try {
+      const saved = localStorage.getItem(VIEW_KEY);
+      if (saved === '2d' || saved === '3d') return saved === '3d' && !hasWebGL() ? '2d' : saved;
+    } catch {
+      /* private mode */
+    }
+    return hasWebGL() ? '3d' : '2d';
+  });
+  const chooseView = (v: '3d' | '2d') => {
+    setView(v);
+    try {
+      localStorage.setItem(VIEW_KEY, v);
+    } catch {
+      /* private mode */
+    }
+  };
   const [checks, setChecks] = useState<Record<string, boolean>>({});
   const [ticks, setTicks] = useState<Record<string, boolean>>({});
   const [saving, setSaving] = useState(false);
@@ -252,17 +298,62 @@ const EpisodePlayer: React.FC<Props> = ({ episode, instructor, lang, saved, next
           <section className="mt-4 overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-stone-200" aria-labelledby="step-heading">
             <div className="grid md:grid-cols-[1.1fr_1fr]">
               <div className="relative bg-sky-100">
-                <InstructorFigure
-                  key={step.id}
-                  demo={step.demo}
-                  instructor={instructor}
-                  module={episode.module}
-                  playing={!paused}
-                  showArrow
-                  className="aspect-square w-full"
-                  title={`${tx(INSTRUCTORS[instructor].name, lang)}: ${tx(step.text, lang)}`}
-                />
+                {view === '3d' ? (
+                  <Suspense
+                    fallback={
+                      <InstructorFigure demo={step.demo} instructor={instructor} module={episode.module} still stillPose="start" showArrow={false} className="aspect-square w-full" />
+                    }
+                  >
+                    <Instructor3D
+                      demo={step.demo}
+                      instructor={instructor}
+                      module={episode.module}
+                      playing={!paused}
+                      speed={speed}
+                      replayToken={replayToken}
+                      camera={camera}
+                      cameraToken={cameraToken}
+                      still={reduced}
+                      onUnavailable={() => chooseView('2d')}
+                      className="aspect-square w-full"
+                      title={`${tx(INSTRUCTORS[instructor].name, lang)}: ${tx(step.text, lang)}`}
+                    />
+                  </Suspense>
+                ) : (
+                  <InstructorFigure
+                    key={`${step.id}:${replayToken}`}
+                    demo={step.demo}
+                    instructor={instructor}
+                    module={episode.module}
+                    playing={!paused}
+                    speed={speed}
+                    showArrow
+                    className="aspect-square w-full"
+                    title={`${tx(INSTRUCTORS[instructor].name, lang)}: ${tx(step.text, lang)}`}
+                  />
+                )}
+                {speed < 1 && !reduced && (
+                  <p className="pointer-events-none absolute left-2 top-2 rounded-full bg-white/90 px-3 py-1 text-xs font-black text-sky-800 shadow-sm">🐢 {et(lang, 'slowMotion')} ½×</p>
+                )}
                 {reduced && <p className="absolute inset-x-2 bottom-2 rounded-xl bg-white/90 p-2 text-xs text-stone-600">{et(lang, 'motionOff')}</p>}
+                <StageControls
+                  lang={lang}
+                  view={view}
+                  can3d={hasWebGL()}
+                  onView={chooseView}
+                  speed={speed}
+                  onSpeed={setSpeed}
+                  onReplay={() => {
+                    setReplayToken((t) => t + 1);
+                    setPaused(false);
+                  }}
+                  camera={camera}
+                  onCamera={(c) => {
+                    setCamera(c);
+                    setCameraToken((t) => t + 1);
+                  }}
+                  reduced={reduced}
+                />
               </div>
               <div className="flex flex-col p-5 sm:p-6">
                 <p className="text-sm font-black uppercase tracking-wide text-sky-700">{stepLabel}</p>
@@ -452,5 +543,66 @@ const Checklist: React.FC<{ items: { key: string; text: string }[]; value: Recor
     ))}
   </ul>
 );
+
+/** Under the guide: 3D / drawing, speed, replay and (3D) camera presets. Big, labelled, keyboard friendly. */
+const StageControls: React.FC<{
+  lang: UiLang;
+  view: '3d' | '2d';
+  can3d: boolean;
+  onView: (v: '3d' | '2d') => void;
+  speed: number;
+  onSpeed: (s: number) => void;
+  onReplay: () => void;
+  camera: CameraView;
+  onCamera: (c: CameraView) => void;
+  reduced: boolean;
+}> = ({ lang, view, can3d, onView, speed, onSpeed, onReplay, camera, onCamera, reduced }) => {
+  const chip = (on: boolean) =>
+    `min-h-[40px] rounded-xl px-3 py-1.5 text-sm font-black focus:outline-none focus-visible:ring-4 focus-visible:ring-sky-400 ${
+      on ? 'bg-sky-700 text-white' : 'bg-white text-stone-700 ring-1 ring-stone-300'
+    }`;
+  return (
+    <div className="space-y-2 border-t border-sky-200 bg-sky-50 p-2.5">
+      <div className="flex flex-wrap items-center gap-2">
+        {can3d && (
+          <div role="group" aria-label={et(lang, 'viewLabel')} className="flex gap-1">
+            <button type="button" aria-pressed={view === '3d'} onClick={() => onView('3d')} className={chip(view === '3d')}>
+              🧊 {et(lang, 'view3d')}
+            </button>
+            <button type="button" aria-pressed={view === '2d'} onClick={() => onView('2d')} className={chip(view === '2d')}>
+              ✏️ {et(lang, 'viewDrawing')}
+            </button>
+          </div>
+        )}
+        {!reduced && (
+          <>
+            <div role="group" aria-label={et(lang, 'speedLabel')} className="flex gap-1">
+              {SPEEDS.map((s) => (
+                <button key={s} type="button" aria-pressed={speed === s} onClick={() => onSpeed(s)} className={chip(speed === s)}>
+                  {s === 1 ? `🐇 ${et(lang, 'normalSpeed')}` : `🐢 ${et(lang, 'slowMotion')}`}
+                </button>
+              ))}
+            </div>
+            <button type="button" onClick={onReplay} className={chip(false)}>
+              ↺ {et(lang, 'replay')}
+            </button>
+          </>
+        )}
+      </div>
+      {view === '3d' && (
+        <div className="flex flex-wrap items-center gap-2">
+          <div role="group" aria-label={et(lang, 'cameraLabel')} className="flex flex-wrap gap-1">
+            {CAMERAS.map((c) => (
+              <button key={c.id} type="button" aria-pressed={camera === c.id} onClick={() => onCamera(c.id)} className={chip(camera === c.id)}>
+                🎥 {et(lang, c.label)}
+              </button>
+            ))}
+          </div>
+          <p className="text-xs font-bold text-stone-500">{et(lang, 'dragToTurn')}</p>
+        </div>
+      )}
+    </div>
+  );
+};
 
 export default EpisodePlayer;
