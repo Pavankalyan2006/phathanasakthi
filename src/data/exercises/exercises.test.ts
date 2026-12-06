@@ -224,7 +224,9 @@ test('status only moves forward; summaries count practice separately from viewin
 
 test('badges come from progress, so they cannot be earned twice', () => {
   const yoga = episodesFor('yoga', 5).slice(0, 5).map((e) => prog(e.id, 'practice_completed'));
-  const karate = episodesFor('karate', 5).slice(0, 7).map((e) => prog(e.id, 'practice_completed'));
+  const karate = episodesFor('karate', 5).slice(0, 17).map((e) => prog(e.id, 'practice_completed'));
+  // One short of every Beginner episode: no badge yet.
+  assert.ok(!earnedBadges(karate.slice(0, 16), []).includes('karate_beginner'));
   const badges = earnedBadges([...yoga, ...karate, ...yoga], ['2026-12-01', '2026-12-01', '2026-12-02']);
   assert.deepEqual(badges, ['first_step', 'yoga_explorer', 'karate_beginner']);
   assert.ok(earnedBadges([prog(yoga[0].episodeId, 'teacher_verified')], ['a', 'b', 'c', 'd', 'e']).includes('consistent_learner'));

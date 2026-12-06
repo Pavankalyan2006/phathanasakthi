@@ -58,9 +58,11 @@ interface Props {
   onNext: (next: ExerciseEpisode) => void;
   /** Switch between Tara and Veer without leaving the step (same lesson for both). */
   onInstructor?: (id: InstructorId) => void;
+  /** Staff preview (reviewers, teachers): the same lesson, but nothing is saved. */
+  preview?: boolean;
 }
 
-const EpisodePlayer: React.FC<Props> = ({ episode, instructor, lang, saved, nextEpisode, onSaved, onClose, onNext, onInstructor }) => {
+const EpisodePlayer: React.FC<Props> = ({ episode, instructor, lang, saved, nextEpisode, onSaved, onClose, onNext, onInstructor, preview = false }) => {
   const steps = useMemo(() => playerSteps(episode), [episode]);
   const last = steps.length - 1;
   const reduced = usePrefersReducedMotion();
@@ -167,6 +169,7 @@ const EpisodePlayer: React.FC<Props> = ({ episode, instructor, lang, saved, next
 
   /** A resume point: only when the child moved further than last saved; failures are quiet. */
   const checkpoint = (step: number) => {
+    if (preview) return;
     if (step <= savedStep.current || (saved && isPracticed(saved.status))) return;
     savedStep.current = step;
     exercisesApi
@@ -215,6 +218,11 @@ const EpisodePlayer: React.FC<Props> = ({ episode, instructor, lang, saved, next
   ];
 
   const finish = async (practised: boolean) => {
+    if (preview) {
+      kidSpeech.stop();
+      onClose();
+      return;
+    }
     setSaving(true);
     setSaveError('');
     try {
@@ -257,6 +265,11 @@ const EpisodePlayer: React.FC<Props> = ({ episode, instructor, lang, saved, next
             {et(lang, episode.module)} · {et(lang, `level_${episode.level}` as any)} · {et(lang, 'episodeN', { n: episode.number })}
           </span>
         </div>
+        {preview && (
+          <p role="note" className="mt-3 rounded-2xl bg-violet-50 px-4 py-2 text-sm font-bold text-violet-900 ring-1 ring-violet-200">
+            👀 Preview for staff: this is what children see. Nothing is saved.
+          </p>
+        )}
 
         {phase === 'intro' && (
           <section className="mt-4 rounded-3xl bg-white p-5 shadow-sm ring-1 ring-stone-200 sm:p-6">

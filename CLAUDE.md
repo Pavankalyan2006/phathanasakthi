@@ -805,7 +805,8 @@ pose detection or body data of any kind.
   `gradesForUser`, own school) `GET /api/class/:grade/exercises[?page]`, `.../students/:id`,
   `POST .../verify {studentId, episodeIds, undo?}`, `PATCH .../suitability`; headmaster/superadmin
   `GET /api/school/exercises?from&to&module` (counts by class, teacher, level, week; no child names);
-  content `GET /api/exercises/content[/:id]` (admins read), `PUT`, `POST .../publish
+  content `GET /api/exercises/content[/:id]` (admins read; the episode drawer's "▶ Watch the lesson" plays
+  `detail.preview` in `EpisodePlayer` with `preview` set — the lesson exactly as children see it, nothing saved), `PUT`, `POST .../publish
   {safetyReviewedBy}`, `POST .../archive` (superadmin only) → `exerciseContent/{episodeId}` +
   `exerciseContentAudit`. A published edit changes title/intro/step wording and adds safety lines or
   https media links; it can never remove built-in safety lines.

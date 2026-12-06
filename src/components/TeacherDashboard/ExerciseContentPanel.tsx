@@ -1,11 +1,15 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { CLASS_NUMBERS } from '../../data/exercises/catalogue';
 import { ContentOverride } from '../../data/exercises/content';
-import { EXERCISE_MODULES, ExerciseEpisode, ExerciseModule, Text } from '../../data/exercises/types';
+import { EXERCISE_MODULES, ExerciseEpisode, ExerciseModule, InstructorId, Text } from '../../data/exercises/types';
 import { UI_LANGS, UiLang } from '../../data/uiStrings';
 import { ReviewAction, ReviewCounts, ReviewStatus } from '../../data/exercises/review';
 import { ApiError, ContentDetail, ContentListItem, schoolExercisesApi } from '../../services/exercisesApi';
+import { DEFAULT_INSTRUCTOR } from '../../data/exercises/characters';
+
+// The player (and its 3D guide) loads only when a reviewer opens a preview.
+const EpisodePlayer = lazy(() => import('../exercises/EpisodePlayer'));
 
 // Curriculum review + publication, and the episode text editor.
 // Review: every built-in episode starts "awaiting review" and hidden from
@@ -326,6 +330,9 @@ const EpisodeEditor: React.FC<{ id: string; onClose: () => void }> = ({ id, onCl
   const [errors, setErrors] = useState<string[]>([]);
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
+  // A reviewer must be able to watch the lesson they are asked to approve.
+  const [watching, setWatching] = useState(false);
+  const [guide, setGuide] = useState<InstructorId>(DEFAULT_INSTRUCTOR);
 
   const load = useCallback(async () => {
     const d = await schoolExercisesApi.contentDetail(id);
@@ -423,9 +430,20 @@ const EpisodeEditor: React.FC<{ id: string; onClose: () => void }> = ({ id, onCl
               </p>
             )}
           </div>
-          <button type="button" onClick={onClose} className="rounded-xl border border-stone-200 px-3 py-1 text-sm font-bold">
-            Close
-          </button>
+          <div className="flex shrink-0 gap-2">
+            {detail && (
+              <button
+                type="button"
+                onClick={() => setWatching(true)}
+                className="rounded-xl bg-emerald-600 px-3 py-1 text-sm font-black text-white hover:bg-emerald-700 focus:outline-none focus-visible:ring-4 focus-visible:ring-sky-400"
+              >
+                ▶ Watch the lesson
+              </button>
+            )}
+            <button type="button" onClick={onClose} className="rounded-xl border border-stone-200 px-3 py-1 text-sm font-bold">
+              Close
+            </button>
+          </div>
         </div>
 
         {errors.length > 0 && (
@@ -534,6 +552,24 @@ const EpisodeEditor: React.FC<{ id: string; onClose: () => void }> = ({ id, onCl
                 </ul>
               )}
             </div>
+          </div>
+        )}
+              {watching && detail && (
+          <div role="dialog" aria-modal="true" aria-label="Lesson preview" className="fixed inset-0 z-[60] overflow-y-auto bg-white">
+            <Suspense fallback={<p role="status" className="p-10 text-center font-bold text-stone-500">Loading the lesson…</p>}>
+              <EpisodePlayer
+                preview
+                episode={detail.preview}
+                instructor={guide}
+                lang={lang}
+                saved={null}
+                nextEpisode={null}
+                onSaved={() => undefined}
+                onClose={() => setWatching(false)}
+                onNext={() => setWatching(false)}
+                onInstructor={setGuide}
+              />
+            </Suspense>
           </div>
         )}
       </aside>
