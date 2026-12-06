@@ -53,6 +53,8 @@ export interface MyExercises {
   content: ContentOverride[];
   /** Episodes of this class reviewed by an instructor and published (only these are shown). */
   published: string[];
+  /** An example (seeded) student: every episode is open, before review. */
+  testAccount?: boolean;
   stars: number;
 }
 
