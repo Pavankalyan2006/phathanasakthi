@@ -125,6 +125,9 @@ async function main() {
         schoolId: SCHOOL_ID,
         schoolName: SCHOOL_NAME,
         active: true,
+        // Example account: sees every Exercises episode before review
+        // (server/exerciseRoutes.ts isTestStudent). Never set for real children.
+        testAccount: true,
         updatedAt: now,
       };
       const seeded = snap.exists && snap.get('seedVersion') === 2;

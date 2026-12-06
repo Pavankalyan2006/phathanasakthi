@@ -106,7 +106,8 @@ const ExercisesPage: React.FC<{ student: Student; onBack: () => void; onStudentC
   const classNum = data?.classNum || Number(String(student.grade).replace(/\D/g, '')) || 1;
   const episodes = useMemo(() => {
     const edits = new Map((data?.content || []).map((o) => [o.episodeId, o]));
-    // Only episodes an instructor has reviewed and the superadmin published reach children.
+    // Only episodes an instructor has reviewed and the superadmin published reach children
+    // (example test accounts get all of them from the server, with a banner).
     const open = new Set(data?.published || []);
     return Object.fromEntries(
       EXERCISE_MODULES.map((m) => [m, episodesFor(m, classNum).filter((e) => open.has(e.id)).map((e) => applyOverride(e, edits.get(e.id)))]),
@@ -202,6 +203,11 @@ const ExercisesPage: React.FC<{ student: Student; onBack: () => void; onStudentC
           </div>
         )}
 
+        {!loading && data?.testAccount && (
+          <p role="note" className="mt-3 rounded-2xl bg-violet-50 px-4 py-2 text-sm font-bold text-violet-900 ring-1 ring-violet-200">
+            🧪 {et(lang, 'testAccountNote')}
+          </p>
+        )}
         {!loading && data && !view.module && (
           <>
             <p className="mt-2 text-stone-600">{et(lang, 'exercisesSay')}</p>

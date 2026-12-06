@@ -801,6 +801,9 @@ pose detection or body data of any kind.
   given twice.
 - **Server** (`server/exerciseRoutes.ts`, pure logic in `server/exerciseReports.ts` + tests):
   `exerciseProgress/{student}_{episode}` (own class only, locked levels refused, transaction, history),
+  episodes children may use = reviewed **and** published (`exerciseReviews`), except the seeded example
+  students (`testAccount: true`, written only by `seed:students`), who get every episode of their class
+  with a "Test account" banner so the module can be tried before review,
   `GET /api/student/exercises`, `POST /api/student/exercises/:episodeId/progress`; teacher (classes from
   `gradesForUser`, own school) `GET /api/class/:grade/exercises[?page]`, `.../students/:id`,
   `POST .../verify {studentId, episodeIds, undo?}`, `PATCH .../suitability`; headmaster/superadmin

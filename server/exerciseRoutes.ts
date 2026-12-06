@@ -94,6 +94,16 @@ async function publishedIdsForClass(classNum: number): Promise<string[]> {
   }
 }
 
+/**
+ * Example (test) students made by scripts/seedStudents.ts carry
+ * `testAccount: true`, set only by that script (no route writes it). They get
+ * every episode of their class so the module can be tried before any review;
+ * their screens say the lessons are not reviewed yet. Real children stay
+ * behind the review gate.
+ */
+const isTestStudent = (s: Record<string, any> | undefined) => s?.testAccount === true;
+const allIdsForClass = (classNum: number) => EXERCISE_MODULES.flatMap((m) => episodesFor(m, classNum).map((e) => e.id));
+
 async function publicationForClass(classNum: number) {
   const reviews = await allReviews();
   return Object.fromEntries(EXERCISE_MODULES.map((m) => [m, reviewCounts(episodesFor(m, classNum).map((e) => e.id), reviews)]));
@@ -146,7 +156,8 @@ router.get("/student/exercises", ...student, rateLimit("student-exercises", 60, 
       days,
       badges: earnedBadges(records, days),
       content: await overridesForClass(classNum),
-      published: await publishedIdsForClass(classNum),
+      published: isTestStudent(s) ? allIdsForClass(classNum) : await publishedIdsForClass(classNum),
+      testAccount: isTestStudent(s),
       stars: s.stars || 0,
     });
   } catch (error: any) {
@@ -172,7 +183,8 @@ router.post(
     const episodeId = String(req.params.episodeId || "");
     const episode = episodeById(episodeId);
     if (!episode) return res.status(404).json({ error: "Unknown episode." });
-    if (!(await publishedIdsForClass(episode.classNum)).includes(episode.id)) {
+    const testStudent = isTestStudent((await getFirebaseAdmin().db.collection("students").doc(id).get()).data());
+    if (!testStudent && !(await publishedIdsForClass(episode.classNum)).includes(episode.id)) {
       return res.status(403).json({ error: "This lesson is not open yet: it is still being checked by an instructor." });
     }
     const { db } = getFirebaseAdmin();
