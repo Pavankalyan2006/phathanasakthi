@@ -123,7 +123,7 @@ export const SchoolAdminPage: React.FC<SchoolAdminPageProps> = () => {
       </div>
 
       <main className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
-        <div role="tablist" aria-label="Headmaster dashboard" className="mb-5 flex gap-2 overflow-x-auto pb-1">
+        <div role="tablist" aria-label="Headmaster dashboard" className="mb-5 flex gap-2 overflow-x-auto pb-1 md:flex-wrap md:overflow-visible">
           {TABS.map(({ id, label, icon: Icon }) => (
             <button
               key={id}

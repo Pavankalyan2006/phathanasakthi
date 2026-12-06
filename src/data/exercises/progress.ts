@@ -3,6 +3,9 @@
 // child ticks the practice checklist at the end, and "teacher verified" when a
 // teacher has seen them do it. Percentages say which of these they count.
 import { EPISODES_PER_CLASS, LEVEL_RANGES } from './catalogue';
+
+/** Beginner episodes per class and module (episodes 1-17). */
+const BEGINNER_EPISODES = LEVEL_RANGES.beginner[1] - LEVEL_RANGES.beginner[0] + 1;
 import {
   EpisodeProgress,
   ExerciseEpisode,
@@ -157,7 +160,7 @@ export const BADGES: BadgeInfo[] = [
     id: 'karate_beginner',
     icon: '🥋',
     name: L('Karate Beginner', 'కరాటే ప్రారంభకులు', 'कराटे शुरुआती'),
-    how: L('Practise all 7 Karate Beginner episodes.', 'అన్ని 7 కరాటే బిగినర్ ఎపిసోడ్‌లు సాధన చేయండి.', 'सभी 7 कराटे बिगिनर एपिसोड का अभ्यास करो।'),
+    how: L(`Practise all ${BEGINNER_EPISODES} Karate Beginner episodes.`, `అన్ని ${BEGINNER_EPISODES} కరాటే బిగినర్ ఎపిసోడ్‌లు సాధన చేయండి.`, `सभी ${BEGINNER_EPISODES} कराटे बिगिनर एपिसोड का अभ्यास करो।`),
   },
   {
     id: 'consistent_learner',
@@ -184,13 +187,16 @@ export const BADGES: BadgeInfo[] = [
  * given twice). `days` = the distinct days the child practised.
  */
 export function earnedBadges(progress: EpisodeProgress[], days: string[]): BadgeId[] {
-  const practised = progress.filter((p) => isPracticed(p.status));
+  // One entry per episode: a repeated record never counts twice.
+  const byEpisode = new Map<string, EpisodeProgress>();
+  for (const p of progress) if (isPracticed(p.status)) byEpisode.set(p.episodeId, p);
+  const practised = [...byEpisode.values()];
   const yoga = practised.filter((p) => p.module === 'yoga').length;
   const karate = practised.filter((p) => p.module === 'karate');
   const out: BadgeId[] = [];
   if (practised.length >= 1) out.push('first_step');
   if (yoga >= 5) out.push('yoga_explorer');
-  if (karate.filter((p) => p.level === 'beginner').length >= 7) out.push('karate_beginner');
+  if (karate.filter((p) => p.level === 'beginner').length >= BEGINNER_EPISODES) out.push('karate_beginner');
   if (new Set(days).size >= 5) out.push('consistent_learner');
   if (yoga >= 10 && karate.length >= 10) out.push('healthy_habits');
   if (progress.some((p) => p.status === 'teacher_verified')) out.push('teacher_seen');

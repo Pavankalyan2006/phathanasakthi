@@ -55,7 +55,7 @@ export const SchoolExercisesPanel: React.FC<{ schoolId?: string; onOpenClass?: (
         <div>
           <h2 className="text-lg font-black text-stone-900">Exercises across the school</h2>
           <p className="text-xs text-stone-600">
-            Yoga and Karate, 20 episodes per class each. <b>Practised</b> = first practised (or verified) in the dates chosen; <b>watched only</b> is not
+            Yoga and Karate, 50 episodes per class each. <b>Practised</b> = first practised (or verified) in the dates chosen; <b>watched only</b> is not
             counted as practice.
           </p>
         </div>

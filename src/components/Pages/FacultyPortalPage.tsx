@@ -198,7 +198,7 @@ export const FacultyPortalPage: React.FC<FacultyPortalPageProps> = ({
       </div>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
-        <div role="tablist" aria-label="Teacher dashboard" className="mb-5 flex gap-2 overflow-x-auto pb-1">
+        <div role="tablist" aria-label="Teacher dashboard" className="mb-5 flex gap-2 overflow-x-auto pb-1 md:flex-wrap md:overflow-visible">
           {TEACHER_TABS.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
