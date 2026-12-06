@@ -4,9 +4,15 @@ import { CLASS_NUMBERS } from '../../data/exercises/catalogue';
 import { ContentOverride } from '../../data/exercises/content';
 import { EXERCISE_MODULES, ExerciseEpisode, ExerciseModule, Text } from '../../data/exercises/types';
 import { UI_LANGS, UiLang } from '../../data/uiStrings';
+import { ReviewAction, ReviewCounts, ReviewStatus } from '../../data/exercises/review';
 import { ApiError, ContentDetail, ContentListItem, schoolExercisesApi } from '../../services/exercisesApi';
 
-// Episode text editor. The 400 built-in episodes are code; an edit is stored
+// Curriculum review + publication, and the episode text editor.
+// Review: every built-in episode starts "awaiting review" and hidden from
+// children. The superadmin records a qualified instructor's review (name,
+// qualification, confirmation that steps, safety and age fit were checked),
+// then publishes. Approving never publishes; nothing unreviewed can be published.
+// Text edits: the 1,000 built-in episodes are code; an edit is stored
 // on top (title, introduction, step wording per language, extra safety lines,
 // approved media links). Draft → Publish (needs the name of whoever checked
 // its safety) → Archive (the built-in text returns). Every change is audited.
@@ -18,7 +24,13 @@ const STATUS_STYLE: Record<ContentListItem['status'], string> = {
   published: 'bg-emerald-100 text-emerald-900',
   archived: 'bg-stone-200 text-stone-600',
 };
-const STATUS_LABEL: Record<ContentListItem['status'], string> = { built_in: 'Built-in', draft: 'Draft', published: 'Published', archived: 'Archived' };
+const STATUS_LABEL: Record<ContentListItem['status'], string> = { built_in: 'Built-in text', draft: 'Text edit: draft', published: 'Text edit: live', archived: 'Text edit: archived' };
+const REVIEW_LABEL: Record<ReviewStatus, string> = { awaiting_review: 'Awaiting review', approved: 'Reviewed', changes_requested: 'Changes requested' };
+const REVIEW_STYLE: Record<ReviewStatus, string> = {
+  awaiting_review: 'bg-amber-50 text-amber-900 ring-1 ring-amber-300',
+  approved: 'bg-sky-50 text-sky-900 ring-1 ring-sky-300',
+  changes_requested: 'bg-rose-50 text-rose-800 ring-1 ring-rose-300',
+};
 
 type Draft = {
   title: Text;
@@ -67,13 +79,20 @@ export const ExerciseContentPanel: React.FC = () => {
   const [module, setModule] = useState<ExerciseModule>('yoga');
   const [classNum, setClassNum] = useState(1);
   const [list, setList] = useState<ContentListItem[] | null>(null);
+  const [counts, setCounts] = useState<ReviewCounts | null>(null);
+  const [canEdit, setCanEdit] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
   const [error, setError] = useState('');
   const [openId, setOpenId] = useState<string | null>(null);
 
   const loadList = useCallback(async () => {
     setError('');
     try {
-      setList((await schoolExercisesApi.contentList(module, classNum)).episodes);
+      const r = await schoolExercisesApi.contentList(module, classNum);
+      setList(r.episodes);
+      setCounts(r.publication);
+      setCanEdit(r.canEdit);
+      setSelected(new Set());
     } catch (e) {
       setList(null);
       setError(e instanceof Error ? e.message : 'Could not load.');
@@ -91,8 +110,8 @@ export const ExerciseContentPanel: React.FC = () => {
         <div>
           <h2 className="text-lg font-black">Exercise episodes (content)</h2>
           <p className="text-xs text-stone-600">
-            The built-in text is always safe to show. An edit reaches children only once it is published, and publishing needs the name of the person
-            who checked its safety. Telugu/Hindi left empty fall back to English.
+            Children see an episode only after a qualified instructor's review is recorded and it is published. Text edits are separate: an edit
+            reaches children only once it is published with the name of the person who checked its safety. Telugu/Hindi left empty fall back to English.
           </p>
         </div>
         <div className="flex flex-wrap gap-2 text-xs font-bold">
@@ -125,10 +144,36 @@ export const ExerciseContentPanel: React.FC = () => {
             <Loader2 className="h-4 w-4 animate-spin" /> Loading…
           </p>
         )}
+        {counts && (
+          <p className="mb-3 rounded-2xl bg-stone-50 px-4 py-2 text-sm" role="status">
+            <b>
+              Class {classNum} {module === 'yoga' ? 'Yoga' : 'Karate'}:
+            </b>{' '}
+            {counts.published} of {counts.total} published to children · {counts.approved} reviewed · {counts.awaiting_review} awaiting review ·{' '}
+            {counts.changes_requested} changes requested
+          </p>
+        )}
+        {list && canEdit && <ReviewBar list={list} selected={selected} setSelected={setSelected} onDone={loadList} />}
         {list && (
           <ul className="grid gap-2 md:grid-cols-2">
             {list.map((e) => (
-              <li key={e.id}>
+              <li key={e.id} className="flex items-stretch gap-2">
+                {canEdit && (
+                  <input
+                    type="checkbox"
+                    aria-label={`Select episode ${e.number}`}
+                    checked={selected.has(e.id)}
+                    onChange={(ev) =>
+                      setSelected((cur) => {
+                        const next = new Set(cur);
+                        if (ev.target.checked) next.add(e.id);
+                        else next.delete(e.id);
+                        return next;
+                      })
+                    }
+                    className="mt-4 h-5 w-5 shrink-0"
+                  />
+                )}
                 <button
                   type="button"
                   onClick={() => setOpenId(e.id)}
@@ -138,12 +183,19 @@ export const ExerciseContentPanel: React.FC = () => {
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-bold">{e.title}</span>
                     <span className="block text-xs text-stone-500">
-                      {e.level} · {e.id}
+                      {e.level} · {e.kind} · {e.id}
+                      {e.review.reviewedBy ? ` · reviewed by ${e.review.reviewedBy}` : ''}
                       {e.version ? ` · v${e.version}` : ''}
                       {e.updatedBy ? ` · ${e.updatedBy}` : ''}
                     </span>
                   </span>
-                  <span className={`rounded-full px-2 py-0.5 text-xs font-black ${STATUS_STYLE[e.status]}`}>{STATUS_LABEL[e.status]}</span>
+                  <span className="flex flex-col items-end gap-1">
+                    <span className={`rounded-full px-2 py-0.5 text-xs font-black ${REVIEW_STYLE[e.review.status]}`}>{REVIEW_LABEL[e.review.status]}</span>
+                    <span className={`rounded-full px-2 py-0.5 text-xs font-black ${e.review.published ? 'bg-emerald-600 text-white' : 'bg-stone-100 text-stone-600'}`}>
+                      {e.review.published ? '● Published' : '○ Not published'}
+                    </span>
+                    {e.status !== 'built_in' && <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${STATUS_STYLE[e.status]}`}>{STATUS_LABEL[e.status]}</span>}
+                  </span>
                 </button>
               </li>
             ))}
@@ -160,6 +212,109 @@ export const ExerciseContentPanel: React.FC = () => {
         />
       )}
     </section>
+  );
+};
+
+const ReviewBar: React.FC<{
+  list: ContentListItem[];
+  selected: Set<string>;
+  setSelected: (s: Set<string>) => void;
+  onDone: () => void;
+}> = ({ list, selected, setSelected, onDone }) => {
+  const [action, setAction] = useState<ReviewAction>('approve');
+  const [reviewedBy, setReviewedBy] = useState('');
+  const [qualification, setQualification] = useState('');
+  const [confirm, setConfirm] = useState(false);
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const [errors, setErrors] = useState<string[]>([]);
+  const ids = [...selected];
+  const pick = (f: (e: ContentListItem) => boolean) => setSelected(new Set(list.filter(f).map((e) => e.id)));
+  const submit = async () => {
+    setBusy(true);
+    setErrors([]);
+    setMessage('');
+    try {
+      const r = await schoolExercisesApi.review({ episodeIds: ids, action, reviewedBy, qualification, confirmSafety: confirm, note });
+      setMessage(`${r.done.length} episode(s) updated${r.refused.length ? `; ${r.refused.length} refused: ${r.refused[0].errors[0]}` : ''}.`);
+      setConfirm(false);
+      onDone();
+    } catch (e) {
+      setErrors(e instanceof ApiError && e.errors.length ? e.errors : [e instanceof Error ? e.message : 'Could not save.']);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="mb-4 rounded-2xl border border-sky-200 bg-sky-50/60 p-4 text-sm">
+      <h3 className="font-black">Curriculum review and publication</h3>
+      <p className="mt-1 text-xs text-stone-600">
+        Record the review of a qualified yoga/PE or karate instructor who has read every step, the safety lines and the age fit. Approving does not
+        publish; publish separately. Only reviewed episodes can be published.
+      </p>
+      <div className="mt-2 flex flex-wrap gap-2 text-xs font-bold">
+        <span>Select:</span>
+        <button type="button" className="underline" onClick={() => pick(() => true)}>all {list.length}</button>
+        {(['beginner', 'intermediate', 'advanced'] as const).map((l) => (
+          <button key={l} type="button" className="underline" onClick={() => pick((e) => e.level === l)}>{l}</button>
+        ))}
+        <button type="button" className="underline" onClick={() => pick((e) => e.review.status === 'approved' && !e.review.published)}>reviewed, not published</button>
+        <button type="button" className="underline" onClick={() => setSelected(new Set())}>none</button>
+        <span className="text-stone-500">({ids.length} selected)</span>
+      </div>
+      <div className="mt-3 grid gap-2 md:grid-cols-2">
+        <label className="flex flex-col text-xs font-bold">
+          Action
+          <select value={action} onChange={(e) => setAction(e.target.value as ReviewAction)} className="rounded-lg border border-stone-300 px-2 py-1">
+            <option value="approve">Record instructor's approval</option>
+            <option value="publish">Publish to children (reviewed only)</option>
+            <option value="unpublish">Unpublish (hide from children)</option>
+            <option value="request_changes">Changes requested (hides it)</option>
+            <option value="reset">Back to awaiting review</option>
+          </select>
+        </label>
+        {action === 'approve' && (
+          <>
+            <label className="flex flex-col text-xs font-bold">
+              Reviewer's name
+              <input value={reviewedBy} onChange={(e) => setReviewedBy(e.target.value)} maxLength={80} className="rounded-lg border border-stone-300 px-2 py-1" />
+            </label>
+            <label className="flex flex-col text-xs font-bold md:col-span-2">
+              Reviewer's qualification / role
+              <input value={qualification} onChange={(e) => setQualification(e.target.value)} maxLength={120} placeholder="e.g. Certified yoga teacher; school PE teacher; karate instructor (dan grade)" className="rounded-lg border border-stone-300 px-2 py-1" />
+            </label>
+            <label className="flex items-start gap-2 text-xs font-bold md:col-span-2">
+              <input type="checkbox" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} className="mt-0.5 h-4 w-4" />
+              This reviewer checked every step, the safety lines, the modifications and that each episode suits its class.
+            </label>
+          </>
+        )}
+        {action === 'request_changes' && (
+          <label className="flex flex-col text-xs font-bold md:col-span-2">
+            What needs to change
+            <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} rows={2} className="rounded-lg border border-stone-300 px-2 py-1" />
+          </label>
+        )}
+      </div>
+      {errors.length > 0 && (
+        <ul role="alert" className="mt-2 list-disc pl-5 text-xs font-bold text-rose-700">
+          {errors.map((x) => (
+            <li key={x}>{x}</li>
+          ))}
+        </ul>
+      )}
+      {message && <p role="status" className="mt-2 text-xs font-bold text-emerald-800">{message}</p>}
+      <button
+        type="button"
+        disabled={busy || !ids.length}
+        onClick={() => void submit()}
+        className="mt-3 rounded-xl bg-sky-700 px-4 py-2 text-sm font-black text-white disabled:opacity-50"
+      >
+        {busy ? 'Saving…' : `Apply to ${ids.length} episode(s)`}
+      </button>
+      {ids.length > 50 && <p className="mt-1 text-xs text-stone-600">At most 50 at a time.</p>}
+    </div>
   );
 };
 

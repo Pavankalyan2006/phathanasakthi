@@ -68,13 +68,13 @@ export interface ModuleSummary {
   practiced: number;
   verified: number;
   remaining: number;
-  /** Practised (incl. verified) out of the class's 20 episodes, 0-100. */
+  /** Practised (incl. verified) out of the class's 50 episodes, 0-100. */
   percentPracticed: number;
   currentLevel: ExerciseLevel;
   lastActivityAt: string | null;
 }
 
-/** Counts for one child, one module, against that class's 20-episode catalogue. */
+/** Counts for one child, one module, against that class's 50-episode catalogue. */
 export function moduleSummary(episodes: ExerciseEpisode[], progress: Record<string, EpisodeProgress | undefined>): ModuleSummary {
   let inProgress = 0;
   let viewed = 0;

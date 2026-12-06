@@ -1,18 +1,19 @@
 // The 3D instructor (Tara or Veer) demonstrating one step, in three.js.
-// It is driven by the same pose library and timeline as the flat cartoon
-// (src/data/exercises/motion.ts): every frame the joints of the step's
-// start → action → end loop are computed and the body's parts are placed
-// between them, so limbs stay joined and bones keep their length. Built in
-// code from simple shapes (toon-shaded) in the portraits' colours. When
-// artist-made rigged models (GLB) exist they replace buildCharacter(); the
-// player stays the same.
+// Skeletal animation: the character is a bone skeleton (skeletalClip.ts) with
+// toon-shaded parts on its bones, and an AnimationMixer plays the step's clip
+// (start → action → end of the same pose library and timeline as the flat
+// cartoon, motion.ts). Both instructors share one clip per step. The figures
+// are built in code from simple shapes in the portraits' colours, not
+// artist-made models: an artist's skinned GLB on the same bone names can
+// replace buildCharacter(); the clips and the player stay the same.
 // Loaded lazily (own chunk). Calls onUnavailable when WebGL is missing, so
 // the player can fall back to the flat cartoon.
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { INSTRUCTORS, InstructorCharacter, Outfit } from '../../../data/exercises/characters';
-import { Body3D, JointName, Vec3, bodyAt, bodyBetween, demoBounds } from '../../../data/exercises/motion';
+import { BONE_LENGTHS, JointName, LOOP_MS, bodyBetween, demoBounds, momentAt } from '../../../data/exercises/motion';
+import { BONE_NAMES, BONE_PARENT, BoneName, TORSO_EXTRA, clipFor } from './skeletalClip';
 import { poseOf } from '../../../data/exercises/poses';
 import type { ExerciseModule, InstructorId, StepDemo } from '../../../data/exercises/types';
 
@@ -32,12 +33,14 @@ export interface Instructor3DProps {
   /** Reduced motion: hold the end pose, no camera glides. */
   still?: boolean;
   onUnavailable?: () => void;
+  /** Called every frame with the time within the step's loop (ms), for the phase timeline. */
+  onTime?: (ms: number) => void;
+  /** Jump to this moment of the loop (a new token each time). */
+  seek?: { ms: number; token: number };
   className?: string;
   title?: string;
 }
 
-const UP = new THREE.Vector3(0, 1, 0);
-const v3 = (p: Vec3) => new THREE.Vector3(p[0], p[1], p[2]);
 
 /* --------------------------------------------------------------- toon --- */
 
@@ -54,12 +57,7 @@ function toonGradient() {
 
 /* ---------------------------------------------------------- character --- */
 
-interface Rig {
-  group: THREE.Group;
-  update: (b: Body3D) => void;
-}
-
-/** Unit cylinder from y = 0 to y = 1 (placed between two joints each frame). */
+/** Unit cylinder from y = 0 to y = 1 (a limb segment along its bone). */
 const CYL = new THREE.CylinderGeometry(1, 1, 1, 18, 1, true).translate(0, 0.5, 0);
 const BALL = new THREE.SphereGeometry(1, 24, 16);
 
@@ -70,6 +68,17 @@ function torsoGeometry(profile: [number, number][]) {
 const LOWER_TORSO = torsoGeometry([[0.0, -0.02], [0.92, 0.0], [0.97, 0.25], [0.88, 0.7], [0.84, 1.0], [0.0, 1.02]]);
 const UPPER_TORSO = torsoGeometry([[0.0, -0.02], [0.84, 0.0], [0.92, 0.35], [1.0, 0.7], [0.86, 0.9], [0.45, 1.0], [0.0, 1.02]]);
 
+interface Rig {
+  group: THREE.Group;
+  bones: Record<BoneName, THREE.Bone>;
+}
+
+/**
+ * The character: a bone skeleton (skeletalClip.ts) with rigid toon-shaded
+ * parts hung on its bones. Nothing here moves by itself: an AnimationMixer
+ * plays the step's clip on the bones. Built in code; an artist-made GLB
+ * skinned on the same bone names can replace this function.
+ */
 function buildCharacter(c: InstructorCharacter, module: ExerciseModule, track: <T>(m: T) => T): Rig {
   const outfit: Outfit = c.outfits[module];
   const mat = (color: string) => track(new THREE.MeshToonMaterial({ color, gradientMap: toonGradient() }));
@@ -84,87 +93,126 @@ function buildCharacter(c: InstructorCharacter, module: ExerciseModule, track: <
   const cheek = track(new THREE.MeshToonMaterial({ color: '#f28b8b', gradientMap: toonGradient(), transparent: true, opacity: 0.55 }));
 
   const group = new THREE.Group();
-  const add = <T extends THREE.Object3D>(o: T) => {
+  const bones = {} as Record<BoneName, THREE.Bone>;
+  for (const n of BONE_NAMES) {
+    const bone = new THREE.Bone();
+    bone.name = n;
+    bones[n] = bone;
+    const parent = BONE_PARENT[n];
+    (parent ? bones[parent] : group).add(bone);
+  }
+  const shadow = <T extends THREE.Object3D>(o: T) => {
     o.traverse((x) => {
       if ((x as THREE.Mesh).isMesh) x.castShadow = true;
     });
-    group.add(o);
     return o;
   };
-  const seg = (m: THREE.Material) => add(new THREE.Mesh(CYL, m));
-  const ball = (m: THREE.Material) => add(new THREE.Mesh(BALL, m));
+  /** A limb segment along a bone's +Y, from y0 to y1, radius r → r2. */
+  const seg = (on: THREE.Object3D, m: THREE.Material, y0: number, y1: number, r: number, r2 = r) => {
+    const mesh = shadow(new THREE.Mesh(CYL, m));
+    mesh.position.set(0, y0, 0);
+    mesh.scale.set((r + r2) / 2, y1 - y0, (r + r2) / 2);
+    on.add(mesh);
+    return mesh;
+  };
+  const ball = (on: THREE.Object3D, m: THREE.Material, r: number, at: [number, number, number] = [0, 0, 0], s: [number, number, number] = [1, 1, 1]) => {
+    const mesh = shadow(new THREE.Mesh(BALL, m));
+    mesh.position.set(...at);
+    mesh.scale.set(r * s[0], r * s[1], r * s[2]);
+    on.add(mesh);
+    return mesh;
+  };
+  const named = (on: THREE.Object3D, name: string, y = 0) => {
+    const o = new THREE.Group();
+    o.name = name;
+    o.position.y = y;
+    on.add(o);
+    return o;
+  };
 
-  const placeSeg = (mesh: THREE.Mesh, a: THREE.Vector3, b: THREE.Vector3, r: number, r2 = r) => {
-    const d = b.clone().sub(a);
-    const len = d.length();
-    mesh.position.copy(a);
-    mesh.quaternion.setFromUnitVectors(UP, len > 1e-6 ? d.divideScalar(len) : UP);
-    mesh.scale.set((r + r2) / 2, len, (r + r2) / 2);
-  };
-  const placeBall = (mesh: THREE.Mesh, p: THREE.Vector3, r: number) => {
-    mesh.position.copy(p);
-    mesh.scale.setScalar(r);
-  };
-  /** Orientation whose Y is `up` and Z is as close to `fwd` as possible (right-handed). */
-  const basis = (up: THREE.Vector3, fwd: THREE.Vector3) => {
-    const y = up.clone().normalize();
-    let z = fwd.clone().sub(y.clone().multiplyScalar(fwd.dot(y)));
-    if (z.lengthSq() < 1e-6) z = new THREE.Vector3(0, 0, 1).sub(y.clone().multiplyScalar(y.z));
-    z.normalize();
-    const x = new THREE.Vector3().crossVectors(y, z).normalize();
-    return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
-  };
+  const len = Object.fromEntries(BONE_LENGTHS.map(([a, b, l]) => [`${a}>${b}`, l])) as Record<string, number>;
+  const UA = len['shoulderL>elbowL'];
+  const FA = len['elbowL>handL'];
+  const TH = len['hipL>kneeL'];
+  const SH = len['kneeL>footL'];
+  const NK = len['neck>head'];
+
+  // Torso: the two halves are scaled along the bone by the clip (spine arch).
+  const lower = named(bones.Spine, 'LowerTorso', -TORSO_EXTRA.lower);
+  const lowerMesh = shadow(new THREE.Mesh(LOWER_TORSO, top));
+  lowerMesh.scale.set(0.29, 1, 0.19);
+  lower.add(lowerMesh);
+  const upper = named(bones.Chest, 'UpperTorso');
+  const upperMesh = shadow(new THREE.Mesh(UPPER_TORSO, top));
+  upperMesh.scale.set(0.31, 1, 0.2);
+  upper.add(upperMesh);
+  ball(bones.Hips, bottom, 1, [0, -0.02, 0], [0.27, 0.16, 0.18]);
+  if (outfit.belt) {
+    const belt = shadow(new THREE.Mesh(track(new THREE.TorusGeometry(1, 0.11, 10, 32)), mat(outfit.belt)));
+    belt.position.y = 0.2;
+    belt.rotation.x = Math.PI / 2;
+    belt.scale.set(0.285, 0.3, 0.195);
+    bones.Hips.add(belt);
+  }
+  seg(bones.Neck, skin, -0.05, NK, 0.09);
 
   // Arms: sleeve (short for the yoga T-shirt, long for the karate gi), skin, hand.
   const karate = module === 'karate';
-  const arm = () => ({
-    shoulder: ball(karate ? top : sleeve),
-    upper: seg(karate ? top : sleeve),
-    upperSkin: seg(skin),
-    elbow: ball(karate ? top : skin),
-    fore: seg(skin),
-    foreSleeve: karate ? seg(top) : null,
-    hand: ball(skin),
-  });
-  const leg = () => ({
-    thigh: seg(bottom),
-    knee: ball(bottom),
-    shin: seg(bottom),
-    cuff: seg(bottom),
-    foot: ball(skin),
-  });
-  const armL = arm();
-  const armR = arm();
-  const legL = leg();
-  const legR = leg();
-  const lower = add(new THREE.Mesh(LOWER_TORSO, top));
-  const upper = add(new THREE.Mesh(UPPER_TORSO, top));
-  const pelvis = ball(bottom);
-  const neckMesh = seg(skin);
-  const belt = outfit.belt ? add(new THREE.Mesh(track(new THREE.TorusGeometry(1, 0.11, 10, 32)), mat(outfit.belt))) : null;
+  for (const side of ['L', 'R'] as const) {
+    const up = bones[`UpperArm${side}`];
+    const fore = bones[`ForeArm${side}`];
+    ball(up, karate ? top : sleeve, 0.115);
+    if (karate) {
+      seg(up, top, 0, UA, 0.115, 0.105);
+      ball(fore, top, 0.105);
+      seg(fore, top, 0, FA * 0.55, 0.105, 0.1);
+      seg(fore, skin, 0, FA, 0.075, 0.07);
+    } else {
+      seg(up, sleeve, 0, UA * 0.55, 0.112, 0.108);
+      seg(up, skin, 0, UA, 0.08, 0.078);
+      ball(fore, skin, 0.078);
+      seg(fore, skin, 0, FA, 0.076, 0.068);
+    }
+    // The clip makes the hand a little bigger when it is a fist.
+    ball(named(bones[`Hand${side}`], `Fist${side}`, 0.05), skin, 0.095);
 
-  // Head: a group so the face, hair and ears turn together.
+    const thigh = bones[`UpperLeg${side}`];
+    const shin = bones[`LowerLeg${side}`];
+    seg(thigh, bottom, 0, TH, 0.135, 0.12);
+    ball(shin, bottom, 0.12);
+    seg(shin, bottom, 0, SH * 0.88, 0.12, 0.115);
+    seg(shin, bottom, SH * 0.88 * 0.94, SH * 0.88, 0.125);
+    // Foot: sole at the ankle joint, toes along the foot bone's +Z.
+    ball(bones[`Foot${side}`], skin, 1, [0, 0, 0.08], [0.085, 0.065, 0.16]);
+  }
+
+  // Head: a group on the head bone so the face, hair and ears turn together.
   const R = 0.34;
-  const head = new THREE.Group();
-  const part = (m: THREE.Material, p: [number, number, number], s: [number, number, number], geo: THREE.BufferGeometry = BALL) => {
+  const head = named(bones.Head, 'HeadGeo', 0.06);
+  const eyesGroup = named(head, 'Eyes');
+  const lidsGroup = named(head, 'Lids');
+  const part = (m: THREE.Material, p: [number, number, number], s: [number, number, number], geo: THREE.BufferGeometry = BALL, on: THREE.Object3D = head) => {
     const mesh = new THREE.Mesh(geo, m);
     mesh.position.set(p[0] * R, p[1] * R, p[2] * R);
     mesh.scale.set(s[0] * R, s[1] * R, s[2] * R);
     mesh.castShadow = true;
-    head.add(mesh);
+    on.add(mesh);
     return mesh;
   };
   part(skin, [0, 0, 0], [1, 1, 1]);
   part(skin, [-0.98, -0.02, 0], [0.2, 0.26, 0.16]);
   part(skin, [0.98, -0.02, 0], [0.2, 0.26, 0.16]);
   part(skinShade, [0, -0.12, 0.97], [0.09, 0.07, 0.07]);
-  const eyes = [-0.34, 0.34].map((x) => [part(dark, [x, 0.06, 0.9], [0.16, 0.19, 0.1]), part(white, [x + 0.05, 0.13, 0.98], [0.05, 0.05, 0.03])]);
+  for (const x of [-0.34, 0.34]) {
+    part(dark, [x, 0.06, 0.9], [0.16, 0.19, 0.1], BALL, eyesGroup);
+    part(white, [x + 0.05, 0.13, 0.98], [0.05, 0.05, 0.03], BALL, eyesGroup);
+  }
   const lidGeo = track(new THREE.TorusGeometry(0.15, 0.03, 6, 12, Math.PI));
-  const lids = [-0.34, 0.34].map((x) => {
-    const m = part(dark, [x, 0.02, 0.93], [1, 1, 1], lidGeo);
+  for (const x of [-0.34, 0.34]) {
+    const m = part(dark, [x, 0.02, 0.93], [1, 1, 1], lidGeo, lidsGroup);
     m.rotation.z = Math.PI; // ∪ shape: a closed, smiling eye
-    return m;
-  });
+  }
+  lidsGroup.scale.setScalar(0.0001);
   const smile = part(dark, [0, -0.35, 0.89], [1, 1, 1], track(new THREE.TorusGeometry(0.17, 0.035, 6, 14, Math.PI)));
   smile.rotation.z = Math.PI;
   part(cheek, [-0.55, -0.22, 0.78], [0.17, 0.11, 0.06]);
@@ -185,81 +233,7 @@ function buildCharacter(c: InstructorCharacter, module: ExerciseModule, track: <
       part(hair, [x, y, z], [s, s * 0.7, s]);
     }
   }
-  group.add(head);
-
-  const update = (b: Body3D) => {
-    const J = {} as Record<JointName, THREE.Vector3>;
-    for (const k of Object.keys(b.joints) as JointName[]) J[k] = v3(b.joints[k]);
-    const fwd = v3(b.forward);
-
-    // Torso: hips → waist → shoulders, each half turned its own way (shows the cat/cow arch).
-    const waist = J.spine.clone().lerp(J.hip.clone().lerp(J.neck, 0.5), 0.35);
-    const fitTorso = (mesh: THREE.Mesh, a: THREE.Vector3, z: THREE.Vector3, width: number, depth: number) => {
-      const up = z.clone().sub(a);
-      mesh.position.copy(a);
-      mesh.quaternion.copy(basis(up, fwd));
-      mesh.scale.set(width, up.length(), depth);
-    };
-    fitTorso(lower, J.hip.clone().sub(J.neck.clone().sub(J.hip).multiplyScalar(0.08)), waist, 0.29, 0.19);
-    fitTorso(upper, waist, J.neck.clone().add(J.neck.clone().sub(J.hip).normalize().multiplyScalar(0.02)), 0.31, 0.2);
-    const torsoUp = J.neck.clone().sub(J.hip).normalize();
-    pelvis.position.copy(J.hip.clone().sub(torsoUp.clone().multiplyScalar(0.02)));
-    pelvis.quaternion.copy(basis(torsoUp, fwd));
-    pelvis.scale.set(0.27, 0.16, 0.18);
-    if (belt) {
-      belt.position.copy(J.hip.clone().lerp(J.neck, 0.2));
-      belt.quaternion.copy(basis(torsoUp, fwd)).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2));
-      belt.scale.set(0.285, 0.195, 0.3);
-    }
-    placeSeg(neckMesh, J.neck.clone().sub(torsoUp.clone().multiplyScalar(0.05)), J.head, 0.09);
-
-    // Head sits on the neck, facing the body's front (tilting with the chin).
-    const headUp = J.head.clone().sub(J.neck).normalize();
-    head.position.copy(J.head.clone().add(headUp.clone().multiplyScalar(0.06)));
-    head.quaternion.copy(basis(headUp, fwd));
-    eyes.forEach((e) => e.forEach((m) => (m.visible = !b.eyesClosed)));
-    lids.forEach((m) => (m.visible = b.eyesClosed));
-
-    const placeArm = (a: ReturnType<typeof arm>, s: THREE.Vector3, e: THREE.Vector3, h: THREE.Vector3) => {
-      placeBall(a.shoulder, s, 0.115);
-      if (karate) {
-        placeSeg(a.upper, s, e, 0.115, 0.105);
-        a.upperSkin.visible = false;
-        placeBall(a.elbow, e, 0.105);
-        const cut = e.clone().lerp(h, 0.55);
-        placeSeg(a.foreSleeve!, e, cut, 0.105, 0.1);
-        placeSeg(a.fore, e, h, 0.075, 0.07);
-      } else {
-        const cut = s.clone().lerp(e, 0.55);
-        placeSeg(a.upper, s, cut, 0.112, 0.108);
-        placeSeg(a.upperSkin, s, e, 0.08, 0.078);
-        placeBall(a.elbow, e, 0.078);
-        placeSeg(a.fore, e, h, 0.076, 0.068);
-      }
-      placeBall(a.hand, h.clone().add(h.clone().sub(e).normalize().multiplyScalar(0.05)), b.fist ? 0.105 : 0.095);
-    };
-    placeArm(armL, J.shoulderL, J.elbowL, J.handL);
-    placeArm(armR, J.shoulderR, J.elbowR, J.handR);
-
-    const placeLeg = (l: ReturnType<typeof leg>, hp: THREE.Vector3, k: THREE.Vector3, f: THREE.Vector3) => {
-      placeSeg(l.thigh, hp, k, 0.135, 0.12);
-      placeBall(l.knee, k, 0.12);
-      const ankle = k.clone().lerp(f, 0.88);
-      placeSeg(l.shin, k, ankle, 0.12, 0.115);
-      placeSeg(l.cuff, ankle.clone().lerp(k, 0.06), ankle, 0.125);
-      // Foot: points forward (toes), flat to the shin, sole at the ankle joint.
-      const shinDir = f.clone().sub(k).normalize();
-      const toes = basis(shinDir.clone().negate(), fwd);
-      const footFwd = new THREE.Vector3(0, 0, 1).applyQuaternion(toes);
-      l.foot.position.copy(f.clone().add(footFwd.multiplyScalar(0.08)));
-      l.foot.quaternion.copy(toes);
-      l.foot.scale.set(0.085, 0.065, 0.16);
-    };
-    placeLeg(legL, J.hipL, J.kneeL, J.footL);
-    placeLeg(legR, J.hipR, J.kneeR, J.footR);
-  };
-
-  return { group, update };
+  return { group, bones };
 }
 
 /* ------------------------------------------------------------ the view --- */
@@ -300,11 +274,14 @@ export const Instructor3D: React.FC<Instructor3DProps> = ({
   cameraToken = 0,
   still = false,
   onUnavailable,
+  onTime,
+  seek,
   className = '',
   title,
 }) => {
   const hostRef = useRef<HTMLDivElement>(null);
-  const live = useRef({ demo, playing, speed, camera, still, ms: 0, userTurned: false });
+  const live = useRef({ demo, playing, speed, camera, still, ms: 0, userTurned: false, onTime });
+  live.current.onTime = onTime;
   live.current.demo = demo;
   live.current.playing = playing;
   live.current.speed = speed;
@@ -375,6 +352,19 @@ export const Instructor3D: React.FC<Instructor3DProps> = ({
     const rig = buildCharacter(INSTRUCTORS[instructor] || INSTRUCTORS.tara, module, track);
     rig.group.position.y = 0.03 + 0.065;
     scene.add(rig.group);
+    const mixer = new THREE.AnimationMixer(rig.group);
+    let action: THREE.AnimationAction | null = null;
+    let clipKey = '';
+    const useClip = (demo: StepDemo, still: boolean) => {
+      const clip = clipFor(demo, still);
+      if (clip.name === clipKey) return;
+      clipKey = clip.name;
+      action?.stop();
+      action = mixer.clipAction(clip);
+      action.play();
+    };
+    const JOINT_BONE: Partial<Record<JointName, BoneName>> = { handL: 'HandL', handR: 'HandR', footL: 'FootL', footR: 'FootR' };
+    const tmp = new THREE.Vector3();
 
     // Motion cue: a fading trail behind the hand or foot that moves the most.
     const TRAIL = 28;
@@ -468,16 +458,22 @@ export const Instructor3D: React.FC<Instructor3DProps> = ({
         leadJoint = lead(L.demo);
         trailN = 0;
       }
-      const body = L.still ? { ...bodyBetween(poseOf(L.demo.end), poseOf(L.demo.end), 1), moving: 0 } : bodyAt(L.demo, L.ms);
-      rig.update(body);
+      // The mixer poses the skeleton at this moment of the step's clip.
+      useClip(L.demo, L.still);
+      const loopMs = ((L.ms % LOOP_MS) + LOOP_MS) % LOOP_MS;
+      if (action) action.time = L.still ? 0 : loopMs / 1000;
+      mixer.update(0);
+      rig.group.updateMatrixWorld(true);
+      L.onTime?.(L.still ? LOOP_MS - 1 : loopMs);
+      const moving = L.still ? 0 : momentAt(L.demo, loopMs).moving;
 
       // Trail: only while the main action happens; fades from new (orange) to old (pale).
-      if (body.moving > 0.05 && L.playing) {
-        const p = body.joints[leadJoint];
+      if (moving > 0.05 && L.playing) {
+        rig.bones[JOINT_BONE[leadJoint] || 'HandR'].getWorldPosition(tmp).sub(rig.group.position);
         trailPos.copyWithin(3, 0, (TRAIL - 1) * 3);
-        trailPos[0] = p[0];
-        trailPos[1] = p[1];
-        trailPos[2] = p[2];
+        trailPos[0] = tmp.x;
+        trailPos[1] = tmp.y;
+        trailPos[2] = tmp.z;
         trailN = Math.min(TRAIL, trailN + 1);
       } else if (trailN > 0 && L.playing) {
         trailN = Math.max(0, trailN - 2);
@@ -507,6 +503,8 @@ export const Instructor3D: React.FC<Instructor3DProps> = ({
 
     return () => {
       cancelAnimationFrame(raf);
+      mixer.stopAllAction();
+      mixer.uncacheRoot(rig.group);
       ro.disconnect();
       controls.dispose();
       api.current = null;
@@ -522,6 +520,11 @@ export const Instructor3D: React.FC<Instructor3DProps> = ({
     live.current.ms = 0;
     api.current?.reframe(true);
   }, [demo]);
+
+  // Timeline: jump to a moment of the step (a phase button or the slider).
+  useEffect(() => {
+    if (seek) live.current.ms = seek.ms;
+  }, [seek?.token]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Replay: start the movement again from the start pose.
   useEffect(() => {

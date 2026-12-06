@@ -1,16 +1,24 @@
-// Builds the Exercises catalogue: for each of Classes 1-10, 20 Yoga and 20
-// Karate episodes (400 in all), from the ten core themes of each module.
-//   Episodes 1-7   Beginner      one theme each, the easier "supported" version
-//   Episodes 8-14  Intermediate  one theme each, the standard version
-//   Episodes 15-20 Advanced      flows that join themes already learned
-// Each class gets its own order of themes, breath counts, repetitions, length
-// and amount of explanation (age band); Classes 1-3 never get poses the
-// library leaves out for them. Deterministic, so ids and content are stable.
+// Builds the Exercises catalogue: for each of Classes 1-10, 50 Yoga and 50
+// Karate episodes (1,000 in all), from the authored themes of each module
+// (yogaLibrary + yogaLibraryMore, karateLibrary + karateLibraryMore).
+//   Episodes 1-17   Beginner      single lessons (easier "supported" version),
+//                                 then pairs of two learned moves
+//   Episodes 18-34  Intermediate  the moves that wait for this level, each move
+//                                 again in its standard version, then new pairs
+//   Episodes 35-50  Advanced      flows of three or four moves; 50 is "My routine"
+// Each class gets its own order of themes, pairs and flows, breath counts,
+// repetitions, length and amount of explanation (age band); Classes 1-3 never
+// get poses the library leaves out for them. Deterministic, so ids and content
+// are stable. Every episode is a draft for curriculum review (see review.ts):
+// the content is written, but a qualified instructor has not checked it yet.
 import { gradeNum } from '../grades';
 import { KARATE_THEMES } from './karateLibrary';
+import { KARATE_THEMES_MORE } from './karateLibraryMore';
 import { YOGA_THEMES } from './yogaLibrary';
+import { YOGA_THEMES_MORE } from './yogaLibraryMore';
 import {
   AgeBand,
+  EpisodeKind,
   EpisodeStep,
   ExerciseEpisode,
   ExerciseLevel,
@@ -21,25 +29,55 @@ import {
   Text,
 } from './types';
 
-export const EPISODES_PER_CLASS = 20;
+export const EPISODES_PER_CLASS = 50;
 export const CLASS_NUMBERS = Array.from({ length: 10 }, (_, i) => i + 1);
 export const LEVEL_RANGES: Record<ExerciseLevel, [number, number]> = {
-  beginner: [1, 7],
-  intermediate: [8, 14],
-  advanced: [15, 20],
+  beginner: [1, 17],
+  intermediate: [18, 34],
+  advanced: [35, 50],
 };
 
-export const THEMES: Record<ExerciseModule, ExerciseTheme[]> = { yoga: YOGA_THEMES, karate: KARATE_THEMES };
+export const THEMES: Record<ExerciseModule, ExerciseTheme[]> = {
+  yoga: [...YOGA_THEMES, ...YOGA_THEMES_MORE],
+  karate: [...KARATE_THEMES, ...KARATE_THEMES_MORE],
+};
 export const themeById = (module: ExerciseModule, id: string) => THEMES[module].find((t) => t.id === id);
 
 export const bandFor = (classNum: number): AgeBand => (classNum <= 3 ? 'early' : classNum <= 7 ? 'middle' : 'senior');
-export const levelForNumber = (n: number): ExerciseLevel => (n <= 7 ? 'beginner' : n <= 14 ? 'intermediate' : 'advanced');
+export const levelForNumber = (n: number): ExerciseLevel =>
+  n <= LEVEL_RANGES.beginner[1] ? 'beginner' : n <= LEVEL_RANGES.intermediate[1] ? 'intermediate' : 'advanced';
+/** Typical ages of a class in India (Class 1 ≈ 6-7). Not the child's verified age: no date of birth is collected. */
+export const typicalAgeRange = (classNum: number): [number, number] => [classNum + 5, classNum + 6];
 
 /** Themes that wait for a later level (linking moves needs the single moves first). */
 const MIN_LEVEL: Record<string, ExerciseLevel> = { combos: 'intermediate' };
 /** Which steps of a theme a flow uses (the heart of the pose). */
 const FLOW_STEPS: Record<string, number[]> = {
   catcow: [2, 3],
+  bellybreath: [1, 2],
+  balloon: [1, 2],
+  beebreath: [2],
+  star: [2, 3],
+  sidebend: [1, 2],
+  chair: [1, 2, 3],
+  warrior2: [0, 1],
+  stork: [1, 2],
+  lunge: [1, 2],
+  plank: [1, 2],
+  boat: [1, 2],
+  sunsal: [1, 2, 3, 4, 5],
+  focusbreath: [1, 2],
+  stopwalk: [1, 2],
+  crane: [1, 2],
+  frontstance: [1, 2],
+  horsestance: [1, 2],
+  reversepunch: [0, 1],
+  steppunch: [1, 2],
+  horseblock: [0, 1],
+  backstance: [1, 2],
+  openhandblock: [1, 2],
+  sidekick: [1, 2],
+  doublepunch: [1, 2],
   triangle: [0, 2],
   bridge: [0, 2],
   corpse: [0, 2],
@@ -191,12 +229,12 @@ export function repsFor(module: ExerciseModule, classNum: number, level: Exercis
   const base = module === 'yoga' ? 2 + Math.floor(classNum / 4) : 3 + Math.floor(classNum / 2);
   return Math.min(module === 'yoga' ? 5 : 8, base + LEVEL_RANK[level] * (module === 'yoga' ? 0 : 1) + (level === 'advanced' ? 1 : 0));
 }
-export function minutesFor(band: AgeBand, level: ExerciseLevel, kind: 'single' | 'flow'): number {
-  return { early: 5, middle: 8, senior: 10 }[band] + LEVEL_RANK[level] * 2 + (kind === 'flow' ? 2 : 0);
+export function minutesFor(band: AgeBand, level: ExerciseLevel, kind: EpisodeKind): number {
+  return { early: 5, middle: 8, senior: 10 }[band] + LEVEL_RANK[level] * 2 + (kind === 'flow' ? 2 : kind === 'pair' ? 1 : 0);
 }
 
 function allowedThemes(module: ExerciseModule, band: AgeBand, level: ExerciseLevel): ExerciseTheme[] {
-  return THEMES[module].filter((t) => t.bands.includes(band) && LEVEL_RANK[MIN_LEVEL[t.id] || 'beginner'] <= LEVEL_RANK[level]);
+  return THEMES[module].filter((t) => t.bands.includes(band) && LEVEL_RANK[t.minLevel || MIN_LEVEL[t.id] || 'beginner'] <= LEVEL_RANK[level]);
 }
 
 function stepsOf(theme: ExerciseTheme, variant: 'supported' | 'standard', band: AgeBand, idxs: number[] | null, breaths: number, reps: number, idPrefix: string): EpisodeStep[] {
@@ -216,7 +254,8 @@ function stepsOf(theme: ExerciseTheme, variant: 'supported' | 'standard', band: 
 function supervisionFor(module: ExerciseModule, band: AgeBand, level: ExerciseLevel, themes: string[]): Supervision {
   if (level === 'advanced') return module === 'karate' ? 'instructor' : 'adult';
   if (band === 'early') return 'adult';
-  if (module === 'karate' && themes.some((t) => t === 'frontkick' || t === 'combos')) return 'adult';
+  if (module === 'karate' && themes.some((t) => ['frontkick', 'combos', 'sidekick', 'steppunch', 'crane'].includes(t))) return 'adult';
+  if (module === 'yoga' && themes.some((t) => ['plank', 'boat', 'sunsal', 'stork'].includes(t))) return 'adult';
   return 'self';
 }
 
@@ -225,7 +264,7 @@ function makeEpisode(
   classNum: number,
   number: number,
   themeIds: string[],
-  kind: 'single' | 'flow',
+  kind: EpisodeKind,
   title: Text,
   intro: Text,
 ): ExerciseEpisode {
@@ -239,8 +278,11 @@ function makeEpisode(
   let steps =
     kind === 'single'
       ? stepsOf(themes[0], variant, band, null, breaths, reps, id)
-      : themes.flatMap((t) => stepsOf(t, variant, band, FLOW_STEPS[t.id] || [1, 2], breaths, reps, id));
+      : kind === 'pair'
+        ? themes.flatMap((t, i) => stepsOf(t, variant, band, i === 0 ? null : FLOW_STEPS[t.id] || [1, 2], breaths, reps, id))
+        : themes.flatMap((t) => stepsOf(t, variant, band, FLOW_STEPS[t.id] || [1, 2], breaths, reps, id));
   steps = steps.slice(0, 8);
+  const [ageFrom, ageTo] = typicalAgeRange(classNum);
   const supervision = supervisionFor(module, band, level, themeIds);
   const teacherReview = level === 'advanced' || (module === 'karate' && level === 'intermediate');
   const safety: Text[] = [SAFETY.stopIfPain, ...themes.map((t) => t.safety)];
@@ -250,7 +292,7 @@ function makeEpisode(
   if (supervision === 'adult') safety.push(SAFETY.adultNearby);
   if (supervision === 'instructor' || level === 'advanced') safety.push(SAFETY.instructor);
   const uniq = (list: Text[]) => list.filter((t, i) => list.findIndex((o) => o.English === t.English) === i);
-  const warm = WARMUP[module][(classNum + number) % WARMUP[module].length];
+  const warm = warmFor(module, classNum, number);
   return {
     id,
     module,
@@ -265,7 +307,7 @@ function makeEpisode(
     title,
     intro,
     ...(band !== 'early' ? { why: kind === 'single' ? themes[0].why : themes[themes.length - 1].why } : {}),
-    objectives: kind === 'single' ? [themes[0].goal] : [WORDS.flowGoal, ...themes.map((t) => t.goal)].slice(0, 3),
+    objectives: kind === 'single' ? [themes[0].goal] : kind === 'pair' ? themes.map((t) => t.goal) : [WORDS.flowGoal, ...themes.map((t) => t.goal)].slice(0, 3),
     equipment: themes[0].equipment,
     minutes: minutesFor(band, level, kind),
     breaths,
@@ -281,59 +323,126 @@ function makeEpisode(
     supervision,
     teacherReview,
     media: { assetId: `exercises/${module}/c${classNum}/e${String(number).padStart(2, '0')}`, videoUrl: null, lottieUrl: null, posterUrl: null },
+    ageRange: { classes: band === 'early' ? [1, 3] : band === 'middle' ? [4, 7] : [8, 10], typicalYears: [ageFrom, ageTo] },
+    animationAssetIds: Array.from(new Set([warmFor(module, classNum, number), ...steps, COOLDOWN[module]].map((s) => clipIdFor(s.demo)))),
+    instructorOptions: ['tara', 'veer'],
+    captionRef: `builtin:${id}`,
+    audioRef: null,
   };
 }
 
-/** The 20 episodes of one module for one class. */
+/** The reusable animation clip a step uses: start → action → end, shared by every class and both instructors. */
+export const clipIdFor = (demo: { start: string; action: string; end: string }) => `clip:${demo.start}>${demo.action}>${demo.end}`;
+const warmFor = (module: ExerciseModule, classNum: number, number: number) => WARMUP[module][(classNum + number) % WARMUP[module].length];
+
+const PAIR_TITLE = (a: ExerciseTheme, b: ExerciseTheme): Text => concatText([a.name, b.name], ' + ');
+const PRACTICE = L('Practice', 'సాధన', 'अभ्यास');
+const PAIR_INTRO = L(
+  'Two moves you know, one after the other, with a calm breath between them.',
+  'మీకు తెలిసిన రెండు కదలికలు, ఒకదాని తర్వాత ఒకటి, మధ్యలో ఒక ప్రశాంత శ్వాసతో.',
+  'दो जानी हुई हरकतें, एक के बाद एक, बीच में एक शांत साँस के साथ।',
+);
+/** Moves that close a flow (rest for yoga, calm or footwork for karate). */
+const CLOSERS: Record<ExerciseModule, string[]> = {
+  yoga: ['child', 'corpse', 'bellybreath', 'beebreath'],
+  karate: ['combos', 'footwork', 'focusbreath', 'stopwalk'],
+};
+
+/**
+ * The 50 episodes of one module for one class. Within a class no two episodes
+ * share the same kind, version and moves; between classes the order, pairs,
+ * flows, counts and age band differ (see exercises.test.ts).
+ */
 export function buildEpisodes(module: ExerciseModule, classNum: number): ExerciseEpisode[] {
   const band = bandFor(classNum);
   const first = THEMES[module][0];
   const episodes: ExerciseEpisode[] = [];
+  const used = new Set<string>();
+  const add = (themeIds: string[], kind: EpisodeKind, title: Text, intro: Text): boolean => {
+    const number = episodes.length + 1;
+    const variant = levelForNumber(number) === 'beginner' ? 'supported' : 'standard';
+    const key = `${kind}|${variant}|${themeIds.join('+')}`;
+    if (used.has(key)) return false;
+    used.add(key);
+    episodes.push(makeEpisode(module, classNum, number, themeIds, kind, title, intro));
+    return true;
+  };
+  const fillTo = (n: number, candidates: () => Generator<[string[], EpisodeKind, Text, Text]>) => {
+    for (const c of candidates()) {
+      if (episodes.length >= n) return;
+      add(...c);
+    }
+  };
+  const pairsOf = function* (list: ExerciseTheme[], gaps: number[]): Generator<[string[], EpisodeKind, Text, Text]> {
+    for (const gap of gaps)
+      for (let i = 0; i < list.length; i++) {
+        const a = list[i];
+        const b = list[(i + gap) % list.length];
+        if (a.id === b.id || (a.calm && b.calm)) continue;
+        // A calm or resting move goes second, so the pair ends quietly.
+        const [x, y] = a.calm ? [b, a] : [a, b];
+        yield [[x.id, y.id], 'pair', PAIR_TITLE(x, y), PAIR_INTRO];
+      }
+  };
 
-  // Beginner 1-7: welcome (theme 1), then six themes in this class's order.
-  // Karate's ready position and stance come before any punch, block or kick,
-  // in every class; only the moves after them change order between classes.
+  // Beginner 1-17: welcome (theme 1), then every move allowed at this level in
+  // this class's order, then pairs of them. Karate's ready position and stance
+  // come before any punch, block or kick, in every class.
   const foundations = module === 'karate' ? ['ready', 'stance'] : [];
-  const allowed = allowedThemes(module, band, 'beginner').filter((t) => t.id !== first.id);
-  const beginnerPool = [
-    ...foundations.map((id) => allowed.find((t) => t.id === id)!).filter(Boolean),
-    ...rotate(allowed.filter((t) => !foundations.includes(t.id)), classNum - 1),
+  const allowedB = allowedThemes(module, band, 'beginner').filter((t) => t.id !== first.id);
+  const beginnerSingles = [
+    first,
+    ...foundations.map((id) => allowedB.find((t) => t.id === id)!).filter(Boolean),
+    ...rotate(allowedB.filter((t) => !foundations.includes(t.id)), classNum - 1),
   ];
-  const beginner = [first, ...beginnerPool].slice(0, 7);
-  while (beginner.length < 7) beginner.push(beginnerPool[beginner.length % beginnerPool.length]);
-  beginner.forEach((t, i) =>
-    episodes.push(makeEpisode(module, classNum, i + 1, [t.id], 'single', i === 0 ? prefixText(WORDS.welcome, t.name) : t.name, t.intro)),
+  const beginnerEnd = LEVEL_RANGES.beginner[1];
+  const singlesB = beginnerSingles.slice(0, beginnerEnd - 3);
+  singlesB.forEach((t, i) => add([t.id], 'single', i === 0 ? prefixText(WORDS.welcome, t.name) : t.name, t.intro));
+  fillTo(beginnerEnd, () => pairsOf(singlesB.filter((t) => t.id !== first.id || module === 'yoga'), [1, 2, 3, 4]));
+
+  // Intermediate 18-34: moves that wait for this level first, then every move
+  // again in its standard version, then pairs at new distances.
+  const interEnd = LEVEL_RANGES.intermediate[1];
+  const allowedI = rotate(allowedThemes(module, band, 'intermediate'), classNum + 3);
+  const fresh = allowedI.filter((t) => !singlesB.some((s) => s.id === t.id));
+  const again = allowedI.filter((t) => singlesB.some((s) => s.id === t.id) && t.id !== first.id);
+  const singlesI = [...fresh, ...again].slice(0, 12);
+  singlesI.forEach((t) =>
+    add([t.id], 'single', fresh.includes(t) ? t.name : prefixText(PRACTICE, t.name), t.intro),
   );
+  fillTo(interEnd, () => pairsOf(rotate(allowedI.filter((t) => t.id !== first.id), classNum), [2, 3, 5, 1, 4, 6, 7]));
 
-  // Intermediate 8-14: themes not met yet come first, then the others again.
-  const seen = new Set(beginner.map((t) => t.id));
-  const pool = rotate(allowedThemes(module, band, 'intermediate'), classNum + 3);
-  const intermediate = [...pool.filter((t) => !seen.has(t.id)), ...pool.filter((t) => seen.has(t.id))].slice(0, 7);
-  intermediate.forEach((t, i) => episodes.push(makeEpisode(module, classNum, 8 + i, [t.id], 'single', t.name, t.intro)));
-
-  // Advanced 15-19: flows of three themes; 20: the whole routine.
+  // Advanced 35-49: flows. Karate flows open with ready position; every flow
+  // closes with a rest / calm move. 50: the whole routine.
+  const advEnd = LEVEL_RANGES.advanced[1];
   const learned = allowedThemes(module, band, 'advanced');
-  const rest = module === 'yoga' ? ['child', 'corpse'] : ['combos'];
-  const moves = learned.filter((t) => !rest.includes(t.id) && t.id !== first.id);
-  for (let k = 0; k < 5; k++) {
-    const a = moves[(classNum + k * 2) % moves.length];
-    const b = moves[(classNum + k * 2 + 1) % moves.length];
-    const end = module === 'yoga' ? rest[k % rest.length] : k % 2 === 0 ? 'combos' : 'footwork';
-    const startTheme = module === 'karate' ? 'ready' : a.id;
-    const ids = Array.from(new Set(module === 'karate' ? [startTheme, a.id, b.id, end] : [a.id, b.id, end])).slice(0, module === 'karate' ? 4 : 3);
-    const names = ids.map((id) => themeById(module, id)!.name);
-    episodes.push(makeEpisode(module, classNum, 15 + k, ids, 'flow', prefixText(WORDS.flow, concatText(names, ' · ')), WORDS.flowIntro));
-  }
+  const closers = CLOSERS[module].filter((id) => learned.some((t) => t.id === id));
+  const moves = rotate(
+    learned.filter((t) => !closers.includes(t.id) && t.id !== first.id && !(module === 'karate' && t.id === 'ready')),
+    classNum * 3,
+  );
+  fillTo(advEnd - 1, function* () {
+    for (const gap of [1, 2, 3, 4, 5])
+      for (let k = 0; k < moves.length; k++) {
+        const a = moves[k];
+        const b = moves[(k + gap) % moves.length];
+        if (a.id === b.id) continue;
+        const end = closers[(k + gap + classNum) % closers.length];
+        const ids = Array.from(new Set(module === 'karate' ? ['ready', a.id, b.id, end] : [a.id, b.id, end]));
+        yield [ids, 'flow', prefixText(WORDS.flow, concatText(ids.map((id) => themeById(module, id)!.name), ' · ')), WORDS.flowIntro];
+      }
+  });
   const routine =
     module === 'yoga'
-      ? ['mountain', band === 'early' ? 'butterfly' : 'tree', band === 'early' ? 'catcow' : 'triangle', 'corpse']
-      : ['intro', 'punch', 'middleblock', 'combos'];
-  episodes.push(makeEpisode(module, classNum, 20, routine, 'flow', WORDS.myRoutine, WORDS.routineIntro));
+      ? ['mountain', band === 'early' ? 'butterfly' : 'tree', band === 'early' ? 'catcow' : band === 'middle' ? 'triangle' : 'sunsal', 'corpse']
+      : ['intro', band === 'senior' ? 'reversepunch' : 'punch', 'middleblock', 'combos'];
+  add(routine, 'flow', WORDS.myRoutine, WORDS.routineIntro);
+  if (episodes.length !== advEnd) throw new Error(`${module} class ${classNum}: built ${episodes.length} episodes, expected ${advEnd}`);
   return episodes;
 }
 
 const cache = new Map<string, ExerciseEpisode[]>();
-/** The 20 episodes of a module for a class ("Class 3" or 3). Cached. */
+/** The 50 episodes of a module for a class ("Class 3" or 3). Cached. */
 export function episodesFor(module: ExerciseModule, grade: string | number): ExerciseEpisode[] {
   const n = typeof grade === 'number' ? grade : gradeNum(grade);
   const classNum = Math.min(10, Math.max(1, n));
@@ -342,7 +451,7 @@ export function episodesFor(module: ExerciseModule, grade: string | number): Exe
   return cache.get(key)!;
 }
 
-/** All 400 episodes (tests, admin content list). */
+/** All 1,000 episodes (tests, admin content list). */
 export const allEpisodes = (): ExerciseEpisode[] =>
   (['yoga', 'karate'] as ExerciseModule[]).flatMap((m) => CLASS_NUMBERS.flatMap((c) => episodesFor(m, c)));
 

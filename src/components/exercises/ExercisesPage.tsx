@@ -38,7 +38,7 @@ import { StatusChip } from './ExerciseBits';
 
 export { StatusChip };
 
-// The child's Exercises area: Yoga and Karate for their class, 20 episodes
+// The child's Exercises area: Yoga and Karate for their class, 50 episodes
 // each, with their own guide (a presentation choice only: both guides teach
 // every lesson). Sub-pages live in the URL: /exercises, /exercises/yoga,
 // /exercises/yoga/yoga-c3-e04.
@@ -106,8 +106,10 @@ const ExercisesPage: React.FC<{ student: Student; onBack: () => void; onStudentC
   const classNum = data?.classNum || Number(String(student.grade).replace(/\D/g, '')) || 1;
   const episodes = useMemo(() => {
     const edits = new Map((data?.content || []).map((o) => [o.episodeId, o]));
+    // Only episodes an instructor has reviewed and the superadmin published reach children.
+    const open = new Set(data?.published || []);
     return Object.fromEntries(
-      EXERCISE_MODULES.map((m) => [m, episodesFor(m, classNum).map((e) => applyOverride(e, edits.get(e.id)))]),
+      EXERCISE_MODULES.map((m) => [m, episodesFor(m, classNum).filter((e) => open.has(e.id)).map((e) => applyOverride(e, edits.get(e.id)))]),
     ) as Record<ExerciseModule, ExerciseEpisode[]>;
   }, [data, classNum]);
 
@@ -157,6 +159,7 @@ const ExercisesPage: React.FC<{ student: Student; onBack: () => void; onStudentC
           onSaved={onSaved}
           onClose={() => go({ module: episode.module, episodeId: null })}
           onNext={(next) => go({ module: next.module, episodeId: next.id })}
+          onInstructor={(id) => void chooseInstructor(id)}
           nextEpisode={nextEpisode(
             episodes[episode.module],
             { ...progress },
@@ -264,6 +267,11 @@ const ExercisesPage: React.FC<{ student: Student; onBack: () => void; onStudentC
                       </span>
                     </button>
                     <ProgressBar value={sum.percentPracticed} label={et(lang, 'practisedOf', { n: sum.practiced, total: sum.total })} />
+                    {!episodes[m].length && (
+                      <p className="mx-4 mt-2 rounded-2xl bg-white/80 p-3 text-sm font-bold text-stone-700" role="note">
+                        🔎 {et(lang, 'notReviewedYet')}
+                      </p>
+                    )}
                     <div className="flex flex-wrap items-center justify-between gap-2 px-4 pb-4 pt-2">
                       <span className="text-xs text-stone-700">
                         {et(lang, 'watchedN', { n: sum.viewed })} · {et(lang, 'checkedN', { n: sum.verified })}
@@ -382,12 +390,15 @@ const ModuleView: React.FC<{
             </span>
           </span>
         </button>
-      ) : (
+      ) : episodes.length ? (
         <p className="mt-4 rounded-3xl bg-emerald-50 p-4 text-center font-bold text-emerald-800">{et(lang, 'allDone')}</p>
+      ) : (
+        <p className="mt-4 rounded-3xl bg-amber-50 p-4 text-center font-bold text-amber-900" role="note">🔎 {et(lang, 'notReviewedYet')}</p>
       )}
 
       {EXERCISE_LEVELS.map((level) => {
         const inLevel = episodes.filter((e) => e.level === level);
+        if (!inLevel.length) return null;
         const access = levelAccess(module, level, episodes, progress, suitability);
         const teacherOpened = level !== 'beginner' && (suitability[module] || []).includes(level);
         let lockText = '';

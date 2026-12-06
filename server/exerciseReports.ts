@@ -2,7 +2,7 @@
 // tested in exerciseReports.test.ts: what a child's progress update becomes,
 // the teacher's class view and the headmaster's school roll-up. Everything is
 // worked out from real progress records; nothing is estimated or invented.
-import { episodeById, episodesFor } from '../src/data/exercises/catalogue';
+import { EPISODES_PER_CLASS, episodeById, episodesFor } from '../src/data/exercises/catalogue';
 import {
   STARS_FOR_PRACTICE,
   earnedBadges,
@@ -371,7 +371,7 @@ export function buildSchoolExerciseReport(input: SchoolInput) {
       watchedOnly: rs.filter((r) => r.status === 'viewed' && inRange(r.viewedAt, from, to)).length,
       levels,
       // Share of the class's whole catalogue practised so far (any date).
-      percentPractisedToDate: kids.length ? Math.round((allPractised / (kids.length * 20 * modules)) * 100) : 0,
+      percentPractisedToDate: kids.length ? Math.round((allPractised / (kids.length * EPISODES_PER_CLASS * modules)) * 100) : 0,
     };
   });
   const byTeacher = input.teachers.map((t) => {
