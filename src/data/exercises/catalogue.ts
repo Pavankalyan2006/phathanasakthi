@@ -12,6 +12,7 @@
 // are stable. Every episode is a draft for curriculum review (see review.ts):
 // the content is written, but a qualified instructor has not checked it yet.
 import { gradeNum } from '../grades';
+import { classFocus } from './classFocus';
 import { KARATE_THEMES } from './karateLibrary';
 import { KARATE_THEMES_MORE } from './karateLibraryMore';
 import { YOGA_THEMES } from './yogaLibrary';
@@ -293,6 +294,9 @@ function makeEpisode(
   if (supervision === 'instructor' || level === 'advanced') safety.push(SAFETY.instructor);
   const uniq = (list: Text[]) => list.filter((t, i) => list.findIndex((o) => o.English === t.English) === i);
   const warm = warmFor(module, classNum, number);
+  // The class's focus for the year makes these 50 episodes its own course.
+  const focus = classFocus(module, classNum);
+  const baseObjectives = kind === 'single' ? [themes[0].goal] : kind === 'pair' ? themes.map((t) => t.goal) : [WORDS.flowGoal, ...themes.map((t) => t.goal)].slice(0, 3);
   return {
     id,
     module,
@@ -304,10 +308,11 @@ function makeEpisode(
     kind,
     themes: themeIds,
     variant,
-    title,
-    intro,
+    title: concatText([title, focus.tags[level]], ' · '),
+    intro: concatText([intro, focus.intro], ' '),
+    classFocus: focus.name,
     ...(band !== 'early' ? { why: kind === 'single' ? themes[0].why : themes[themes.length - 1].why } : {}),
-    objectives: kind === 'single' ? [themes[0].goal] : kind === 'pair' ? themes.map((t) => t.goal) : [WORDS.flowGoal, ...themes.map((t) => t.goal)].slice(0, 3),
+    objectives: [...baseObjectives, focus.goal],
     equipment: themes[0].equipment,
     minutes: minutesFor(band, level, kind),
     breaths,

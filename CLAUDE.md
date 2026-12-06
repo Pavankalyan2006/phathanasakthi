@@ -765,7 +765,10 @@ pose detection or body data of any kind.
   `buildEpisodes(module, class)` composes them into the class's 20 episodes by age band (Class 1-3 /
   4-7 / 8-10): Class 1-3 never get triangle/bridge, use the supported tree/forward bend and the knee
   lift instead of a kick; karate always opens intro → ready → stance; combinations never at Beginner;
-  15-19 are flows, 20 "My routine". Breaths/reps/minutes grow with class and level. Ids
+  15-19 are flows, 20 "My routine". Each class also has a **focus for the year** per module (`classFocus.ts`: Yoga Class 1
+  "Animal Friends" … Class 10 "My Lifelong Routine"; Karate "Respect and Listening" … "Leading Others"), added to
+  every title (one tag per level), intro and objectives and shown on the module page, so no title is shared
+  between classes (tested). Breaths/reps/minutes grow with class and level. Ids
   `yoga-c3-e08`. Safety lines (stop if pain, rest, skip, no contact) are on every episode; Class 1-3
   and all Advanced need an adult (Advanced karate: a trained instructor). Karate is non-contact
   only (no sparring, partners, weapons; `UNSAFE_STEP_WORDS` in `content.ts` refuses such wording).
