@@ -462,6 +462,11 @@ const ModuleView: React.FC<{
                           {et(lang, 'episodeN', { n: e.number })} · {et(lang, 'minutesN', { n: e.minutes })}
                           {e.supervision !== 'self' && <span title={et(lang, e.supervision === 'instructor' ? 'instructorNeeded' : 'adultNeeded')}> · 🧑‍🏫</span>}
                         </span>
+                        {e.classOnly && (
+                          <span className="mt-0.5 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-black text-amber-900">
+                            ⭐ {et(lang, 'classOnly', { grade: e.classNum })}
+                          </span>
+                        )}
                         <span className="line-clamp-2 block font-black leading-snug text-stone-800">{tx(e.title, lang)}</span>
                         <span className="mt-1 block">{disabled ? <span className="text-xs font-bold text-stone-500">🔒 {et(lang, 'locked')}</span> : <StatusChip status={status} lang={lang} />}</span>
                       </span>

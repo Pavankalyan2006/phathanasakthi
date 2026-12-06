@@ -6,6 +6,7 @@ import { POSES, POSE_IDS, skeleton, GROUND_Y } from './poses';
 import { earnedBadges, laterStatus, levelAccess, moduleSummary, nextEpisode } from './progress';
 import { INSTRUCTORS } from './characters';
 import { classFocus } from './classFocus';
+import { classLessons } from './classLessons';
 import { EpisodeProgress, Text } from './types';
 import { UI_LANGS } from '../uiStrings';
 
@@ -311,4 +312,33 @@ test('every class has its own course: a focus of its own, and no title shared wi
         assert.ok(/[ऀ-ॿ]/.test(t.Hindi), t.English);
       }
     }
+});
+
+test('each class has 6 lessons of its own per module (2 per level), and no pair or flow is shared between classes', () => {
+  for (const m of ['yoga', 'karate'] as const) {
+    const owner = new Map<string, number>();
+    for (let c = 1; c <= 10; c++) {
+      const eps = episodesFor(m, c);
+      const lessons = classLessons(m, c);
+      assert.deepEqual(['beginner', 'intermediate', 'advanced'].map((l) => lessons.filter((x) => x.level === l).length), [2, 2, 2], `${m} class ${c}`);
+      for (const l of lessons) {
+        const e = eps.find((x) => x.classOnly && x.themes.join('+') === l.themes.join('+'));
+        assert.ok(e, `${m} class ${c}: "${l.title.English}" is in the catalogue`);
+        assert.equal(e!.level, l.level, `${l.title.English} level`);
+        assert.ok(e!.title.English.startsWith(l.title.English));
+        if (m === 'karate') assert.equal(l.themes[0], 'ready', `${l.title.English} opens with ready position`);
+        for (const t of [l.title, l.intro]) {
+          assert.equal(unsafeWording(m, t.English), null, t.English);
+          assert.ok(/[ఀ-౿]/.test(t.Telugu) && /[ऀ-ॿ]/.test(t.Hindi), t.English);
+        }
+      }
+      assert.equal(eps.filter((e) => e.classOnly).length, 6);
+      for (const e of eps.filter((x) => x.kind !== 'single')) {
+        const k = e.themes.join('+');
+        assert.ok(!owner.has(k) || owner.get(k) === c, `${m} ${k} in Class ${owner.get(k)} and Class ${c}`);
+        assert.ok(!(owner.get(k) === c && eps.filter((x) => x.themes.join('+') === k).length > 1), `${m} class ${c} repeats ${k}`);
+        owner.set(k, c);
+      }
+    }
+  }
 });

@@ -262,7 +262,7 @@ const EpisodePlayer: React.FC<Props> = ({ episode, instructor, lang, saved, next
             ✕ {et(lang, 'close')}
           </button>
           <span className="text-sm font-bold text-stone-500">
-            {et(lang, episode.module)} · {et(lang, `level_${episode.level}` as any)} · {et(lang, 'episodeN', { n: episode.number })}
+            {et(lang, episode.module)} · {et(lang, `level_${episode.level}` as any)} · {et(lang, 'episodeN', { n: episode.number })}{episode.classOnly ? ` · ⭐ ${et(lang, 'classOnly', { grade: episode.classNum })}` : ''}
           </span>
         </div>
         {preview && (

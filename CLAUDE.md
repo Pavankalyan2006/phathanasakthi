@@ -768,7 +768,13 @@ pose detection or body data of any kind.
   15-19 are flows, 20 "My routine". Each class also has a **focus for the year** per module (`classFocus.ts`: Yoga Class 1
   "Animal Friends" … Class 10 "My Lifelong Routine"; Karate "Respect and Listening" … "Leading Others"), added to
   every title (one tag per level), intro and objectives and shown on the module page, so no title is shared
-  between classes (tested). Breaths/reps/minutes grow with class and level. Ids
+  between classes (tested).
+  Every class also has **6 lessons of its own per module** (`classLessons.ts`, 2 per level, a story or purpose
+  following the focus, e.g. Class 1 Yoga "Jungle Morning", Class 10 Karate "Closing Ceremony"; `classOnly`,
+  badge "Class N special"), its own episode-50 routine (`ROUTINES` in `catalogue.ts`), and pairs/flows are built
+  class by class taking combinations no other class has: no pair or flow is shared between two classes (tested).
+  Only single-move episodes repeat across classes, at that class's variant, counts and length.
+  Changing the catalogue changes what an episode id holds: do it before reviews/progress exist, or re-review. Breaths/reps/minutes grow with class and level. Ids
   `yoga-c3-e08`. Safety lines (stop if pain, rest, skip, no contact) are on every episode; Class 1-3
   and all Advanced need an adult (Advanced karate: a trained instructor). Karate is non-contact
   only (no sparring, partners, weapons; `UNSAFE_STEP_WORDS` in `content.ts` refuses such wording).

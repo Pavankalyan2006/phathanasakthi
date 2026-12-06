@@ -222,6 +222,7 @@ const S = {
     Telugu: 'ఈ యాప్ మీ కెమెరాను ఎప్పుడూ వాడదు. మీ ప్రగతి మీకు, మీ ఉపాధ్యాయులకు మాత్రమే కనిపిస్తుంది.',
     Hindi: 'यह ऐप कभी तुम्हारा कैमरा नहीं इस्तेमाल करता। तुम्हारी प्रगति सिर्फ़ तुम और तुम्हारे शिक्षक देखते हैं।',
   },
+  classOnly: { English: 'Class {grade} special', Telugu: '{grade}వ తరగతి ప్రత్యేకం', Hindi: 'कक्षा {grade} विशेष' },
   yearFocus: { English: 'Class {grade} focus this year', Telugu: '{grade}వ తరగతి ఈ సంవత్సరం లక్ష్యం', Hindi: 'कक्षा {grade} का इस साल का लक्ष्य' },
   testAccountNote: {
     English: 'Test account: every lesson is open for trying out. Children will only see lessons a trained instructor has checked.',
