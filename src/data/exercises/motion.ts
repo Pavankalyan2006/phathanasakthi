@@ -13,6 +13,35 @@ export const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * 
 export const PHASES = [700, 1000, 900, 700, 1100, 700];
 export const LOOP_MS = PHASES.reduce((a, b) => a + b, 0);
 
+/**
+ * The parts of one step's movement, as the player's timeline names them:
+ * start position → get ready → halfway → main move → into the final pose →
+ * final pose → slowly back. [from, to) in ms of the loop.
+ */
+export const TIMELINE_PHASES = (() => {
+  const [hold0, move1, hold1, move2, hold2] = PHASES;
+  const a = hold0;
+  const b = a + move1;
+  const c = b + hold1;
+  const d = c + move2;
+  const e = d + hold2;
+  return [
+    { id: 'start', from: 0, to: a },
+    { id: 'prepare', from: a, to: a + move1 / 2 },
+    { id: 'halfway', from: a + move1 / 2, to: b },
+    { id: 'main', from: b, to: c },
+    { id: 'toFinal', from: c, to: d },
+    { id: 'final', from: d, to: e },
+    { id: 'return', from: e, to: LOOP_MS },
+  ] as const;
+})();
+export type TimelinePhaseId = (typeof TIMELINE_PHASES)[number]['id'];
+export const timelinePhaseAt = (ms: number): number => {
+  const t = ((ms % LOOP_MS) + LOOP_MS) % LOOP_MS;
+  const i = TIMELINE_PHASES.findIndex((p) => t >= p.from && t < p.to);
+  return i < 0 ? TIMELINE_PHASES.length - 1 : i;
+};
+
 export interface Moment {
   /** The two key poses this moment sits between, and how far along (eased). */
   from: Pose;

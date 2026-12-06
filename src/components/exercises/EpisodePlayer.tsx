@@ -12,6 +12,8 @@ import { SayButton } from '../easy/EasyBits';
 import InstructorFigure, { usePrefersReducedMotion } from './InstructorFigure';
 import { StatusChip } from './ExerciseBits';
 import type { CameraView } from './three/Instructor3D';
+import { LOOP_MS, TIMELINE_PHASES, timelinePhaseAt } from '../../data/exercises/motion';
+import { INSTRUCTOR_IDS } from '../../data/exercises/characters';
 
 // The 3D guide is its own chunk (three.js), loaded only when a step opens.
 const Instructor3D = lazy(() => import('./three/Instructor3D'));
@@ -29,6 +31,7 @@ function hasWebGL(): boolean {
   return webgl;
 }
 const VIEW_KEY = 'ps_exercise_view';
+const CAPTIONS_KEY = 'ps_exercise_captions';
 const SPEEDS = [1, 0.5] as const;
 const CAMERAS: { id: CameraView; label: 'camAngle' | 'camFront' | 'camSide' | 'camClose' }[] = [
   { id: 'angle', label: 'camAngle' },
@@ -53,9 +56,11 @@ interface Props {
   onSaved: (result: ProgressResult) => void;
   onClose: () => void;
   onNext: (next: ExerciseEpisode) => void;
+  /** Switch between Tara and Veer without leaving the step (same lesson for both). */
+  onInstructor?: (id: InstructorId) => void;
 }
 
-const EpisodePlayer: React.FC<Props> = ({ episode, instructor, lang, saved, nextEpisode, onSaved, onClose, onNext }) => {
+const EpisodePlayer: React.FC<Props> = ({ episode, instructor, lang, saved, nextEpisode, onSaved, onClose, onNext, onInstructor }) => {
   const steps = useMemo(() => playerSteps(episode), [episode]);
   const last = steps.length - 1;
   const reduced = usePrefersReducedMotion();
@@ -83,6 +88,53 @@ const EpisodePlayer: React.FC<Props> = ({ episode, instructor, lang, saved, next
       /* private mode */
     }
   };
+  // Timeline of the current step (3D): which part of the move is showing, and jumps.
+  const [phaseIdx, setPhaseIdx] = useState(0);
+  const [seek, setSeek] = useState<{ ms: number; token: number } | undefined>(undefined);
+  const sliderRef = useRef<HTMLInputElement>(null);
+  const phaseRef = useRef(0);
+  const onTime = (ms: number) => {
+    if (sliderRef.current && document.activeElement !== sliderRef.current) sliderRef.current.value = String(Math.round(ms));
+    const i = timelinePhaseAt(ms);
+    if (i !== phaseRef.current) {
+      phaseRef.current = i;
+      setPhaseIdx(i);
+    }
+  };
+  const jumpTo = (ms: number, pause = true) => {
+    setSeek((s) => ({ ms, token: (s?.token || 0) + 1 }));
+    if (pause) setPaused(true);
+  };
+  const [captions, setCaptions] = useState(() => {
+    try {
+      return localStorage.getItem(CAPTIONS_KEY) !== 'off';
+    } catch {
+      return true;
+    }
+  });
+  const toggleCaptions = () =>
+    setCaptions((c) => {
+      try {
+        localStorage.setItem(CAPTIONS_KEY, c ? 'off' : 'on');
+      } catch {
+        /* private mode */
+      }
+      return !c;
+    });
+  const stageRef = useRef<HTMLDivElement>(null);
+  const [full, setFull] = useState(false);
+  useEffect(() => {
+    const on = () => setFull(document.fullscreenElement === stageRef.current && !!stageRef.current);
+    document.addEventListener('fullscreenchange', on);
+    return () => document.removeEventListener('fullscreenchange', on);
+  }, []);
+  const toggleFull = () => {
+    const el = stageRef.current;
+    if (!el) return;
+    if (document.fullscreenElement) void document.exitFullscreen?.();
+    else void el.requestFullscreen?.().catch(() => undefined);
+  };
+  const canFull = typeof document !== 'undefined' && !!document.fullscreenEnabled;
   const [checks, setChecks] = useState<Record<string, boolean>>({});
   const [ticks, setTicks] = useState<Record<string, boolean>>({});
   const [saving, setSaving] = useState(false);
@@ -297,7 +349,7 @@ const EpisodePlayer: React.FC<Props> = ({ episode, instructor, lang, saved, next
         {phase === 'steps' && step && (
           <section className="mt-4 overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-stone-200" aria-labelledby="step-heading">
             <div className="grid md:grid-cols-[1.1fr_1fr]">
-              <div className="relative bg-sky-100">
+              <div ref={stageRef} className={`relative bg-sky-100 ${full ? 'flex flex-col justify-center overflow-auto' : ''}`}>
                 {view === '3d' ? (
                   <Suspense
                     fallback={
@@ -315,7 +367,9 @@ const EpisodePlayer: React.FC<Props> = ({ episode, instructor, lang, saved, next
                       cameraToken={cameraToken}
                       still={reduced}
                       onUnavailable={() => chooseView('2d')}
-                      className="aspect-square w-full"
+                      onTime={onTime}
+                      seek={seek}
+                      className={full ? 'mx-auto aspect-square h-[70vh] max-w-full' : 'aspect-square w-full'}
                       title={`${tx(INSTRUCTORS[instructor].name, lang)}: ${tx(step.text, lang)}`}
                     />
                   </Suspense>
@@ -335,7 +389,47 @@ const EpisodePlayer: React.FC<Props> = ({ episode, instructor, lang, saved, next
                 {speed < 1 && !reduced && (
                   <p className="pointer-events-none absolute left-2 top-2 rounded-full bg-white/90 px-3 py-1 text-xs font-black text-sky-800 shadow-sm">🐢 {et(lang, 'slowMotion')} ½×</p>
                 )}
-                {reduced && <p className="absolute inset-x-2 bottom-2 rounded-xl bg-white/90 p-2 text-xs text-stone-600">{et(lang, 'motionOff')}</p>}
+                {reduced && <p className="absolute inset-x-2 top-12 rounded-xl bg-white/90 p-2 text-xs text-stone-600">{et(lang, 'motionOff')}</p>}
+                {captions && (
+                  <p className="pointer-events-none mx-2 -mt-14 mb-2 rounded-xl bg-stone-900/80 px-3 py-2 text-center text-base font-bold leading-snug text-white" aria-hidden="true" style={{ position: 'relative' }}>
+                    {tx(step.text, lang)}
+                    {countText ? ` · ${countText}` : ''}
+                  </p>
+                )}
+                {view === '3d' && !reduced && (
+                  <div className="border-t border-sky-200 bg-white/90 px-2.5 py-2">
+                    <p className="text-xs font-black text-stone-700" id="timeline-label">
+                      {et(lang, 'timeline')}: <span className="text-sky-800">{et(lang, `phase_${TIMELINE_PHASES[phaseIdx].id}` as any)}</span>
+                    </p>
+                    <input
+                      ref={sliderRef}
+                      type="range"
+                      min={0}
+                      max={LOOP_MS - 1}
+                      step={10}
+                      defaultValue={0}
+                      aria-label={et(lang, 'timelineSlider')}
+                      onChange={(e) => jumpTo(Number(e.target.value))}
+                      className="mt-1 w-full accent-sky-700"
+                    />
+                    <ol aria-labelledby="timeline-label" className="mt-1 grid grid-cols-7 gap-1">
+                      {TIMELINE_PHASES.map((ph, i) => (
+                        <li key={ph.id}>
+                          <button
+                            type="button"
+                            onClick={() => jumpTo(ph.from + 1)}
+                            aria-current={i === phaseIdx ? 'step' : undefined}
+                            className={`min-h-[40px] w-full rounded-lg px-1 py-1 text-[11px] font-bold leading-tight focus:outline-none focus-visible:ring-4 focus-visible:ring-sky-400 ${
+                              i === phaseIdx ? 'bg-sky-700 text-white' : 'bg-sky-50 text-stone-700 ring-1 ring-sky-200'
+                            }`}
+                          >
+                            {et(lang, `phase_${ph.id}` as any)}
+                          </button>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                )}
                 <StageControls
                   lang={lang}
                   view={view}
@@ -353,6 +447,12 @@ const EpisodePlayer: React.FC<Props> = ({ episode, instructor, lang, saved, next
                     setCameraToken((t) => t + 1);
                   }}
                   reduced={reduced}
+                  captions={captions}
+                  onCaptions={toggleCaptions}
+                  full={full}
+                  onFull={canFull ? toggleFull : undefined}
+                  instructor={instructor}
+                  onInstructor={onInstructor}
                 />
               </div>
               <div className="flex flex-col p-5 sm:p-6">
@@ -377,6 +477,9 @@ const EpisodePlayer: React.FC<Props> = ({ episode, instructor, lang, saved, next
                   ))}
                 </ol>
                 <div className="mt-6 flex flex-wrap gap-2">
+                  <button type="button" onClick={() => { goStep(0); setReplayToken((t) => t + 1); }} disabled={index === 0} className="btn-3d rounded-2xl bg-white px-4 py-3 font-bold text-stone-700 ring-1 ring-stone-300 focus:outline-none focus-visible:ring-4 focus-visible:ring-sky-400">
+                    ⏮ {et(lang, 'restartEpisode')}
+                  </button>
                   <button type="button" onClick={() => goStep(index - 1)} disabled={index === 0} className="btn-3d rounded-2xl bg-white px-4 py-3 font-bold text-stone-700 ring-1 ring-stone-300 focus:outline-none focus-visible:ring-4 focus-visible:ring-sky-400">
                     ← {et(lang, 'back')}
                   </button>
@@ -556,7 +659,13 @@ const StageControls: React.FC<{
   camera: CameraView;
   onCamera: (c: CameraView) => void;
   reduced: boolean;
-}> = ({ lang, view, can3d, onView, speed, onSpeed, onReplay, camera, onCamera, reduced }) => {
+  captions: boolean;
+  onCaptions: () => void;
+  full: boolean;
+  onFull?: () => void;
+  instructor: InstructorId;
+  onInstructor?: (id: InstructorId) => void;
+}> = ({ lang, view, can3d, onView, speed, onSpeed, onReplay, camera, onCamera, reduced, captions, onCaptions, full, onFull, instructor, onInstructor }) => {
   const chip = (on: boolean) =>
     `min-h-[40px] rounded-xl px-3 py-1.5 text-sm font-black focus:outline-none focus-visible:ring-4 focus-visible:ring-sky-400 ${
       on ? 'bg-sky-700 text-white' : 'bg-white text-stone-700 ring-1 ring-stone-300'
@@ -587,6 +696,24 @@ const StageControls: React.FC<{
               ↺ {et(lang, 'replay')}
             </button>
           </>
+        )}
+        <button type="button" aria-pressed={captions} onClick={onCaptions} className={chip(captions)}>
+          💬 {et(lang, 'captions')}
+        </button>
+        {onFull && (
+          <button type="button" aria-pressed={full} onClick={onFull} className={chip(full)}>
+            ⛶ {et(lang, full ? 'exitFullscreen' : 'fullscreen')}
+          </button>
+        )}
+        {onInstructor && (
+          <div role="group" aria-label={et(lang, 'guideLabel')} className="flex gap-1">
+            {INSTRUCTOR_IDS.map((id) => (
+              <button key={id} type="button" aria-pressed={instructor === id} onClick={() => onInstructor(id)} className={chip(instructor === id)}>
+                <img src={INSTRUCTORS[id].portrait} alt="" className="mr-1 inline h-6 w-6 rounded-full object-cover" />
+                {tx(INSTRUCTORS[id].name, lang)}
+              </button>
+            ))}
+          </div>
         )}
       </div>
       {view === '3d' && (

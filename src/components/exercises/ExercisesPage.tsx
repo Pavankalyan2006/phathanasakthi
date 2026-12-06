@@ -159,6 +159,7 @@ const ExercisesPage: React.FC<{ student: Student; onBack: () => void; onStudentC
           onSaved={onSaved}
           onClose={() => go({ module: episode.module, episodeId: null })}
           onNext={(next) => go({ module: next.module, episodeId: next.id })}
+          onInstructor={(id) => void chooseInstructor(id)}
           nextEpisode={nextEpisode(
             episodes[episode.module],
             { ...progress },

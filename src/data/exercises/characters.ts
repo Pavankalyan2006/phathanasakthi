@@ -73,3 +73,4 @@ export const INSTRUCTORS: Record<InstructorId, InstructorCharacter> = {
 
 /** The instructor a child sees before choosing (alternates by nothing personal). */
 export const DEFAULT_INSTRUCTOR: InstructorId = 'tara';
+export const INSTRUCTOR_IDS = Object.keys(INSTRUCTORS) as InstructorId[];
