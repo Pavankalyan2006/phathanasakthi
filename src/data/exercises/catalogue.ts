@@ -12,6 +12,8 @@
 // are stable. Every episode is a draft for curriculum review (see review.ts):
 // the content is written, but a qualified instructor has not checked it yet.
 import { gradeNum } from '../grades';
+import { classFocus } from './classFocus';
+import { classLessons } from './classLessons';
 import { KARATE_THEMES } from './karateLibrary';
 import { KARATE_THEMES_MORE } from './karateLibraryMore';
 import { YOGA_THEMES } from './yogaLibrary';
@@ -267,6 +269,7 @@ function makeEpisode(
   kind: EpisodeKind,
   title: Text,
   intro: Text,
+  classOnly = false,
 ): ExerciseEpisode {
   const band = bandFor(classNum);
   const level = levelForNumber(number);
@@ -293,6 +296,9 @@ function makeEpisode(
   if (supervision === 'instructor' || level === 'advanced') safety.push(SAFETY.instructor);
   const uniq = (list: Text[]) => list.filter((t, i) => list.findIndex((o) => o.English === t.English) === i);
   const warm = warmFor(module, classNum, number);
+  // The class's focus for the year makes these 50 episodes its own course.
+  const focus = classFocus(module, classNum);
+  const baseObjectives = kind === 'single' ? [themes[0].goal] : kind === 'pair' ? themes.map((t) => t.goal) : [WORDS.flowGoal, ...themes.map((t) => t.goal)].slice(0, 3);
   return {
     id,
     module,
@@ -304,10 +310,12 @@ function makeEpisode(
     kind,
     themes: themeIds,
     variant,
-    title,
-    intro,
+    title: concatText([title, focus.tags[level]], ' · '),
+    intro: concatText([intro, focus.intro], ' '),
+    classFocus: focus.name,
+    ...(classOnly ? { classOnly: true } : {}),
     ...(band !== 'early' ? { why: kind === 'single' ? themes[0].why : themes[themes.length - 1].why } : {}),
-    objectives: kind === 'single' ? [themes[0].goal] : kind === 'pair' ? themes.map((t) => t.goal) : [WORDS.flowGoal, ...themes.map((t) => t.goal)].slice(0, 3),
+    objectives: [...baseObjectives, focus.goal],
     equipment: themes[0].equipment,
     minutes: minutesFor(band, level, kind),
     breaths,
@@ -358,22 +366,38 @@ export function buildEpisodes(module: ExerciseModule, classNum: number): Exercis
   const first = THEMES[module][0];
   const episodes: ExerciseEpisode[] = [];
   const used = new Set<string>();
-  const add = (themeIds: string[], kind: EpisodeKind, title: Text, intro: Text): boolean => {
+  // Pairs and flows the classes below already have: this class takes new
+  // combinations first and repeats one only when none is left.
+  const taken = new Set<string>();
+  for (let c = 1; c < classNum; c++) for (const e of episodesFor(module, c)) if (e.kind !== 'single') taken.add(e.themes.join('+'));
+  // Other classes' own lessons and final routines are theirs alone.
+  for (const c of CLASS_NUMBERS)
+    if (c !== classNum) {
+      for (const l of classLessons(module, c)) taken.add(l.themes.join('+'));
+      taken.add(ROUTINES[module][c - 1].join('+'));
+    }
+  const add = (themeIds: string[], kind: EpisodeKind, title: Text, intro: Text, classOnly = false): boolean => {
     const number = episodes.length + 1;
     const variant = levelForNumber(number) === 'beginner' ? 'supported' : 'standard';
     const key = `${kind}|${variant}|${themeIds.join('+')}`;
-    if (used.has(key)) return false;
+    // A pair or flow is not repeated at another level of the same class either.
+    const combo = kind === 'single' ? key : `combo|${themeIds.join('+')}`;
+    if (used.has(key) || used.has(combo)) return false;
     used.add(key);
-    episodes.push(makeEpisode(module, classNum, number, themeIds, kind, title, intro));
+    used.add(combo);
+    episodes.push(makeEpisode(module, classNum, number, themeIds, kind, title, intro, classOnly));
     return true;
   };
-  const fillTo = (n: number, candidates: () => Generator<[string[], EpisodeKind, Text, Text]>) => {
-    for (const c of candidates()) {
-      if (episodes.length >= n) return;
-      add(...c);
-    }
+  type Candidate = [string[], EpisodeKind, Text, Text];
+  const fillTo = (n: number, candidates: () => Generator<Candidate>) => {
+    for (const fresh of [true, false])
+      for (const c of candidates()) {
+        if (episodes.length >= n) return;
+        if (fresh && taken.has(c[0].join('+'))) continue;
+        add(...c);
+      }
   };
-  const pairsOf = function* (list: ExerciseTheme[], gaps: number[]): Generator<[string[], EpisodeKind, Text, Text]> {
+  const pairsOf = function* (list: ExerciseTheme[], gaps: number[]): Generator<Candidate> {
     for (const gap of gaps)
       for (let i = 0; i < list.length; i++) {
         const a = list[i];
@@ -384,10 +408,21 @@ export function buildEpisodes(module: ExerciseModule, classNum: number): Exercis
         yield [[x.id, y.id], 'pair', PAIR_TITLE(x, y), PAIR_INTRO];
       }
   };
+  // This class's own lessons (classLessons.ts), checked against what the age band may do at that level.
+  const lessons = classLessons(module, classNum);
+  const addLessons = (level: ExerciseLevel) => {
+    const allowed = new Set(allowedThemes(module, band, level).map((t) => t.id));
+    for (const l of lessons.filter((x) => x.level === level)) {
+      const bad = l.themes.filter((id) => !allowed.has(id));
+      if (bad.length) throw new Error(`${module} class ${classNum} lesson "${l.title.English}": ${bad.join(', ')} not allowed at ${level}`);
+      add(l.themes, l.themes.length > 2 ? 'flow' : 'pair', l.title, l.intro, true);
+    }
+  };
+  const lessonsAt = (level: ExerciseLevel) => lessons.filter((x) => x.level === level).length;
 
-  // Beginner 1-17: welcome (theme 1), then every move allowed at this level in
-  // this class's order, then pairs of them. Karate's ready position and stance
-  // come before any punch, block or kick, in every class.
+  // Beginner 1-17: welcome (theme 1), the moves of this level in this class's
+  // order, the class's own lessons, then pairs. Karate's ready position and
+  // stance come before any punch, block or kick, in every class.
   const foundations = module === 'karate' ? ['ready', 'stance'] : [];
   const allowedB = allowedThemes(module, band, 'beginner').filter((t) => t.id !== first.id);
   const beginnerSingles = [
@@ -396,25 +431,28 @@ export function buildEpisodes(module: ExerciseModule, classNum: number): Exercis
     ...rotate(allowedB.filter((t) => !foundations.includes(t.id)), classNum - 1),
   ];
   const beginnerEnd = LEVEL_RANGES.beginner[1];
-  const singlesB = beginnerSingles.slice(0, beginnerEnd - 3);
+  const singlesB = beginnerSingles.slice(0, beginnerEnd - 3 - lessonsAt('beginner'));
   singlesB.forEach((t, i) => add([t.id], 'single', i === 0 ? prefixText(WORDS.welcome, t.name) : t.name, t.intro));
-  fillTo(beginnerEnd, () => pairsOf(singlesB.filter((t) => t.id !== first.id || module === 'yoga'), [1, 2, 3, 4]));
+  addLessons('beginner');
+  fillTo(beginnerEnd, () => pairsOf(singlesB.filter((t) => t.id !== first.id || module === 'yoga'), [1, 2, 3, 4, 5, 6]));
 
-  // Intermediate 18-34: moves that wait for this level first, then every move
-  // again in its standard version, then pairs at new distances.
+  // Intermediate 18-34: moves that wait for this level first, then moves
+  // again in their standard version, the class's lessons, then pairs.
   const interEnd = LEVEL_RANGES.intermediate[1];
   const allowedI = rotate(allowedThemes(module, band, 'intermediate'), classNum + 3);
   const fresh = allowedI.filter((t) => !singlesB.some((s) => s.id === t.id));
   const again = allowedI.filter((t) => singlesB.some((s) => s.id === t.id) && t.id !== first.id);
-  const singlesI = [...fresh, ...again].slice(0, 12);
+  const singlesI = [...fresh, ...again].slice(0, 12 - lessonsAt('intermediate'));
   singlesI.forEach((t) =>
     add([t.id], 'single', fresh.includes(t) ? t.name : prefixText(PRACTICE, t.name), t.intro),
   );
-  fillTo(interEnd, () => pairsOf(rotate(allowedI.filter((t) => t.id !== first.id), classNum), [2, 3, 5, 1, 4, 6, 7]));
+  addLessons('intermediate');
+  fillTo(interEnd, () => pairsOf(rotate(allowedI.filter((t) => t.id !== first.id), classNum), [2, 3, 5, 1, 4, 6, 7, 8, 9]));
 
-  // Advanced 35-49: flows. Karate flows open with ready position; every flow
-  // closes with a rest / calm move. 50: the whole routine.
+  // Advanced 35-49: the class's lessons, then flows. Karate flows open with
+  // ready position; every flow closes with a rest / calm move. 50: the whole routine.
   const advEnd = LEVEL_RANGES.advanced[1];
+  addLessons('advanced');
   const learned = allowedThemes(module, band, 'advanced');
   const closers = CLOSERS[module].filter((id) => learned.some((t) => t.id === id));
   const moves = rotate(
@@ -422,7 +460,7 @@ export function buildEpisodes(module: ExerciseModule, classNum: number): Exercis
     classNum * 3,
   );
   fillTo(advEnd - 1, function* () {
-    for (const gap of [1, 2, 3, 4, 5])
+    for (const gap of [1, 2, 3, 4, 5, 6, 7])
       for (let k = 0; k < moves.length; k++) {
         const a = moves[k];
         const b = moves[(k + gap) % moves.length];
@@ -432,14 +470,41 @@ export function buildEpisodes(module: ExerciseModule, classNum: number): Exercis
         yield [ids, 'flow', prefixText(WORDS.flow, concatText(ids.map((id) => themeById(module, id)!.name), ' · ')), WORDS.flowIntro];
       }
   });
-  const routine =
-    module === 'yoga'
-      ? ['mountain', band === 'early' ? 'butterfly' : 'tree', band === 'early' ? 'catcow' : band === 'middle' ? 'triangle' : 'sunsal', 'corpse']
-      : ['intro', band === 'senior' ? 'reversepunch' : 'punch', 'middleblock', 'combos'];
+  const routine = ROUTINES[module][classNum - 1];
+  const routineAllowed = new Set(allowedThemes(module, band, 'advanced').map((t) => t.id));
+  if (routine.some((id) => !routineAllowed.has(id))) throw new Error(`${module} class ${classNum}: routine has a move not allowed for this class`);
   add(routine, 'flow', WORDS.myRoutine, WORDS.routineIntro);
   if (episodes.length !== advEnd) throw new Error(`${module} class ${classNum}: built ${episodes.length} episodes, expected ${advEnd}`);
   return episodes;
 }
+
+/** Episode 50, "My routine": the moves of the class's year, different in every class. */
+const ROUTINES: Record<ExerciseModule, string[][]> = {
+  yoga: [
+    ['mountain', 'butterfly', 'catcow', 'corpse'],
+    ['mountain', 'tree', 'cobra', 'corpse'],
+    ['mountain', 'stork', 'chair', 'corpse'],
+    ['mountain', 'triangle', 'bridge', 'corpse'],
+    ['mountain', 'warrior2', 'cobra', 'corpse'],
+    ['mountain', 'stork', 'triangle', 'corpse'],
+    ['mountain', 'lunge', 'forwardbend', 'corpse'],
+    ['mountain', 'sunsal', 'boat', 'corpse'],
+    ['mountain', 'sunsal', 'tree', 'corpse'],
+    ['mountain', 'sunsal', 'triangle', 'corpse'],
+  ],
+  karate: [
+    ['intro', 'punch', 'middleblock', 'combos'],
+    ['intro', 'upperblock', 'frontkick', 'combos'],
+    ['intro', 'frontstance', 'lowerblock', 'combos'],
+    ['intro', 'reversepunch', 'upperblock', 'combos'],
+    ['intro', 'steppunch', 'middleblock', 'combos'],
+    ['intro', 'doublepunch', 'lowerblock', 'combos'],
+    ['intro', 'backstance', 'reversepunch', 'combos'],
+    ['intro', 'sidekick', 'middleblock', 'combos'],
+    ['intro', 'openhandblock', 'steppunch', 'combos'],
+    ['intro', 'sidekick', 'reversepunch', 'combos'],
+  ],
+};
 
 const cache = new Map<string, ExerciseEpisode[]>();
 /** The 50 episodes of a module for a class ("Class 3" or 3). Cached. */

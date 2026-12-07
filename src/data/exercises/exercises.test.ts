@@ -5,6 +5,8 @@ import { applyOverride, builtInUnsafeSteps, checkOverride, unsafeWording } from 
 import { POSES, POSE_IDS, skeleton, GROUND_Y } from './poses';
 import { earnedBadges, laterStatus, levelAccess, moduleSummary, nextEpisode } from './progress';
 import { INSTRUCTORS } from './characters';
+import { classFocus } from './classFocus';
+import { classLessons } from './classLessons';
 import { EpisodeProgress, Text } from './types';
 import { UI_LANGS } from '../uiStrings';
 
@@ -274,5 +276,69 @@ test('every Exercises screen label exists in all three languages, in its own scr
 test('karate always starts with the bow, ready position and stance before any technique', () => {
   for (const c of CLASS_NUMBERS) {
     assert.deepEqual(episodesFor('karate', c).slice(0, 3).map((e) => e.themes[0]), ['intro', 'ready', 'stance'], `Class ${c}`);
+  }
+});
+
+test('every class has its own course: a focus of its own, and no title shared with another class', () => {
+  for (const m of ['yoga', 'karate'] as const) {
+    const focuses = new Set<string>();
+    const owner = new Map<string, number>();
+    for (let c = 1; c <= 10; c++) {
+      const eps = episodesFor(m, c);
+      const f = classFocus(m, c);
+      focuses.add(f.name.English);
+      for (const e of eps) {
+        assert.deepEqual(e.classFocus, f.name);
+        assert.ok(e.title.English.endsWith(f.tags[e.level].English), e.id);
+        assert.ok(e.intro.English.includes(f.intro.English), e.id);
+        assert.deepEqual(e.objectives[e.objectives.length - 1], f.goal);
+        for (const lang of ['English', 'Telugu', 'Hindi'] as const) {
+          const prev = owner.get(`${lang}:${e.title[lang]}`);
+          assert.ok(prev === undefined || prev === c, `${m} "${e.title[lang]}" in Class ${prev} and Class ${c}`);
+          owner.set(`${lang}:${e.title[lang]}`, c);
+        }
+        for (const t of [f.name, f.intro, f.goal, f.tags[e.level]]) assert.equal(unsafeWording(m, t.English), null);
+      }
+      assert.equal(new Set(eps.map((e) => e.title.English)).size, 50, `${m} Class ${c}: 50 different titles`);
+    }
+    assert.equal(focuses.size, 10, `${m}: ten different class focuses`);
+  }
+  // Telugu and Hindi are in their own scripts.
+  for (const m of ['yoga', 'karate'] as const)
+    for (let c = 1; c <= 10; c++) {
+      const f = classFocus(m, c);
+      for (const t of [f.name, f.intro, f.goal, ...Object.values(f.tags)]) {
+        assert.ok(/[ఀ-౿]/.test(t.Telugu), t.English);
+        assert.ok(/[ऀ-ॿ]/.test(t.Hindi), t.English);
+      }
+    }
+});
+
+test('each class has 6 lessons of its own per module (2 per level), and no pair or flow is shared between classes', () => {
+  for (const m of ['yoga', 'karate'] as const) {
+    const owner = new Map<string, number>();
+    for (let c = 1; c <= 10; c++) {
+      const eps = episodesFor(m, c);
+      const lessons = classLessons(m, c);
+      assert.deepEqual(['beginner', 'intermediate', 'advanced'].map((l) => lessons.filter((x) => x.level === l).length), [2, 2, 2], `${m} class ${c}`);
+      for (const l of lessons) {
+        const e = eps.find((x) => x.classOnly && x.themes.join('+') === l.themes.join('+'));
+        assert.ok(e, `${m} class ${c}: "${l.title.English}" is in the catalogue`);
+        assert.equal(e!.level, l.level, `${l.title.English} level`);
+        assert.ok(e!.title.English.startsWith(l.title.English));
+        if (m === 'karate') assert.equal(l.themes[0], 'ready', `${l.title.English} opens with ready position`);
+        for (const t of [l.title, l.intro]) {
+          assert.equal(unsafeWording(m, t.English), null, t.English);
+          assert.ok(/[ఀ-౿]/.test(t.Telugu) && /[ऀ-ॿ]/.test(t.Hindi), t.English);
+        }
+      }
+      assert.equal(eps.filter((e) => e.classOnly).length, 6);
+      for (const e of eps.filter((x) => x.kind !== 'single')) {
+        const k = e.themes.join('+');
+        assert.ok(!owner.has(k) || owner.get(k) === c, `${m} ${k} in Class ${owner.get(k)} and Class ${c}`);
+        assert.ok(!(owner.get(k) === c && eps.filter((x) => x.themes.join('+') === k).length > 1), `${m} class ${c} repeats ${k}`);
+        owner.set(k, c);
+      }
+    }
   }
 });

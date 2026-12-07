@@ -96,6 +96,10 @@ export interface ExerciseEpisode {
   variant: 'supported' | 'standard';
   title: Text;
   intro: Text;
+  /** The class's focus for the year (classFocus.ts), e.g. "Animal Friends". */
+  classFocus: Text;
+  /** A lesson only this class has (classLessons.ts). */
+  classOnly?: boolean;
   why?: Text;
   objectives: Text[];
   equipment: Text;

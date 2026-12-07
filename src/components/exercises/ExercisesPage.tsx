@@ -373,6 +373,13 @@ const ModuleView: React.FC<{
   return (
     <>
       <p className="mt-2 text-stone-600">{et(lang, `${module}Say` as any)}</p>
+      {episodes[0] && (
+        <div className="mt-3 rounded-3xl bg-sky-50 px-4 py-3 ring-1 ring-sky-200">
+          <p className="text-xs font-black uppercase tracking-wide text-sky-700">{et(lang, 'yearFocus', { grade: episodes[0].classNum })}</p>
+          <p className="text-lg font-black text-sky-950">🎯 {tx(episodes[0].classFocus, lang)}</p>
+          <p className="text-sm text-sky-900">{tx(episodes[0].objectives[episodes[0].objectives.length - 1], lang)}</p>
+        </div>
+      )}
       <div className="mt-4 rounded-3xl bg-white/80 py-3 ring-1 ring-stone-200">
         <p className="px-4 pb-2 text-sm font-bold text-stone-700">
           {et(lang, 'practisedOf', { n: sum.practiced, total: sum.total })} · {et(lang, 'watchedN', { n: sum.viewed })} · {et(lang, 'checkedN', { n: sum.verified })}
@@ -455,7 +462,12 @@ const ModuleView: React.FC<{
                           {et(lang, 'episodeN', { n: e.number })} · {et(lang, 'minutesN', { n: e.minutes })}
                           {e.supervision !== 'self' && <span title={et(lang, e.supervision === 'instructor' ? 'instructorNeeded' : 'adultNeeded')}> · 🧑‍🏫</span>}
                         </span>
-                        <span className="block truncate font-black text-stone-800">{tx(e.title, lang)}</span>
+                        {e.classOnly && (
+                          <span className="mt-0.5 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-black text-amber-900">
+                            ⭐ {et(lang, 'classOnly', { grade: e.classNum })}
+                          </span>
+                        )}
+                        <span className="line-clamp-2 block font-black leading-snug text-stone-800">{tx(e.title, lang)}</span>
                         <span className="mt-1 block">{disabled ? <span className="text-xs font-bold text-stone-500">🔒 {et(lang, 'locked')}</span> : <StatusChip status={status} lang={lang} />}</span>
                       </span>
                     </button>
