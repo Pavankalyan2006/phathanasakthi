@@ -854,9 +854,27 @@ A body-safety and help-seeking lesson for girls' profiles, Class 1-10, at `/stud
   feeling safe decide. Then how it may affect you, what to do, who to tell, health/hygiene help and
   "My body belongs to me. I deserve respect. I can ask for help."
 - **Model** (`BodyModel.tsx`): a clothed SVG girl drawn in code, a different look per class
-  (`CLASS_MODELS`: outfit, hair, proportions, label detail, hotspot size), front/back with a turn
-  animation (fade under reduced motion), a dashed swimsuit outline over the clothes, numbered
-  hotspots that are keyboard buttons, plus a button list under it. **Not** a 3D or artist-made model.
+  (`CLASS_MODELS`: outfit, hair, proportions), front/back with a turn animation (fade under reduced
+  motion). **Nothing is marked on it** (the owner asked for no predefined spots or tags, 7 Dec): the
+  child touches anywhere on the girl, `regionAt` (`src/data/bodySafety/bodyGeometry.ts`, unit tested
+  for every class and view) says which part it was, a ripple marks the touch, that part glows inside
+  her outline (`regionZones` under an SVG mask of the figure) and "You touched: …" shows under her;
+  a touch beside her asks to touch the girl. The dashed swimsuit outline appears only when a private
+  part is touched. Phones get a short answer under the picture with "Read more" (no auto-scroll, so
+  the picture stays under the finger). Keyboard: focus the picture and use the arrow keys (top to
+  bottom); a list of the parts is in the page for screen readers and appears only while it has focus.
+  **Not** a 3D or artist-made model.
+- **Page layout** (as the owner's mock-up, 7 Dec): desktop (xl) four columns — Teacher Asha in a
+  speech bubble + "Your class" (the five bands, the child's own highlighted; others are shown, not
+  selectable) | the girl on a glowing round stage in a drawn room with Front/Back pills | "Selected
+  area: X" (✕ closes; `RegionThumb` shows the touched part cut from the class's model; Safe touch
+  green, Unsafe red, How it may affect you purple, What should I do yellow, then care note) |
+  Remember card (girl hugging a heart, `Illustrations.tsx`) + My trusted adults with the
+  helplines; bottom row: quiz (purple header, waving girl, options 2×2), "Your learning progress"
+  (ring + 4 steps: boundaries = 3 parts opened, safe/unsafe touch = a private part opened, both
+  this visit only; asking for help = lesson done; quiz) and "You are brave!". `lg` two columns;
+  phones one column via `order-*` (class list last). The mock-up's labels on the body were left out
+  on purpose (touch-anywhere, see Model).
 - **Teacher Asha** (`Educator.tsx`): an invented female teacher drawn in code, greets the child by
   first name, speaks with Sarvam's Priya voice in the screen language, captions always shown,
   Listen/Stop/Replay/voice on-off (`ps_bs_voice`; on by default for Class 1-4). No microphone.
