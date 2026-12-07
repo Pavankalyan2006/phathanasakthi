@@ -1,4 +1,4 @@
-// Yoga themes 11-23, added when each class grew to 50 Yoga episodes. Same
+// Yoga themes 11-23, added when the catalogue grew (now 10 episodes per class, see catalogue.ts). Same
 // rules as yogaLibrary.ts: gentle school wellness, never treatment; no
 // breath-holding, no forced stretching, no inversions; an easier "supported"
 // version for beginners and younger classes. Plank, boat and the children's

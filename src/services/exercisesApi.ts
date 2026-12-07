@@ -3,15 +3,7 @@
 // the server would trust.
 import { authHeaders } from './backendApi';
 import type { ContentOverride } from '../data/exercises/content';
-import type {
-  EpisodeProgress,
-  ExerciseEpisode,
-  ExerciseLevel,
-  ExerciseModule,
-  InstructorId,
-  ProgressStatus,
-  Suitability,
-} from '../data/exercises/types';
+import type { EpisodeProgress, ExerciseEpisode, ExerciseModule, InstructorId, ProgressStatus } from '../data/exercises/types';
 import type { BadgeId, ModuleSummary } from '../data/exercises/progress';
 import type { EpisodeReview, ReviewAction, ReviewCounts, ReviewStatus } from '../data/exercises/review';
 import { todayLocal } from './exerciseDay';
@@ -46,7 +38,6 @@ export interface MyExercises {
   grade: string;
   classNum: number;
   instructor: InstructorId | null;
-  suitability: Suitability;
   progress: EpisodeProgress[];
   days: string[];
   badges: BadgeId[];
@@ -87,7 +78,6 @@ export interface ClassExerciseRow {
   name: string;
   rollNumber: string;
   avatar: string;
-  suitability: Suitability;
   yoga: ModuleSummary;
   karate: ModuleSummary;
   waiting: number;
@@ -99,7 +89,6 @@ export interface ReviewItem {
   rollNumber: string;
   episodeId: string;
   module: ExerciseModule;
-  level: ExerciseLevel;
   number: number;
   title: string;
   teacherReview: boolean;
@@ -112,7 +101,7 @@ export interface ClassExercises {
   students: ClassExerciseRow[];
   totals: Record<
     ExerciseModule,
-    { practised: number; verified: number; watchedOnly: number; inProgress: number; studentsStarted: number; levels: Record<ExerciseLevel, number> }
+    { practised: number; verified: number; watchedOnly: number; inProgress: number; studentsStarted: number}
   >;
   review: ReviewItem[];
   reviewTotal: number;
@@ -126,7 +115,6 @@ export interface ClassExercises {
 export interface EpisodeRow {
   episodeId: string;
   number: number;
-  level: ExerciseLevel;
   title: string;
   teacherReview: boolean;
   supervision: ExerciseEpisode['supervision'];
@@ -142,7 +130,6 @@ export interface EpisodeRow {
 
 export interface StudentExercises {
   student: { id: string; name: string; rollNumber: string; avatar: string };
-  suitability: Suitability;
   episodes: Record<ExerciseModule, EpisodeRow[]>;
 }
 
@@ -156,11 +143,6 @@ export const classExercisesApi = {
       method: 'POST',
       body: JSON.stringify({ studentId, episodeIds, undo }),
     }),
-  suitability: (grade: string, studentIds: string[], module: ExerciseModule, levels: ExerciseLevel[]) =>
-    call<{ updated: string[] }>(`/api/class/${g(grade)}/exercises/suitability`, {
-      method: 'PATCH',
-      body: JSON.stringify({ studentIds, module, levels }),
-    }),
 };
 
 /* ---------------- headmaster / superadmin ---------------- */
@@ -171,7 +153,7 @@ export interface SchoolExercises {
   from: string;
   to: string;
   module: ExerciseModule | 'all';
-  totals: { students: number; activeStudents: number; practised: number; verified: number; watchedOnly: number; levels: Record<ExerciseLevel, number> };
+  totals: { students: number; activeStudents: number; practised: number; verified: number; watchedOnly: number};
   byClass: {
     grade: string;
     students: number;
@@ -179,7 +161,6 @@ export interface SchoolExercises {
     practised: number;
     verified: number;
     watchedOnly: number;
-    levels: Record<ExerciseLevel, number>;
     percentPractisedToDate: number;
   }[];
   byTeacher: { name: string; grades: string[]; students: number; practisedInClasses: number; verificationsMade: number }[];
@@ -190,7 +171,6 @@ export interface SchoolExercises {
 export interface ContentListItem {
   id: string;
   number: number;
-  level: ExerciseLevel;
   title: string;
   status: 'built_in' | 'draft' | 'published' | 'archived';
   version: number;

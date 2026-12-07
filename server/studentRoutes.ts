@@ -66,10 +66,8 @@ export function studentView(id: string, s: any) {
     // child's screens (null = English), set by the child or the teacher.
     easyMode: isEasySetting(s.easyMode) ? s.easyMode : null,
     appLanguage: isUiLang(s.appLanguage) ? s.appLanguage : null,
-    // Exercises: the guide the child picked (presentation only) and the levels
-    // a teacher has opened (src/data/exercises).
+    // Exercises: the guide the child picked (presentation only, src/data/exercises).
     exerciseInstructor: isInstructorId(s.exerciseInstructor) ? s.exerciseInstructor : null,
-    exerciseSuitability: s.exerciseSuitability && typeof s.exerciseSuitability === "object" ? s.exerciseSuitability : {},
   };
 }
 

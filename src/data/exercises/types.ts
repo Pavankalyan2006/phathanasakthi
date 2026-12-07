@@ -7,9 +7,13 @@ export type ExerciseModule = 'yoga' | 'karate';
 export const EXERCISE_MODULES: ExerciseModule[] = ['yoga', 'karate'];
 export const isExerciseModule = (x: unknown): x is ExerciseModule => x === 'yoga' || x === 'karate';
 
+/**
+ * How demanding a move or lesson is. Used only inside the catalogue, to order a
+ * class's 10 episodes from gentle to harder and to pick each move's version,
+ * counts and supervision. Children, teachers and reports never see it: there
+ * are no Beginner / Intermediate / Advanced levels and nothing is locked.
+ */
 export type ExerciseLevel = 'beginner' | 'intermediate' | 'advanced';
-export const EXERCISE_LEVELS: ExerciseLevel[] = ['beginner', 'intermediate', 'advanced'];
-export const isExerciseLevel = (x: unknown): x is ExerciseLevel => EXERCISE_LEVELS.includes(x as ExerciseLevel);
 
 /** Classes 1-3, 4-7 and 8-10: how much is explained, how long, how many. */
 export type AgeBand = 'early' | 'middle' | 'senior';
@@ -87,9 +91,8 @@ export interface ExerciseEpisode {
   grade: string;
   classNum: number;
   band: AgeBand;
-  /** 1-50 within the class. */
+  /** 1-10 within the class. */
   number: number;
-  level: ExerciseLevel;
   kind: EpisodeKind;
   /** Theme ids, in the order practised. */
   themes: string[];
@@ -147,7 +150,6 @@ export const PROGRESS_STATUSES: ProgressStatus[] = ['not_started', 'in_progress'
 export interface EpisodeProgress {
   episodeId: string;
   module: ExerciseModule;
-  level: ExerciseLevel;
   status: ProgressStatus;
   /** Last step reached (0 = warm-up … steps+1 = cool-down). */
   step: number;
@@ -161,9 +163,6 @@ export interface EpisodeProgress {
   /** Seconds spent in the player (summed, capped per save). */
   seconds?: number;
 }
-
-/** Levels a teacher has opened for one child, per module. */
-export type Suitability = Partial<Record<ExerciseModule, ExerciseLevel[]>>;
 
 export type InstructorId = 'tara' | 'veer';
 export const INSTRUCTOR_IDS: InstructorId[] = ['tara', 'veer'];

@@ -2,18 +2,17 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Download, Loader2, X } from 'lucide-react';
 import { ALL_GRADES } from '../../data/grades';
 import { EPISODES_PER_CLASS } from '../../data/exercises/catalogue';
-import { EXERCISE_MODULES, ExerciseLevel, ExerciseModule, ProgressStatus } from '../../data/exercises/types';
+import { EXERCISE_MODULES, ExerciseModule, ProgressStatus } from '../../data/exercises/types';
 import { ClassExercises, StudentExercises, classExercisesApi } from '../../services/exercisesApi';
 import { downloadCsv } from '../../services/csv';
 import { StatusChip } from '../exercises/ExerciseBits';
 
 // Teacher view of Yoga and Karate for one of their classes: what each child
 // has watched, practised (their own word) and what the teacher has seen them
-// do (verified). Verifying is the teacher's observation; opening Intermediate
-// or Advanced is the teacher's judgement that a child is ready.
+// do (verified). Verifying is the teacher's observation. Each class has 10
+// Yoga and 10 Karate episodes of its own, with no levels and nothing locked.
 
 const MODULE_LABEL: Record<ExerciseModule, string> = { yoga: '🧘 Yoga', karate: '🥋 Karate' };
-const LEVEL_LABEL: Record<ExerciseLevel, string> = { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced' };
 const first = (name: string) => name.split(' ')[0];
 
 export const ExercisesPanel: React.FC<{ grade: string; grades?: string[]; onSelectGrade: (grade: string) => void }> = ({ grade, grades, onSelectGrade }) => {
@@ -56,11 +55,11 @@ export const ExercisesPanel: React.FC<{ grade: string; grades?: string[]; onSele
   const exportCsv = () => {
     if (!data) return;
     downloadCsv(`exercises-${grade.replace(/\s+/g, '-')}.csv`, [
-      ['Roll', 'Name', ...EXERCISE_MODULES.flatMap((m) => [`${m} practised (of ${data.episodesPerModule})`, `${m} teacher verified`, `${m} watched only`, `${m} current level`, `${m} levels opened`])],
+      ['Roll', 'Name', ...EXERCISE_MODULES.flatMap((m) => [`${m} practised (of ${data.episodesPerModule})`, `${m} teacher verified`, `${m} watched only`])],
       ...data.students.map((s) => [
         s.rollNumber,
         s.name,
-        ...EXERCISE_MODULES.flatMap((m) => [s[m].practiced, s[m].verified, s[m].viewed, s[m].started ? LEVEL_LABEL[s[m].currentLevel] : 'Not started', (s.suitability[m] || []).join(' + ') || '-']),
+        ...EXERCISE_MODULES.flatMap((m) => [s[m].practiced, s[m].verified, s[m].viewed]),
       ]),
     ]);
   };
@@ -131,9 +130,6 @@ export const ExercisesPanel: React.FC<{ grade: string; grades?: string[]; onSele
                       <Stat label="Teacher verified" value={t.verified} />
                       <Stat label="Watched only" value={t.watchedOnly} />
                     </dl>
-                    <p className="mt-2 text-xs text-stone-600">
-                      Working in: {(['beginner', 'intermediate', 'advanced'] as ExerciseLevel[]).map((l) => `${LEVEL_LABEL[l]} ${t.levels[l]}`).join(' · ')}
-                    </p>
                   </div>
                 );
               })}
@@ -152,7 +148,6 @@ export const ExercisesPanel: React.FC<{ grade: string; grades?: string[]; onSele
                     <li key={`${r.studentId}:${r.episodeId}`} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
                       <span>
                         <b>{r.name}</b> <span className="text-stone-500">(roll {r.rollNumber})</span> · {MODULE_LABEL[r.module]} ep {r.number}: {r.title}{' '}
-                        <span className="text-stone-500">· {LEVEL_LABEL[r.level]}</span>
                         {r.teacherReview && <span title="Teacher check asked for"> ★</span>}
                       </span>
                       <button
@@ -189,7 +184,7 @@ export const ExercisesPanel: React.FC<{ grade: string; grades?: string[]; onSele
                     <th scope="col" className="px-3 py-2">Child</th>
                     {EXERCISE_MODULES.map((m) => (
                       <th key={m} scope="col" className="px-3 py-2">
-                        {MODULE_LABEL[m]}: practised · verified · level
+                        {MODULE_LABEL[m]}: practised · verified
                       </th>
                     ))}
                     <th scope="col" className="px-3 py-2">
@@ -207,9 +202,8 @@ export const ExercisesPanel: React.FC<{ grade: string; grades?: string[]; onSele
                       </td>
                       {EXERCISE_MODULES.map((m) => (
                         <td key={m} className="px-3 py-2">
-                          <span className="font-black">{s[m].practiced}</span>/{s[m].total} · {s[m].verified} ·{' '}
-                          {s[m].started ? LEVEL_LABEL[s[m].currentLevel] : <span className="text-stone-400">not started</span>}
-                          {(s.suitability[m] || []).length > 0 && <span className="ml-1 text-xs text-emerald-700">(opened: {(s.suitability[m] || []).join(', ')})</span>}
+                          <span className="font-black">{s[m].practiced}</span>/{s[m].total} · {s[m].verified}
+                          {!s[m].started && <span className="ml-1 text-stone-400">· not started</span>}
                         </td>
                       ))}
                       <td className="px-3 py-2 text-right">
@@ -257,7 +251,6 @@ const ChildDrawer: React.FC<{
   const [error, setError] = useState('');
   const [module, setModule] = useState<ExerciseModule>('yoga');
   const [selected, setSelected] = useState<string[]>([]);
-  const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -276,29 +269,12 @@ const ChildDrawer: React.FC<{
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  const setLevels = async (levels: ExerciseLevel[]) => {
-    setSaving(true);
-    const before = detail;
-    // Shown at once; put back if the save fails.
-    setDetail((d) => (d ? { ...d, suitability: { ...d.suitability, [module]: levels } } : d));
-    try {
-      await classExercisesApi.suitability(grade, [studentId], module, levels);
-      await Promise.all([load(), onChanged()]);
-    } catch (e) {
-      setDetail(before);
-      setError(e instanceof Error ? e.message : 'Could not save.');
-    } finally {
-      setSaving(false);
-    }
-  };
-
   const doVerify = async (ids: string[], undo = false) => {
     await verify(studentId, ids, undo);
     setSelected([]);
     await load();
   };
 
-  const opened = detail?.suitability[module] || [];
   const rows = detail?.episodes[module] || [];
   const verifiable = (s: ProgressStatus) => s !== 'teacher_verified';
 
@@ -340,39 +316,6 @@ const ChildDrawer: React.FC<{
 
         {detail && (
           <>
-            <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-sm">
-              <p className="font-black text-stone-900">Levels you have opened for {first(detail.student.name)}</p>
-              <p className="text-xs text-stone-600">
-                Beginner is always open. Intermediate also opens by itself after 5 Beginner episodes are practised. Advanced opens only when you
-                choose it here <b>and</b> 5 Intermediate episodes are practised, and is done with an adult or trained instructor present.
-              </p>
-              <div className="mt-2 flex flex-wrap gap-3">
-                {(['intermediate', 'advanced'] as ExerciseLevel[]).map((l) => (
-                  <label key={l} className="inline-flex items-center gap-2 font-bold">
-                    <input
-                      type="checkbox"
-                      disabled={saving}
-                      checked={opened.includes(l)}
-                      onChange={(e) =>
-                        // Advanced includes Intermediate; closing Intermediate closes Advanced too.
-                        void setLevels(
-                          e.target.checked
-                            ? l === 'advanced'
-                              ? ['intermediate', 'advanced']
-                              : [...new Set([...opened, l])]
-                            : l === 'intermediate'
-                              ? []
-                              : opened.filter((x) => x !== l),
-                        )
-                      }
-                      className="h-5 w-5 accent-emerald-600"
-                    />
-                    {LEVEL_LABEL[l]}
-                  </label>
-                ))}
-              </div>
-            </div>
-
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <button
                 type="button"
@@ -403,8 +346,7 @@ const ChildDrawer: React.FC<{
                   <span className="min-w-0 flex-1">
                     <span className="font-bold text-stone-800">{r.title}</span>
                     <span className="block text-xs text-stone-500">
-                      {LEVEL_LABEL[r.level]}
-                      {r.supervision !== 'self' && ` · with ${r.supervision === 'instructor' ? 'trained instructor' : 'an adult'}`}
+                      {r.supervision !== 'self' && `With ${r.supervision === 'instructor' ? 'trained instructor' : 'an adult'}`}
                       {r.teacherReview && ' · ★ teacher check'}
                       {r.status === 'in_progress' && ` · step ${r.step} of ${r.totalSteps - 1}`}
                       {r.verifiedByName && ` · verified by ${r.verifiedByName}`}

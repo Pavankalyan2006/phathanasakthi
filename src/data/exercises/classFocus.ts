@@ -1,9 +1,9 @@
 // A focus for each class's year of Yoga and of Karate (unit tested in
-// exercises.test.ts). The moves themselves repeat between classes, as in any
-// physical-education syllabus, at a size and count that grows with the class;
-// the focus is what makes each class's 50 episodes its own course: it names
-// the year's goal, is part of every episode title (one tag per level), adds a
-// sentence to every introduction and a "Class goal" to every objective list.
+// exercises.test.ts). Single moves appear in several classes, as in any
+// physical-education syllabus, but no episode (combination of moves) repeats
+// between classes. The focus names the year's goal of each class's 10
+// episodes, is part of every episode title (one tag for each third of the
+// year), adds a sentence to every introduction and a "Class goal" to every objective list.
 // The focuses build on each other: Yoga goes from playful animal shapes
 // (Class 1) through breath, balance, body awareness and posture to leading a
 // routine of one's own (Class 10); Karate from bowing and listening through

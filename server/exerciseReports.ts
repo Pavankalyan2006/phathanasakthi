@@ -8,20 +8,9 @@ import {
   earnedBadges,
   isPracticed,
   laterStatus,
-  levelAccess,
   moduleSummary,
 } from '../src/data/exercises/progress';
-import {
-  EXERCISE_LEVELS,
-  EXERCISE_MODULES,
-  EpisodeProgress,
-  ExerciseLevel,
-  ExerciseModule,
-  ProgressStatus,
-  Suitability,
-  isExerciseLevel,
-  isExerciseModule,
-} from '../src/data/exercises/types';
+import { EXERCISE_MODULES, ExerciseModule, EpisodeProgress, ProgressStatus, isExerciseModule } from '../src/data/exercises/types';
 import { gradeNum } from '../src/data/grades';
 
 /** A stored progress record (`exerciseProgress/{studentId}_{episodeId}`). */
@@ -46,17 +35,6 @@ const clamp = (v: unknown, min: number, max: number) => {
 /** What a child may send (a teacher's verification never comes from here). */
 export const CHILD_STATUSES: ProgressStatus[] = ['in_progress', 'viewed', 'practice_completed'];
 
-export function cleanSuitability(raw: any): Suitability {
-  const out: Suitability = {};
-  if (!raw || typeof raw !== 'object') return out;
-  for (const module of EXERCISE_MODULES) {
-    const levels = Array.isArray(raw[module]) ? raw[module].filter(isExerciseLevel) : [];
-    const kept = EXERCISE_LEVELS.filter((l) => l !== 'beginner' && levels.includes(l));
-    if (kept.length) out[module] = kept;
-  }
-  return out;
-}
-
 export type ChildUpdate =
   | { error: string; status: number }
   | {
@@ -68,7 +46,7 @@ export type ChildUpdate =
 
 /**
  * A child's progress report for one episode, checked against their own class
- * and the levels open to them, folded into the stored record. Status only
+ * (every episode of it is open: there are no levels), folded into the stored record. Status only
  * moves forward; stars are given once, the first time it is practised.
  */
 export function applyChildUpdate(input: {
@@ -78,8 +56,6 @@ export function applyChildUpdate(input: {
   episodeId: string;
   body: any;
   existing: StoredProgress | null;
-  allProgress: Record<string, Pick<EpisodeProgress, 'status'> | undefined>;
-  suitability: Suitability | undefined;
   now: Date;
 }): ChildUpdate {
   const episode = episodeById(input.episodeId);
@@ -89,14 +65,6 @@ export function applyChildUpdate(input: {
   }
   const requested = String(input.body?.status || 'in_progress') as ProgressStatus;
   if (!CHILD_STATUSES.includes(requested)) return { error: 'Invalid status.', status: 400 };
-  const classEpisodes = episodesFor(episode.module, episode.classNum);
-  const access = levelAccess(episode.module, episode.level, classEpisodes, input.allProgress, input.suitability);
-  if (!access.open && !input.existing) {
-    return {
-      error: access.reason === 'teacher' ? 'Your teacher has not opened this level yet.' : 'Practise more episodes to open this level.',
-      status: 403,
-    };
-  }
   const totalSteps = episode.steps.length + 2; // warm-up + steps + cool-down
   if (requested === 'practice_completed' && input.body?.confirmed !== true) {
     return { error: 'Tick the practice checklist first.', status: 400 };
@@ -114,7 +82,6 @@ export function applyChildUpdate(input: {
     grade: input.grade,
     episodeId: episode.id,
     module: episode.module,
-    level: episode.level,
     status,
     // A practised episode keeps its place at the end; an unfinished one resumes here.
     step: isPracticed(status) ? totalSteps - 1 : step,
@@ -177,7 +144,6 @@ export function applyVerification(
     ...(existing || {
       ...base,
       module: episode.module,
-      level: episode.level,
       step: totalSteps - 1,
       totalSteps,
       startedAt: at,
@@ -186,7 +152,6 @@ export function applyVerification(
     }),
     ...base,
     module: episode.module,
-    level: episode.level,
     status: 'teacher_verified',
     statusBeforeVerify: existing?.status || 'not_started',
     verifiedAt: at,
@@ -211,7 +176,6 @@ export interface ClassStudent {
   name: string;
   rollNumber: string;
   avatar: string;
-  exerciseSuitability?: any;
 }
 
 export function classExerciseView(grade: string, students: ClassStudent[], records: StoredProgress[]) {
@@ -228,13 +192,11 @@ export function classExerciseView(grade: string, students: ClassStudent[], recor
   }
   const rows = students.map((s) => {
     const progress = byStudent.get(s.id) || {};
-    const suitability = cleanSuitability(s.exerciseSuitability);
     return {
       id: s.id,
       name: s.name,
       rollNumber: s.rollNumber,
       avatar: s.avatar,
-      suitability,
       yoga: moduleSummary(catalogue.yoga, progress),
       karate: moduleSummary(catalogue.karate, progress),
       waiting: Object.values(progress).filter((p) => p.status === 'practice_completed').length,
@@ -252,7 +214,6 @@ export function classExerciseView(grade: string, students: ClassStudent[], recor
             rollNumber: s.rollNumber,
             episodeId: p.episodeId,
             module: ep.module,
-            level: ep.level,
             number: ep.number,
             title: ep.title.English,
             teacherReview: ep.teacherReview,
@@ -263,11 +224,6 @@ export function classExerciseView(grade: string, students: ClassStudent[], recor
     // Episodes the catalogue marks for teacher review first, then the oldest.
     .sort((a, b) => Number(b.teacherReview) - Number(a.teacherReview) || a.practicedAt.localeCompare(b.practicedAt));
   const sum = (m: ExerciseModule, k: 'practiced' | 'verified' | 'viewed' | 'inProgress') => rows.reduce((t, r) => t + r[m][k], 0);
-  const levels = (m: ExerciseModule) => {
-    const out: Record<ExerciseLevel, number> = { beginner: 0, intermediate: 0, advanced: 0 };
-    for (const r of rows) if (r[m].started > 0) out[r[m].currentLevel]++;
-    return out;
-  };
   const totals = Object.fromEntries(
     EXERCISE_MODULES.map((m) => [
       m,
@@ -277,7 +233,6 @@ export function classExerciseView(grade: string, students: ClassStudent[], recor
         watchedOnly: sum(m, 'viewed'),
         inProgress: sum(m, 'inProgress'),
         studentsStarted: rows.filter((r) => r[m].started > 0).length,
-        levels: levels(m),
       },
     ]),
   ) as Record<ExerciseModule, any>;
@@ -296,7 +251,6 @@ export function studentExerciseDetail(grade: string, records: StoredProgress[]) 
         return {
           episodeId: e.id,
           number: e.number,
-          level: e.level,
           title: e.title.English,
           teacherReview: e.teacherReview,
           supervision: e.supervision,
@@ -339,7 +293,7 @@ export function weekStart(day: string): string {
 }
 
 /**
- * Class-wise, teacher-wise, level and weekly counts for a date range. Only
+ * Class-wise, teacher-wise and weekly counts for a date range. Only
  * aggregates and teacher names; no child names. "Practised" counts episodes
  * first practised (or verified) in the range, "watched" episodes first
  * watched in the range that were not practised.
@@ -358,8 +312,6 @@ export function buildSchoolExerciseReport(input: SchoolInput) {
     const rs = records.filter((r) => kidSet.has(r.studentId) && r.grade === grade);
     const active = new Set(rs.filter((r) => inRange(r.updatedAt, from, to)).map((r) => r.studentId));
     const practised = rs.filter((r) => inRange(practisedAt(r), from, to));
-    const levels: Record<ExerciseLevel, number> = { beginner: 0, intermediate: 0, advanced: 0 };
-    for (const r of practised) levels[r.level]++;
     const modules = input.module === 'all' ? EXERCISE_MODULES.length : 1;
     const allPractised = rs.filter((r) => isPracticed(r.status)).length;
     return {
@@ -369,7 +321,6 @@ export function buildSchoolExerciseReport(input: SchoolInput) {
       practised: practised.length,
       verified: rs.filter((r) => inRange(r.verifiedAt, from, to)).length,
       watchedOnly: rs.filter((r) => r.status === 'viewed' && inRange(r.viewedAt, from, to)).length,
-      levels,
       // Share of the class's whole catalogue practised so far (any date).
       percentPractisedToDate: kids.length ? Math.round((allPractised / (kids.length * EPISODES_PER_CLASS * modules)) * 100) : 0,
     };
@@ -406,10 +357,6 @@ export function buildSchoolExerciseReport(input: SchoolInput) {
     practised: byClass.reduce((n, c) => n + c.practised, 0),
     verified: byClass.reduce((n, c) => n + c.verified, 0),
     watchedOnly: byClass.reduce((n, c) => n + c.watchedOnly, 0),
-    levels: EXERCISE_LEVELS.reduce(
-      (o, l) => ({ ...o, [l]: byClass.reduce((n, c) => n + c.levels[l], 0) }),
-      {} as Record<ExerciseLevel, number>,
-    ),
   };
   return {
     from,
