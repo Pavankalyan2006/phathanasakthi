@@ -68,7 +68,14 @@ export function studentView(id: string, s: any) {
     appLanguage: isUiLang(s.appLanguage) ? s.appLanguage : null,
     // Exercises: the guide the child picked (presentation only, src/data/exercises).
     exerciseInstructor: isInstructorId(s.exerciseInstructor) ? s.exerciseInstructor : null,
+    // Set by the teacher in the class list (never guessed from a name); shows My Body, My Safety.
+    gender: cleanGender(s.gender) || null,
   };
+}
+
+/** "girl" | "boy" | "" (not set); undefined for anything else. */
+export function cleanGender(value: unknown): "girl" | "boy" | "" | undefined {
+  return value === "girl" || value === "boy" || value === "" ? value : undefined;
 }
 
 /* ---------------------------------------------------------------

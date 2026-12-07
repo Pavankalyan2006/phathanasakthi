@@ -837,6 +837,44 @@ episode repeats between classes.** No camera, microphone, pose detection or body
   Tested on 5 Dec in Chromium at phone/tablet/desktop size with the real screens and an in-memory
   stand-in for the routes (not against Firestore).
 
+## My Body, My Safety (girls' body-safety lesson, Dec 2026)
+
+A body-safety and help-seeking lesson for girls' profiles, Class 1-10, at `/student/body-safety`
+(route `body_safety`, `BodySafetyPage.tsx`). Nothing else is gated by gender.
+- **Who sees it:** a shield-with-heart button (`BodySafetyButton`, tooltip "My Body Safety") beside
+  ⭐/🔥 on the easy home and next to the language/easy-mode switches on the normal home, only when
+  `students/{id}.gender` is `girl`. Gender is set by `seed:students` and by teachers in Students &
+  roll numbers (Girl / Boy / Not set; `cleanGender` in `server/studentRoutes.ts`, sent in
+  `studentView`), **never guessed from a name**. The server checks it again (403 otherwise).
+- **Content is code** (`src/data/bodySafety/`, unit tested in `bodySafety.test.ts`): 5 class bands
+  (1-2 … 9-10), 8 regions (front: head/face, arms/hands, chest, tummy, between the legs, legs/feet;
+  back: back, bottom), each with about / safe and caring touch / unsafe or unwanted touch per band,
+  in English/Telugu/Hindi; the swimsuit/underwear rule marks chest, between the legs and bottom
+  private, and every panel says no part is "good" or "bad" to touch — agreement, reason, privacy and
+  feeling safe decide. Then how it may affect you, what to do, who to tell, health/hygiene help and
+  "My body belongs to me. I deserve respect. I can ask for help."
+- **Model** (`BodyModel.tsx`): a clothed SVG girl drawn in code, a different look per class
+  (`CLASS_MODELS`: outfit, hair, proportions, label detail, hotspot size), front/back with a turn
+  animation (fade under reduced motion), a dashed swimsuit outline over the clothes, numbered
+  hotspots that are keyboard buttons, plus a button list under it. **Not** a 3D or artist-made model.
+- **Teacher Asha** (`Educator.tsx`): an invented female teacher drawn in code, greets the child by
+  first name, speaks with Sarvam's Priya voice in the screen language, captions always shown,
+  Listen/Stop/Replay/voice on-off (`ps_bs_voice`; on by default for Class 1-4). No microphone.
+- **Quiz** (`BodySafetyQuiz.tsx`, `quizLower.ts`/`quizUpper.ts`): 10 questions per class (100), one
+  per topic (`QUIZ_TOPICS`), 3-4 options, explanation after each answer, Previous/Next, progress bar,
+  score /10, correct/incorrect, Review, Retake. No question asks about the child's own experiences
+  (tested).
+- **Server** (`server/bodySafetyRoutes.ts`): `GET /api/student/body-safety`,
+  `POST …/lesson`, `POST …/quiz {answers}` (all 10 required; scored on the server; the answers are
+  not stored). `bodySafetyProgress/{studentId}` keeps only class, content version, lesson done,
+  attempts, last/best score, completed and whether the 5 stars (`BODY_SAFETY_QUIZ_STARS`, once) were
+  given — never which body parts were opened and never free text.
+- **Help:** Child Helpline 1098 and emergency 112 (India; 1098 runs under Mission Vatsalya, linked to
+  ERSS-112 — PIB, Ministry of Women and Child Development). The page says the app cannot call anyone.
+- **Needs before classroom use:** review by a child-safeguarding professional and native
+  Telugu/Hindi educators; no teacher view of this progress exists yet. Tested on 7 Dec in Chromium
+  (desktop + Pixel 7) against the real Firestore with Class 1, 5 and 10 girls and a Class 1 boy.
+
 ## Teacher Handbook and TLM library (1 Nov)
 
 - **TLM library** (teacher tab "TLM & materials" opens on 📚 TLM library; printables are the second

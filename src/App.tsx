@@ -37,6 +37,7 @@ import { ReadAlongReader } from './components/ReadAlongReader';
 import { VoiceSetupPage } from './components/Pages/VoiceSetupPage';
 import { WordDictionaryPage } from './components/Pages/WordDictionaryPage';
 import ExercisesPage from './components/exercises/ExercisesPage';
+import BodySafetyPage from './components/bodySafety/BodySafetyPage';
 
 import {
   markQuizBonus,
@@ -182,6 +183,8 @@ export default function App() {
       } else if (target === 'exercises') {
         // Sub-pages (/exercises/yoga/...) are kept by ExercisesPage itself.
         path = window.location.pathname.startsWith('/exercises') ? window.location.pathname : '/exercises';
+      } else if (target === 'body_safety') {
+        path = '/student/body-safety';
       } else if (target === 'student_profile') {
         path = '/profile';
       } else if (target === 'reader') {
@@ -229,6 +232,12 @@ export default function App() {
 
       if (path.startsWith('/exercises')) {
         setCurrentRoute('exercises');
+        return;
+      }
+
+      // Before the general /student routes.
+      if (path.startsWith('/student/body-safety')) {
+        setCurrentRoute('body_safety');
         return;
       }
 
@@ -779,6 +788,7 @@ export default function App() {
             <StudentLibraryPage
               onOpenDictionary={() => navigateTo('dictionary')}
               onOpenExercises={() => navigateTo('exercises')}
+              onOpenBodySafety={() => navigateTo('body_safety')}
               onOpenLab={handleOpenLab}
               stories={stories}
               student={currentStudent}
@@ -902,6 +912,14 @@ export default function App() {
 
         {currentRoute === 'exercises' && (
           <ExercisesPage
+            student={currentStudent}
+            onBack={() => navigateTo('student_library')}
+            onStudentChanged={refreshStudentState}
+          />
+        )}
+
+        {currentRoute === 'body_safety' && (
+          <BodySafetyPage
             student={currentStudent}
             onBack={() => navigateTo('student_library')}
             onStudentChanged={refreshStudentState}

@@ -6,6 +6,7 @@ import { AskMitra } from '../AskMitra';
 import { TeacherMessagesCard } from '../TeacherMessagesCard';
 import { EasyHome } from '../easy/EasyHome';
 import { LanguageSwitch } from '../easy/EasyBits';
+import { BodySafetyButton } from '../bodySafety/ShieldHeartIcon';
 import { isEasy, kidPrefs, uiLangOf } from '../../services/kidPrefs';
 import { t as ui } from '../../data/uiStrings';
 
@@ -96,6 +97,7 @@ interface StudentLibraryPageProps {
   onOpenDictionary?: () => void;
   onOpenExercises?: () => void;
   onOpenLab?: (chapterId: string) => void;
+  onOpenBodySafety?: () => void;
 }
 
 
@@ -136,6 +138,7 @@ export const StudentLibraryPage: React.FC<
   onOpenDictionary,
   onOpenExercises,
   onOpenLab,
+  onOpenBodySafety,
 }) => {
   // Subjects for this child's class, plus any subject a teacher has
   // published a book for in this class.
@@ -240,6 +243,7 @@ export const StudentLibraryPage: React.FC<
         onOpenRewardChest={onOpenRewardChest}
         onSelectStory={onSelectStory}
         onOpenLab={onOpenLab}
+        onOpenBodySafety={onOpenBodySafety}
       />
     );
   }
@@ -639,6 +643,7 @@ export const StudentLibraryPage: React.FC<
                 >
                   🧸 {ui(uiLang, 'easyMode')}
                 </button>
+                {onOpenBodySafety && <BodySafetyButton student={student} variant="dark" onOpen={onOpenBodySafety} />}
               </div>
 
             </div>
@@ -654,6 +659,7 @@ export const StudentLibraryPage: React.FC<
               >
                 🧸 {ui(uiLang, 'easyMode')}
               </button>
+              {onOpenBodySafety && <BodySafetyButton student={student} variant="dark" id="btn-body-safety-mobile" onOpen={onOpenBodySafety} />}
             </div>
 
           </div>

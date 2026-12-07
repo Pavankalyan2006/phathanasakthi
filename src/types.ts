@@ -140,6 +140,8 @@ export interface Student {
   easyMode?: 'on' | 'off' | null;
   /** Language of the child's screens and spoken help (null = this device's choice, else English). */
   appLanguage?: 'English' | 'Telugu' | 'Hindi' | null;
+  /** From the school's class list (set by the teacher, never guessed): "girl" shows My Body, My Safety. */
+  gender?: 'girl' | 'boy' | null;
   villageSchool: string;
   stars: number;
   streakDays: number;
@@ -641,6 +643,7 @@ export type AppViewRoute =
   | 'learn_play'
   | 'dictionary'
   | 'exercises'
+  | 'body_safety'
   | 'voice_setup'
   | 'reader'
   | 'student_profile'
