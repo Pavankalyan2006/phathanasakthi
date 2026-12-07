@@ -175,3 +175,36 @@ test('progress keeps only lesson and scores, and gives stars once per class', as
   assert.equal(moved.quiz.starsGiven, false);
   assert.equal(currentProgress({ ...third.progress, contentVersion: 0 }, 3, now).quiz.starsGiven, true);
 });
+
+import { bodyGeometry, regionAt, regionZones } from './bodyGeometry';
+
+test('touching the model: every part is found where it is drawn, in every class and view', () => {
+  for (const m of CLASS_MODELS) {
+    const g = bodyGeometry(m);
+    for (const view of ['front', 'back'] as const) {
+      const parts = REGIONS.filter((r) => r.views.includes(view) && m.regions.includes(r.id));
+      for (const r of parts) {
+        const { center } = regionZones(m, view, r.id);
+        assert.equal(regionAt(m, view, center.x, center.y), r.id, `class ${m.classNum} ${view} ${r.id}`);
+      }
+      // concrete points on the drawing
+      assert.equal(regionAt(m, view, g.cx, g.headCy), 'head_face');
+      assert.equal(regionAt(m, view, g.cx + g.armX + 1.5, g.handY), 'arms_hands');
+      assert.equal(regionAt(m, view, g.cx - g.armX - 1.5, g.handY), 'arms_hands');
+      assert.equal(regionAt(m, view, g.cx, (g.privateTop + g.privateBottom) / 2), view === 'front' ? 'private_front' : 'bottom');
+      assert.equal(regionAt(m, view, g.cx - g.hipW * 0.6, g.footY - 6), 'legs_feet');
+      assert.equal(regionAt(m, view, g.cx, g.shoulderY + 3), view === 'front' ? 'chest' : 'back');
+      // off the girl: corners, above the hair, beside the body
+      for (const [x, y] of [[2, 2], [198, 298], [g.cx, g.top - g.headR - 4], [4, g.hipY], [196, g.shoulderY + 10]]) {
+        assert.equal(regionAt(m, view, x, y), null, `class ${m.classNum} ${view} (${x},${y})`);
+      }
+      // front-only and back-only parts never come back in the other view
+      for (let y = 0; y <= 300; y += 2) {
+        for (let x = 0; x <= 200; x += 2) {
+          const id = regionAt(m, view, x, y);
+          if (id) assert.ok(REGIONS.find((r) => r.id === id)!.views.includes(view), `${id} in ${view}`);
+        }
+      }
+    }
+  }
+});

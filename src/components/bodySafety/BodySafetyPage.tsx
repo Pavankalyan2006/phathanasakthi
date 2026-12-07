@@ -112,7 +112,6 @@ export const BodySafetyPage: React.FC<{ student: Student; onBack: () => void; on
     const r = regionById(id)!;
     const l = regionLesson(band, id);
     if (voice.voiceOn) voice.speak(`${tx(r.label, lang)}. ${tx(l.about, lang)}${r.private ? ` ${tx(lessons.privateRule, lang)}` : ''}`);
-    window.setTimeout(() => document.getElementById('bs-panel')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50);
   };
 
   const finishLesson = async () => {
@@ -170,13 +169,16 @@ export const BodySafetyPage: React.FC<{ student: Student; onBack: () => void; on
       <div className="mx-auto max-w-6xl space-y-4">
         {header}
 
+        {/* Two columns on desktop (left: teacher, body, quiz; right: what the
+            touched part means, progress, help). On phones the columns dissolve
+            (display: contents) and `order` stacks: teacher, body, meaning, quiz, help. */}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:items-start">
-          {/* left column: teacher, model, quiz */}
-          <div className="lg:col-start-1 lg:row-start-1">
+          <div className="contents lg:col-start-1 lg:flex lg:flex-col lg:gap-4">
+          <div className="order-1 lg:order-none">
             <EducatorCard lang={lang} greeting={greeting} caption={caption} voice={voice} />
           </div>
 
-          <section aria-labelledby="bs-model-title" className="rounded-3xl border-2 border-violet-200 bg-white p-3 shadow-sm lg:col-start-1 lg:row-start-2">
+          <section aria-labelledby="bs-model-title" className="order-2 rounded-3xl border-2 border-violet-200 bg-white p-3 shadow-sm lg:order-none">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 id="bs-model-title" className="text-base font-black text-stone-900">
                 {bs(lang, 'chooseRegion')} <span className="text-xs font-bold text-violet-700">· {BAND_LABEL[band]}</span>
@@ -196,7 +198,6 @@ export const BodySafetyPage: React.FC<{ student: Student; onBack: () => void; on
                 ))}
               </div>
             </div>
-            <p className="mt-1 text-xs font-semibold text-stone-500">{bs(lang, 'chooseHint')}</p>
             <BodyModel
               model={model}
               view={view}
@@ -205,36 +206,61 @@ export const BodySafetyPage: React.FC<{ student: Student; onBack: () => void; on
               onSelect={select}
               label={bs(lang, 'modelLabel', { n: classNum!, view: view === 'front' ? bs(lang, 'frontView') : bs(lang, 'backView') })}
             />
-            <p className="mt-1 flex items-center justify-center gap-2 text-[11px] font-bold text-violet-800">
-              <span aria-hidden className="inline-block h-3 w-5 rounded border-2 border-dashed border-violet-600 bg-violet-100" />
-              {bs(lang, 'privateMark')}
-            </p>
-            <ul id="bs-region-buttons" className={`mt-3 grid gap-2 ${model.labelDetail === 'simple' ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-3'}`}>
-              {inView.map((r, i) => (
-                <li key={r.id}>
-                  <button
-                    type="button"
-                    data-region={r.id}
-                    aria-pressed={selected === r.id}
-                    onClick={() => select(r.id)}
-                    className={`bs-region-btn flex w-full items-center gap-2 rounded-2xl border-2 px-2.5 text-left text-sm font-black ${model.labelDetail === 'simple' ? 'min-h-[56px]' : 'min-h-[48px]'} ${
-                      selected === r.id ? 'border-violet-600 bg-violet-600 text-white' : 'border-violet-200 bg-white text-stone-800 hover:border-violet-400'
-                    }`}
-                  >
-                    <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs ${selected === r.id ? 'bg-white text-violet-700' : 'bg-violet-100 text-violet-800'}`}>{i + 1}</span>
-                    <span className="[overflow-wrap:anywhere]">
-                      {nameFor(r.id)}
-                      {opened.has(r.id) && <span className="sr-only"> ✓</span>}
-                    </span>
-                    {opened.has(r.id) && <span aria-hidden className="ml-auto text-xs">✓</span>}
-                  </button>
-                </li>
-              ))}
-            </ul>
+            {/* Phones: the answer right under the picture, so the picture stays under the child's finger. */}
+            {region && lesson && (
+              <div id="bs-quick" className="mt-2 rounded-2xl border-2 border-violet-200 bg-violet-50 p-3 lg:hidden">
+                <p className="text-sm font-black text-violet-900">{tx(region.label, lang)}</p>
+                <p className="mt-1 text-sm font-semibold leading-snug text-stone-700">{tx(lesson.about, lang)}</p>
+                <button
+                  type="button"
+                  id="bs-read-more"
+                  onClick={() => document.getElementById('bs-region-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                  className="mt-2 min-h-[44px] rounded-2xl bg-violet-600 px-4 text-sm font-black text-white"
+                >
+                  {bs(lang, 'readMore')} ↓
+                </button>
+              </div>
+            )}
+            {selected && ['chest', 'private_front', 'bottom'].includes(selected) && (
+              <p id="bs-private-mark" className="mt-1 flex items-center justify-center gap-2 text-[11px] font-bold text-violet-800">
+                <span aria-hidden className="inline-block h-3 w-5 rounded border-2 border-dashed border-violet-600 bg-violet-100" />
+                {bs(lang, 'privateMark')}
+              </p>
+            )}
+            {/* Nothing is marked on the picture. For keyboard and screen-reader
+                users the parts are also a list, shown only while it has focus. */}
+            <nav aria-label={bs(lang, 'partsList')} className="sr-only focus-within:not-sr-only">
+              <ul id="bs-region-buttons" className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {inView.map((r) => (
+                  <li key={r.id}>
+                    <button
+                      type="button"
+                      data-region={r.id}
+                      aria-pressed={selected === r.id}
+                      onClick={() => select(r.id)}
+                      className={`bs-region-btn flex min-h-[48px] w-full items-center gap-2 rounded-2xl border-2 px-2.5 text-left text-sm font-black ${
+                        selected === r.id ? 'border-violet-600 bg-violet-600 text-white' : 'border-violet-200 bg-white text-stone-800'
+                      }`}
+                    >
+                      <span className="[overflow-wrap:anywhere]">
+                        {nameFor(r.id)}
+                        {opened.has(r.id) && <span className="sr-only"> ✓</span>}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </nav>
           </section>
 
-          {/* right column: what this region means, then help (mobile: right after the model) */}
-          <div id="bs-panel" aria-live="polite" className="space-y-3 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          <div className="order-4 lg:order-none">
+            <BodySafetyQuiz lang={lang} classNum={classNum!} questions={questions} speak={voice.speak} voiceOn={voice.voiceOn} onSaved={onQuizSaved} />
+          </div>
+          </div>
+
+          <div className="contents lg:col-start-2 lg:flex lg:flex-col lg:gap-4">
+          {/* what the touched part means */}
+          <div id="bs-panel" aria-live="polite" className="order-3 space-y-3 lg:order-none">
             {!region || !lesson ? (
               <section className="rounded-3xl border-2 border-pink-200 bg-white p-4">
                 <h2 className="text-lg font-black text-stone-900">{tx(lessons.title, lang)}</h2>
@@ -345,12 +371,8 @@ export const BodySafetyPage: React.FC<{ student: Student; onBack: () => void; on
             </section>
           </div>
 
-          <div className="lg:col-start-1 lg:row-start-3">
-            <BodySafetyQuiz lang={lang} classNum={classNum!} questions={questions} speak={voice.speak} voiceOn={voice.voiceOn} onSaved={onQuizSaved} />
-          </div>
-
           {/* trusted adults and help: always visible */}
-          <section id="bs-help" aria-labelledby="bs-help-title" className="rounded-3xl border-2 border-emerald-300 bg-emerald-50 p-4 lg:col-start-2 lg:row-start-3">
+          <section id="bs-help" aria-labelledby="bs-help-title" className="order-5 rounded-3xl border-2 border-emerald-300 bg-emerald-50 p-4 lg:order-none">
             <h2 id="bs-help-title" className="text-lg font-black text-emerald-900">
               🤝 {bs(lang, 'helpTitle')}
             </h2>
@@ -365,6 +387,7 @@ export const BodySafetyPage: React.FC<{ student: Student; onBack: () => void; on
             <p className="mt-2 text-xs font-bold text-stone-600">{bs(lang, 'appCannot')}</p>
             <p className="mt-3 rounded-2xl bg-white/70 p-3 text-center text-base font-black text-emerald-900">💜 {tx(REMEMBER, lang)}</p>
           </section>
+          </div>
         </div>
 
         <p className="text-center text-[11px] font-semibold text-stone-400">{bs(lang, 'reviewNotice')}</p>

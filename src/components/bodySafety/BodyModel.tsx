@@ -1,106 +1,18 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import type { UiLang } from '../../data/uiStrings';
 import { ClassModel, RegionId, REGIONS, SIMPLE_LABELS, View, tx } from '../../data/bodySafety';
+import { bodyGeometry, Geometry, MODEL_H as H, MODEL_W as W, regionAt, regionZones } from '../../data/bodySafety/bodyGeometry';
+import { bs } from '../../data/bodySafety/strings';
 
 // The class's body model: a simple, fully clothed cartoon girl drawn in code
 // from the class's settings (proportions, outfit, hair). It is an educational
-// diagram, not anatomy: private areas are never drawn, only shown as a dashed
-// "swimsuit" outline on top of the clothes. Each region is a hotspot that
-// works with a pointer, touch or the keyboard; the buttons under the drawing
-// (in BodySafetyPage) do the same, so the drawing is never the only way in.
-
-interface Geometry {
-  top: number;
-  headR: number;
-  headCx: number;
-  headCy: number;
-  shoulderY: number;
-  hipY: number;
-  kneeY: number;
-  footY: number;
-  shoulderW: number;
-  hipW: number;
-  armW: number;
-  handY: number;
-  legW: number;
-  chestBottom: number;
-  privateTop: number;
-  privateBottom: number;
-}
-
-const W = 200;
-const H = 300;
-
-function geometry(m: ClassModel): Geometry {
-  const total = m.height * 1.5;
-  const footY = 292;
-  const top = footY - total;
-  const headH = m.headRatio * total;
-  const headR = headH / 2;
-  const neck = total * 0.025;
-  const shoulderY = top + headH + neck;
-  const rest = footY - shoulderY;
-  const hipY = shoulderY + rest * 0.42;
-  const kneeY = hipY + (footY - hipY) * 0.5;
-  const shoulderW = total * (0.12 + (m.classNum - 1) * 0.002);
-  const hipW = total * (0.095 + (m.classNum - 1) * 0.0025);
-  const torso = hipY - shoulderY;
-  return {
-    top,
-    headR,
-    headCx: W / 2,
-    headCy: top + headR,
-    shoulderY,
-    hipY,
-    kneeY,
-    footY,
-    shoulderW,
-    hipW,
-    armW: total * 0.045,
-    handY: hipY + (footY - hipY) * 0.12,
-    legW: total * 0.05,
-    chestBottom: shoulderY + torso * 0.45,
-    privateTop: hipY - torso * 0.12,
-    privateBottom: hipY + (footY - hipY) * 0.16,
-  };
-}
-
-/** Hotspot rectangles per region (x, y, w, h), padded to the class's minimum size. */
-function hotspots(g: Geometry, m: ClassModel, view: View): Partial<Record<RegionId, { x: number; y: number; w: number; h: number }[]>> {
-  const cx = W / 2;
-  const min = m.hotspotMin;
-  const pad = (r: { x: number; y: number; w: number; h: number }) => {
-    const w = Math.max(r.w, min);
-    const h = Math.max(r.h, min * 0.7);
-    return { x: r.x - (w - r.w) / 2, y: r.y - (h - r.h) / 2, w, h };
-  };
-  const armX = g.shoulderW + g.armW * 0.2;
-  const arms = [
-    pad({ x: cx - armX - g.armW, y: g.shoulderY, w: g.armW * 1.4, h: g.handY - g.shoulderY + g.armW }),
-    pad({ x: cx + armX - g.armW * 0.4, y: g.shoulderY, w: g.armW * 1.4, h: g.handY - g.shoulderY + g.armW }),
-  ];
-  const head = [pad({ x: cx - g.headR * 1.15, y: g.top - 2, w: g.headR * 2.3, h: g.headR * 2.2 })];
-  const legs = [{ x: cx - g.hipW, y: g.privateBottom, w: g.hipW * 2, h: g.footY - g.privateBottom + 2 }];
-  const privateZone = [{ x: cx - g.hipW * 0.85, y: g.privateTop, w: g.hipW * 1.7, h: g.privateBottom - g.privateTop }];
-  if (view === 'front') {
-    return {
-      head_face: head,
-      arms_hands: arms,
-      chest: [{ x: cx - g.shoulderW * 0.8, y: g.shoulderY + 2, w: g.shoulderW * 1.6, h: g.chestBottom - g.shoulderY - 2 }],
-      tummy: [{ x: cx - g.shoulderW * 0.75, y: g.chestBottom, w: g.shoulderW * 1.5, h: g.privateTop - g.chestBottom }],
-      private_front: privateZone,
-      legs_feet: legs,
-    };
-  }
-  return {
-    head_face: head,
-    arms_hands: arms,
-    back: [{ x: cx - g.shoulderW * 0.8, y: g.shoulderY + 2, w: g.shoulderW * 1.6, h: g.privateTop - g.shoulderY - 2 }],
-    bottom: privateZone,
-    legs_feet: legs,
-  };
-}
+// diagram, not anatomy. Nothing is marked on it: the child touches anywhere on
+// the girl, `regionAt` says which part that was, a ripple shows where the
+// finger landed and that part lights up (only the body glows, through a mask
+// of her outline). The swimsuit outline appears only when a private part is
+// chosen. Keyboard: focus the picture and use the arrow keys; a list of the
+// parts appears for keyboard and screen-reader users (BodySafetyPage).
 
 const Figure: React.FC<{ m: ClassModel; g: Geometry; view: View }> = ({ m, g, view }) => {
   const cx = W / 2;
@@ -225,12 +137,14 @@ const SwimsuitOutline: React.FC<{ g: Geometry; view: View }> = ({ g, view }) => 
   const cx = W / 2;
   const briefs = `M ${cx - g.hipW * 0.95} ${g.privateTop} L ${cx + g.hipW * 0.95} ${g.privateTop} L ${cx + g.hipW * 0.55} ${g.privateBottom} Q ${cx} ${g.privateBottom + 4} ${cx - g.hipW * 0.55} ${g.privateBottom} Z`;
   return (
-    <g pointerEvents="none" stroke="#7c3aed" strokeWidth="1.3" strokeDasharray="3 2.2" fill="url(#bs-swimsuit)" opacity="0.9">
+    <g style={{ pointerEvents: 'none' }} stroke="#7c3aed" strokeWidth="1.3" strokeDasharray="3 2.2" fill="url(#bs-swimsuit)" opacity="0.9">
       {view === 'front' && <rect x={cx - g.shoulderW * 0.75} y={g.shoulderY + 6} width={g.shoulderW * 1.5} height={g.chestBottom - g.shoulderY - 6} rx={6} />}
       <path d={briefs} />
     </g>
   );
 };
+
+const PRIVATE: RegionId[] = ['chest', 'private_front', 'bottom'];
 
 export const BodyModel: React.FC<{
   model: ClassModel;
@@ -241,10 +155,47 @@ export const BodyModel: React.FC<{
   label: string;
 }> = ({ model, view, lang, selected, onSelect, label }) => {
   const reduce = useReducedMotion();
-  const g = useMemo(() => geometry(model), [model]);
-  const spots = useMemo(() => hotspots(g, model, view), [g, model, view]);
-  const visible = REGIONS.filter((r) => r.views.includes(view) && model.regions.includes(r.id));
+  const g = useMemo(() => bodyGeometry(model), [model]);
+  const visible = regionsInView(model, view);
+  const [tap, setTap] = useState<{ x: number; y: number; n: number } | null>(null);
+  const [missed, setMissed] = useState(false);
+  const count = useRef(0);
   const nameOf = (id: RegionId) => tx(model.labelDetail === 'simple' ? SIMPLE_LABELS[id] : REGIONS.find((r) => r.id === id)!.label, lang);
+  const shown = selected && visible.some((r) => r.id === selected) ? selected : null;
+  const zones = shown ? regionZones(model, view, shown).zones : [];
+
+  const choose = (id: RegionId, at?: { x: number; y: number }) => {
+    const p = at ?? regionZones(model, view, id).center;
+    count.current += 1;
+    setTap({ ...p, n: count.current });
+    setMissed(false);
+    onSelect(id);
+  };
+
+  const onPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
+    const svg = e.currentTarget;
+    const ctm = svg.getScreenCTM();
+    if (!ctm) return;
+    const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse());
+    const onGirl = (e.target as Element).closest?.('[data-figure]');
+    const id = onGirl ? regionAt(model, view, pt.x, pt.y) : null;
+    if (id) choose(id, { x: pt.x, y: pt.y });
+    else setMissed(true);
+  };
+
+  const onKeyDown = (e: React.KeyboardEvent<SVGSVGElement>) => {
+    if (!visible.length) return;
+    const i = visible.findIndex((r) => r.id === shown);
+    let next = -1;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') next = i < 0 ? 0 : (i + 1) % visible.length;
+    else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') next = i < 0 ? visible.length - 1 : (i - 1 + visible.length) % visible.length;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = visible.length - 1;
+    else if ((e.key === 'Enter' || e.key === ' ') && i < 0) next = 0;
+    if (next < 0) return;
+    e.preventDefault();
+    choose(visible[next].id);
+  };
 
   return (
     <div className="relative mx-auto w-full max-w-[340px]" style={{ perspective: 800 }}>
@@ -254,10 +205,15 @@ export const BodyModel: React.FC<{
           id="bs-model"
           data-view={view}
           data-class={model.classNum}
+          data-selected={shown ?? ''}
           viewBox={`0 0 ${W} ${H}`}
-          role="group"
-          aria-label={label}
-          className="h-auto w-full select-none"
+          role="application"
+          tabIndex={0}
+          aria-label={`${label}. ${bs(lang, 'keysHint')}`}
+          aria-describedby="bs-model-status"
+          className="mx-auto h-auto max-h-[62vh] w-full cursor-pointer touch-manipulation select-none rounded-3xl outline-none focus-visible:ring-4 focus-visible:ring-violet-400"
+          onPointerDown={onPointerDown}
+          onKeyDown={onKeyDown}
           initial={reduce ? { opacity: 0 } : { rotateY: 90, opacity: 0.4 }}
           animate={reduce ? { opacity: 1 } : { rotateY: 0, opacity: 1 }}
           exit={reduce ? { opacity: 0 } : { rotateY: -90, opacity: 0.4 }}
@@ -268,70 +224,70 @@ export const BodyModel: React.FC<{
               <rect width="6" height="6" fill="#ede9fe" opacity="0.35" />
               <line x1="0" y1="0" x2="0" y2="6" stroke="#a78bfa" strokeWidth="1.2" opacity="0.45" />
             </pattern>
+            <filter id="bs-white">
+              <feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0" />
+            </filter>
+            <mask id={`bs-girl-${view}`} maskUnits="userSpaceOnUse" x="0" y="0" width={W} height={H}>
+              <g filter="url(#bs-white)">
+                <Figure m={model} g={g} view={view} />
+              </g>
+            </mask>
+            <radialGradient id="bs-glow">
+              <stop offset="0" stopColor="#f0abfc" stopOpacity="0.9" />
+              <stop offset="1" stopColor="#a855f7" stopOpacity="0" />
+            </radialGradient>
           </defs>
           <ellipse cx={W / 2} cy={g.footY + 2} rx={48} ry={5} fill="#e7e5e4" />
-          <Figure m={model} g={g} view={view} />
-          <SwimsuitOutline g={g} view={view} />
-          {visible.map((r, i) => {
-            const rects = spots[r.id] || [];
-            const isSel = selected === r.id;
-            const first = rects[0];
-            if (!first) return null;
-            return (
-              <g
-                key={r.id}
-                role="button"
-                tabIndex={0}
-                aria-pressed={isSel}
-                aria-label={`${i + 1}. ${tx(r.label, lang)}`}
-                data-region={r.id}
-                className="bs-hotspot cursor-pointer outline-none"
-                onClick={() => onSelect(r.id)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    onSelect(r.id);
-                  }
-                }}
-              >
-                {rects.map((s, j) => (
-                  <rect
-                    key={j}
-                    x={s.x}
-                    y={s.y}
-                    width={s.w}
-                    height={s.h}
-                    rx={6}
-                    className="bs-spot"
-                    fill={isSel ? 'rgba(168,85,247,0.18)' : 'rgba(255,255,255,0.001)'}
-                    stroke={isSel ? '#7e22ce' : 'transparent'}
-                    strokeWidth={isSel ? 2.2 : 0}
-                    strokeDasharray={isSel ? '0' : undefined}
-                  />
-                ))}
-                {/* number badge, so labels in the list below match the drawing */}
-                <g pointerEvents="none">
-                  <circle cx={first.x + first.w - 3} cy={first.y + 4} r={6.2} fill={isSel ? '#7e22ce' : '#ffffff'} stroke="#7e22ce" strokeWidth="1.2" />
-                  <text x={first.x + first.w - 3} y={first.y + 6.6} textAnchor="middle" fontSize="7.5" fontWeight="800" fill={isSel ? '#ffffff' : '#6b21a8'}>
-                    {i + 1}
-                  </text>
-                </g>
-                {isSel && (
-                  <g pointerEvents="none">
-                    <rect x={4} y={4} width={W - 8} height={16} rx={8} fill="#7e22ce" />
-                    <text x={W / 2} y={15} textAnchor="middle" fontSize="8.5" fontWeight="800" fill="#ffffff">
-                      {nameOf(r.id)}
-                    </text>
-                  </g>
-                )}
-              </g>
-            );
-          })}
+          <g data-figure="">
+            <Figure m={model} g={g} view={view} />
+          </g>
+          {/* the touched part glows, inside her outline only */}
+          {shown && (
+            <motion.g
+              key={`${shown}-${view}`}
+              mask={`url(#bs-girl-${view})`}
+              style={{ pointerEvents: 'none' }}
+              initial={{ opacity: 0 }}
+              animate={reduce ? { opacity: 1 } : { opacity: [0, 1, 0.75, 1] }}
+              transition={{ duration: reduce ? 0.1 : 0.6 }}
+            >
+              {zones.map((z, j) => (
+                <rect key={j} className="bs-glow" x={z.x} y={z.y} width={z.w} height={z.h} fill="#a855f7" opacity="0.38" />
+              ))}
+            </motion.g>
+          )}
+          {shown && PRIVATE.includes(shown) && <SwimsuitOutline g={g} view={view} />}
+          {tap && shown && (
+            <g key={tap.n} style={{ pointerEvents: 'none' }}>
+              {!reduce && (
+                <motion.circle
+                  cx={tap.x}
+                  cy={tap.y}
+                  fill="none"
+                  stroke="#7e22ce"
+                  strokeWidth="1.6"
+                  initial={{ r: 2, opacity: 0.9 }}
+                  animate={{ r: model.hotspotMin * 0.7, opacity: 0 }}
+                  transition={{ duration: 0.7, ease: 'easeOut' }}
+                />
+              )}
+              <circle id="bs-touch-point" cx={tap.x} cy={tap.y} r={3.2} fill="#ffffff" stroke="#7e22ce" strokeWidth="1.6" />
+            </g>
+          )}
         </motion.svg>
       </AnimatePresence>
+      <p
+        id="bs-model-status"
+        role="status"
+        className={`mx-auto mt-1 w-fit max-w-full rounded-full px-4 py-1.5 text-center text-sm font-black ${missed ? 'bg-rose-50 text-rose-700' : shown ? 'bg-violet-600 text-white' : 'bg-violet-50 text-violet-800'}`}
+      >
+        {missed ? bs(lang, 'touchBody') : shown ? bs(lang, 'youTouched', { part: nameOf(shown) }) : bs(lang, 'chooseHint')}
+      </p>
     </div>
   );
 };
 
-/** The regions shown in a view, numbered as on the drawing. */
-export const regionsInView = (model: ClassModel, view: View) => REGIONS.filter((r) => r.views.includes(view) && model.regions.includes(r.id));
+/** The parts the class's model has in a view, top to bottom. */
+const TOP_TO_BOTTOM: RegionId[] = ['head_face', 'arms_hands', 'chest', 'tummy', 'back', 'private_front', 'bottom', 'legs_feet'];
+export const regionsInView = (model: ClassModel, view: View) =>
+  REGIONS.filter((r) => r.views.includes(view) && model.regions.includes(r.id)).sort((a, b) => TOP_TO_BOTTOM.indexOf(a.id) - TOP_TO_BOTTOM.indexOf(b.id));
