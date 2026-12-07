@@ -2,20 +2,9 @@
 // Watching is not doing: an episode is only "practice completed" when the
 // child ticks the practice checklist at the end, and "teacher verified" when a
 // teacher has seen them do it. Percentages say which of these they count.
-import { EPISODES_PER_CLASS, LEVEL_RANGES } from './catalogue';
-
-/** Beginner episodes per class and module (episodes 1-17). */
-const BEGINNER_EPISODES = LEVEL_RANGES.beginner[1] - LEVEL_RANGES.beginner[0] + 1;
-import {
-  EpisodeProgress,
-  ExerciseEpisode,
-  ExerciseLevel,
-  ExerciseModule,
-  L,
-  ProgressStatus,
-  Suitability,
-  Text,
-} from './types';
+// There are no levels: every episode of the child's class is open.
+import { EPISODES_PER_CLASS } from './catalogue';
+import { EpisodeProgress, ExerciseEpisode, L, ProgressStatus, Text } from './types';
 
 export const STATUS_RANK: Record<ProgressStatus, number> = {
   not_started: 0,
@@ -30,39 +19,6 @@ export const isPracticed = (s: ProgressStatus | undefined) => STATUS_RANK[s || '
 export const laterStatus = (a: ProgressStatus | undefined, b: ProgressStatus | undefined): ProgressStatus =>
   STATUS_RANK[a || 'not_started'] >= STATUS_RANK[b || 'not_started'] ? a || 'not_started' : b || 'not_started';
 
-/** Beginner episodes a child must have practised to open Intermediate by themself. */
-export const OPEN_INTERMEDIATE_AFTER = 5;
-/** Intermediate episodes needed (as well as a teacher's OK) for Advanced. */
-export const OPEN_ADVANCED_AFTER = 5;
-
-export type LevelAccess = { open: boolean; reason: 'open' | 'practise_more' | 'teacher' };
-
-/**
- * Who may start which level:
- *  - Beginner: always.
- *  - Intermediate: after 5 Beginner episodes are practised, or when a teacher opens it.
- *  - Advanced: only when a teacher has marked the child suitable for it
- *    (never just from watching), and after 5 Intermediate episodes are practised.
- */
-export function levelAccess(
-  module: ExerciseModule,
-  level: ExerciseLevel,
-  episodes: ExerciseEpisode[],
-  progress: Record<string, Pick<EpisodeProgress, 'status'> | undefined>,
-  suitability: Suitability | undefined,
-): LevelAccess {
-  if (level === 'beginner') return { open: true, reason: 'open' };
-  const opened = suitability?.[module] || [];
-  const practisedIn = (lv: ExerciseLevel) =>
-    episodes.filter((e) => e.module === module && e.level === lv && isPracticed(progress[e.id]?.status)).length;
-  if (level === 'intermediate') {
-    if (opened.includes('intermediate') || opened.includes('advanced')) return { open: true, reason: 'open' };
-    return practisedIn('beginner') >= OPEN_INTERMEDIATE_AFTER ? { open: true, reason: 'open' } : { open: false, reason: 'practise_more' };
-  }
-  if (!opened.includes('advanced')) return { open: false, reason: 'teacher' };
-  return practisedIn('intermediate') >= OPEN_ADVANCED_AFTER ? { open: true, reason: 'open' } : { open: false, reason: 'practise_more' };
-}
-
 export interface ModuleSummary {
   total: number;
   started: number;
@@ -71,13 +27,12 @@ export interface ModuleSummary {
   practiced: number;
   verified: number;
   remaining: number;
-  /** Practised (incl. verified) out of the class's 50 episodes, 0-100. */
+  /** Practised (incl. verified) out of the class's 10 episodes, 0-100. */
   percentPracticed: number;
-  currentLevel: ExerciseLevel;
   lastActivityAt: string | null;
 }
 
-/** Counts for one child, one module, against that class's 50-episode catalogue. */
+/** Counts for one child, one module, against that class's 10-episode catalogue. */
 export function moduleSummary(episodes: ExerciseEpisode[], progress: Record<string, EpisodeProgress | undefined>): ModuleSummary {
   let inProgress = 0;
   let viewed = 0;
@@ -103,38 +58,21 @@ export function moduleSummary(episodes: ExerciseEpisode[], progress: Record<stri
     verified,
     remaining: total - practiced,
     percentPracticed: Math.round((practiced / total) * 100),
-    currentLevel: currentLevel(episodes, progress),
     lastActivityAt: last,
   };
 }
 
-/** The level a child is working in: the first with unpractised episodes. */
-export function currentLevel(episodes: ExerciseEpisode[], progress: Record<string, Pick<EpisodeProgress, 'status'> | undefined>): ExerciseLevel {
-  for (const level of ['beginner', 'intermediate', 'advanced'] as ExerciseLevel[]) {
-    const inLevel = episodes.filter((e) => e.level === level);
-    if (inLevel.some((e) => !isPracticed(progress[e.id]?.status))) return level;
-  }
-  return 'advanced';
-}
-
-/** Where to continue: an unfinished episode first, else the first open one not practised. */
-export function nextEpisode(
-  episodes: ExerciseEpisode[],
-  progress: Record<string, EpisodeProgress | undefined>,
-  suitability: Suitability | undefined,
-): ExerciseEpisode | null {
+/** Where to continue: the latest unfinished episode, else the first one not practised. */
+export function nextEpisode(episodes: ExerciseEpisode[], progress: Record<string, EpisodeProgress | undefined>): ExerciseEpisode | null {
   const unfinished = episodes
     .filter((e) => progress[e.id] && !isPracticed(progress[e.id]!.status))
     .sort((a, b) => String(progress[b.id]?.updatedAt || '').localeCompare(String(progress[a.id]?.updatedAt || '')));
-  const isOpen = (e: ExerciseEpisode) => levelAccess(e.module, e.level, episodes, progress, suitability).open;
-  return unfinished.find(isOpen) || episodes.find((e) => isOpen(e) && !isPracticed(progress[e.id]?.status)) || null;
+  return unfinished[0] || episodes.find((e) => !isPracticed(progress[e.id]?.status)) || null;
 }
-
-export const levelRangeLabel = (level: ExerciseLevel) => `${LEVEL_RANGES[level][0]}–${LEVEL_RANGES[level][1]}`;
 
 /* ---------- learning badges (not belts, ranks or certificates) ---------- */
 
-export type BadgeId = 'first_step' | 'yoga_explorer' | 'karate_beginner' | 'consistent_learner' | 'healthy_habits' | 'teacher_seen';
+export type BadgeId = 'first_step' | 'yoga_explorer' | 'karate_explorer' | 'consistent_learner' | 'healthy_habits' | 'teacher_seen';
 
 export interface BadgeInfo {
   id: BadgeId;
@@ -157,10 +95,10 @@ export const BADGES: BadgeInfo[] = [
     how: L('Practise 5 Yoga episodes.', '5 యోగా ఎపిసోడ్‌లు సాధన చేయండి.', '5 योग एपिसोड का अभ्यास करो।'),
   },
   {
-    id: 'karate_beginner',
+    id: 'karate_explorer',
     icon: '🥋',
-    name: L('Karate Beginner', 'కరాటే ప్రారంభకులు', 'कराटे शुरुआती'),
-    how: L(`Practise all ${BEGINNER_EPISODES} Karate Beginner episodes.`, `అన్ని ${BEGINNER_EPISODES} కరాటే బిగినర్ ఎపిసోడ్‌లు సాధన చేయండి.`, `सभी ${BEGINNER_EPISODES} कराटे बिगिनर एपिसोड का अभ्यास करो।`),
+    name: L('Karate Explorer', 'కరాటే అన్వేషకులు', 'कराटे खोजी'),
+    how: L('Practise 5 Karate episodes.', '5 కరాటే ఎపిసోడ్‌లు సాధన చేయండి.', '5 कराटे एपिसोड का अभ्यास करो।'),
   },
   {
     id: 'consistent_learner',
@@ -172,7 +110,11 @@ export const BADGES: BadgeInfo[] = [
     id: 'healthy_habits',
     icon: '🏆',
     name: L('Healthy Habits Champion', 'ఆరోగ్య అలవాట్ల ఛాంపియన్', 'अच्छी आदतों का चैंपियन'),
-    how: L('Practise 10 Yoga and 10 Karate episodes.', '10 యోగా, 10 కరాటే ఎపిసోడ్‌లు సాధన చేయండి.', '10 योग और 10 कराटे एपिसोड का अभ्यास करो।'),
+    how: L(
+      `Practise all ${EPISODES_PER_CLASS} Yoga and all ${EPISODES_PER_CLASS} Karate episodes of your class.`,
+      `మీ తరగతిలోని మొత్తం ${EPISODES_PER_CLASS} యోగా, ${EPISODES_PER_CLASS} కరాటే ఎపిసోడ్‌లు సాధన చేయండి.`,
+      `अपनी कक्षा के सभी ${EPISODES_PER_CLASS} योग और ${EPISODES_PER_CLASS} कराटे एपिसोड का अभ्यास करो।`,
+    ),
   },
   {
     id: 'teacher_seen',
@@ -192,13 +134,13 @@ export function earnedBadges(progress: EpisodeProgress[], days: string[]): Badge
   for (const p of progress) if (isPracticed(p.status)) byEpisode.set(p.episodeId, p);
   const practised = [...byEpisode.values()];
   const yoga = practised.filter((p) => p.module === 'yoga').length;
-  const karate = practised.filter((p) => p.module === 'karate');
+  const karate = practised.filter((p) => p.module === 'karate').length;
   const out: BadgeId[] = [];
   if (practised.length >= 1) out.push('first_step');
   if (yoga >= 5) out.push('yoga_explorer');
-  if (karate.filter((p) => p.level === 'beginner').length >= BEGINNER_EPISODES) out.push('karate_beginner');
+  if (karate >= 5) out.push('karate_explorer');
   if (new Set(days).size >= 5) out.push('consistent_learner');
-  if (yoga >= 10 && karate.length >= 10) out.push('healthy_habits');
+  if (yoga >= EPISODES_PER_CLASS && karate >= EPISODES_PER_CLASS) out.push('healthy_habits');
   if (progress.some((p) => p.status === 'teacher_verified')) out.push('teacher_seen');
   return out;
 }

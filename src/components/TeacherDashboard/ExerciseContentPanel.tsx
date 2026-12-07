@@ -16,7 +16,7 @@ const EpisodePlayer = lazy(() => import('../exercises/EpisodePlayer'));
 // children. The superadmin records a qualified instructor's review (name,
 // qualification, confirmation that steps, safety and age fit were checked),
 // then publishes. Approving never publishes; nothing unreviewed can be published.
-// Text edits: the 1,000 built-in episodes are code; an edit is stored
+// Text edits: the 200 built-in episodes are code; an edit is stored
 // on top (title, introduction, step wording per language, extra safety lines,
 // approved media links). Draft → Publish (needs the name of whoever checked
 // its safety) → Archive (the built-in text returns). Every change is audited.
@@ -187,7 +187,7 @@ export const ExerciseContentPanel: React.FC = () => {
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-bold">{e.title}</span>
                     <span className="block text-xs text-stone-500">
-                      {e.level} · {e.kind} · {e.id}
+                      {e.kind} · {e.id}
                       {e.review.reviewedBy ? ` · reviewed by ${e.review.reviewedBy}` : ''}
                       {e.version ? ` · v${e.version}` : ''}
                       {e.updatedBy ? ` · ${e.updatedBy}` : ''}
@@ -260,9 +260,6 @@ const ReviewBar: React.FC<{
       <div className="mt-2 flex flex-wrap gap-2 text-xs font-bold">
         <span>Select:</span>
         <button type="button" className="underline" onClick={() => pick(() => true)}>all {list.length}</button>
-        {(['beginner', 'intermediate', 'advanced'] as const).map((l) => (
-          <button key={l} type="button" className="underline" onClick={() => pick((e) => e.level === l)}>{l}</button>
-        ))}
         <button type="button" className="underline" onClick={() => pick((e) => e.review.status === 'approved' && !e.review.published)}>reviewed, not published</button>
         <button type="button" className="underline" onClick={() => setSelected(new Set())}>none</button>
         <span className="text-stone-500">({ids.length} selected)</span>
@@ -424,7 +421,7 @@ const EpisodeEditor: React.FC<{ id: string; onClose: () => void }> = ({ id, onCl
             </h2>
             {detail && (
               <p className="text-xs text-stone-500">
-                {detail.episode.id} · {detail.episode.level} · {STATUS_LABEL[status as ContentListItem['status']]}
+                {detail.episode.id} · {STATUS_LABEL[status as ContentListItem['status']]}
                 {detail.override?.version ? ` · v${detail.override.version}` : ''}
                 {readOnly && ' · read-only'}
               </p>

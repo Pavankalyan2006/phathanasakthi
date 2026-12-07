@@ -32,9 +32,13 @@ const S = {
     Hindi: 'दोनों साथी एक जैसे पाठ सिखाते हैं। जो पसंद हो उसे चुनो।',
   },
   change: { English: 'Change', Telugu: 'మార్చు', Hindi: 'बदलो' },
-  level_beginner: { English: 'Beginner', Telugu: 'ప్రారంభ స్థాయి', Hindi: 'शुरुआती' },
-  level_intermediate: { English: 'Intermediate', Telugu: 'మధ్య స్థాయి', Hindi: 'मध्यम' },
-  level_advanced: { English: 'Advanced', Telugu: 'ఉన్నత స్థాయి', Hindi: 'उन्नत' },
+  notEarned: { English: 'not earned yet', Telugu: 'ఇంకా రాలేదు', Hindi: 'अभी नहीं मिला' },
+  classN: { English: 'Class {grade}', Telugu: '{grade}వ తరగతి', Hindi: 'कक्षा {grade}' },
+  classEpisodes: {
+    English: 'Class {grade}: your {n} episodes',
+    Telugu: '{grade}వ తరగతి: మీ {n} ఎపిసోడ్‌లు',
+    Hindi: 'कक्षा {grade}: तुम्हारे {n} एपिसोड',
+  },
   episodeN: { English: 'Episode {n}', Telugu: 'ఎపిసోడ్ {n}', Hindi: 'एपिसोड {n}' },
   minutesN: { English: '{n} min', Telugu: '{n} నిమి', Hindi: '{n} मिनट' },
   start: { English: 'Start', Telugu: 'మొదలుపెట్టు', Hindi: 'शुरू करो' },
@@ -44,26 +48,10 @@ const S = {
   practiseAgain: { English: 'Practise again', Telugu: 'మళ్ళీ సాధన చేయి', Hindi: 'फिर से अभ्यास करो' },
   nextForYou: { English: 'Next for you', Telugu: 'మీ తర్వాతి పాఠం', Hindi: 'तुम्हारा अगला पाठ' },
   allDone: {
-    English: 'You have practised every open episode. Wonderful!',
-    Telugu: 'తెరిచిన అన్ని ఎపిసోడ్‌లు సాధన చేశారు. అద్భుతం!',
-    Hindi: 'तुमने सभी खुले एपिसोड का अभ्यास कर लिया। बहुत बढ़िया!',
+    English: 'You have practised every episode of your class. Wonderful!',
+    Telugu: 'మీ తరగతిలోని అన్ని ఎపిసోడ్‌లు సాధన చేశారు. అద్భుతం!',
+    Hindi: 'तुमने अपनी कक्षा के सभी एपिसोड का अभ्यास कर लिया। बहुत बढ़िया!',
   },
-  lockedPractise: {
-    English: 'Practise {n} more Beginner episodes to open this level.',
-    Telugu: 'ఈ స్థాయి తెరవడానికి ఇంకా {n} ప్రారంభ ఎపిసోడ్‌లు సాధన చేయండి.',
-    Hindi: 'यह स्तर खोलने के लिए {n} और शुरुआती एपिसोड का अभ्यास करो।',
-  },
-  lockedPractiseMid: {
-    English: 'Practise {n} more Intermediate episodes to open this level.',
-    Telugu: 'ఈ స్థాయి తెరవడానికి ఇంకా {n} మధ్య స్థాయి ఎపిసోడ్‌లు సాధన చేయండి.',
-    Hindi: 'यह स्तर खोलने के लिए {n} और मध्यम एपिसोड का अभ्यास करो।',
-  },
-  lockedTeacher: {
-    English: 'Your teacher will open this level when you are ready.',
-    Telugu: 'మీరు సిద్ధంగా ఉన్నప్పుడు మీ ఉపాధ్యాయులు ఈ స్థాయిని తెరుస్తారు.',
-    Hindi: 'जब तुम तैयार होगे, तुम्हारे शिक्षक यह स्तर खोलेंगे।',
-  },
-  locked: { English: 'Locked', Telugu: 'మూసి ఉంది', Hindi: 'बंद है' },
   safetyTitle: { English: 'Before we start', Telugu: 'మొదలుపెట్టే ముందు', Hindi: 'शुरू करने से पहले' },
   safetySpace: {
     English: 'I have a clear space around me.',
@@ -222,7 +210,6 @@ const S = {
     Telugu: 'ఈ యాప్ మీ కెమెరాను ఎప్పుడూ వాడదు. మీ ప్రగతి మీకు, మీ ఉపాధ్యాయులకు మాత్రమే కనిపిస్తుంది.',
     Hindi: 'यह ऐप कभी तुम्हारा कैमरा नहीं इस्तेमाल करता। तुम्हारी प्रगति सिर्फ़ तुम और तुम्हारे शिक्षक देखते हैं।',
   },
-  classOnly: { English: 'Class {grade} special', Telugu: '{grade}వ తరగతి ప్రత్యేకం', Hindi: 'कक्षा {grade} विशेष' },
   yearFocus: { English: 'Class {grade} focus this year', Telugu: '{grade}వ తరగతి ఈ సంవత్సరం లక్ష్యం', Hindi: 'कक्षा {grade} का इस साल का लक्ष्य' },
   testAccountNote: {
     English: 'Test account: every lesson is open for trying out. Children will only see lessons a trained instructor has checked.',
@@ -239,11 +226,6 @@ const S = {
     English: 'Could not load your exercises. Check the internet and try again.',
     Telugu: 'మీ వ్యాయామాలు లోడ్ కాలేదు. ఇంటర్నెట్ చూసి మళ్ళీ ప్రయత్నించండి.',
     Hindi: 'तुम्हारे व्यायाम लोड नहीं हुए। इंटरनेट देखकर फिर कोशिश करो।',
-  },
-  teacherOpened: {
-    English: 'Your teacher opened this level for you.',
-    Telugu: 'మీ ఉపాధ్యాయులు ఈ స్థాయిని మీ కోసం తెరిచారు.',
-    Hindi: 'तुम्हारे शिक्षक ने यह स्तर तुम्हारे लिए खोला।',
   },
   episodes: { English: 'Episodes', Telugu: 'ఎపిసోడ్‌లు', Hindi: 'एपिसोड' },
   motionOff: {

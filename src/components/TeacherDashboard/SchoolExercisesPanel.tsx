@@ -1,17 +1,14 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Download, Loader2 } from 'lucide-react';
-import { ExerciseLevel } from '../../data/exercises/types';
 import { SchoolExercises, schoolExercisesApi } from '../../services/exercisesApi';
 import { downloadCsv } from '../../services/csv';
 import { BarList, ColumnChart } from './charts';
 import { todayLocal } from '../../services/exerciseDay';
 
 // Headmaster / superadmin roll-up of Yoga and Karate for the school: by class,
-// by teacher, by level and by week, for a date range. Counts only, no child
+// by teacher and by week, for a date range. Counts only, no child
 // names (each class teacher sees their own children in their Exercises tab).
 
-const LEVELS: ExerciseLevel[] = ['beginner', 'intermediate', 'advanced'];
-const LEVEL_LABEL: Record<ExerciseLevel, string> = { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced' };
 const daysAgo = (n: number) => todayLocal(new Date(Date.now() - n * 86_400_000));
 
 export const SchoolExercisesPanel: React.FC<{ schoolId?: string; onOpenClass?: (grade: string) => void }> = ({ schoolId, onOpenClass }) => {
@@ -41,8 +38,8 @@ export const SchoolExercisesPanel: React.FC<{ schoolId?: string; onOpenClass?: (
   const exportCsv = () => {
     if (!data) return;
     downloadCsv(`exercises-school-${data.from}-to-${data.to}.csv`, [
-      ['Class', 'Children', 'Active in range', 'Episodes practised', 'Teacher verified', 'Watched only', 'Beginner', 'Intermediate', 'Advanced', '% of catalogue practised to date'],
-      ...data.byClass.map((c) => [c.grade, c.students, c.activeStudents, c.practised, c.verified, c.watchedOnly, c.levels.beginner, c.levels.intermediate, c.levels.advanced, c.percentPractisedToDate]),
+      ['Class', 'Children', 'Active in range', 'Episodes practised', 'Teacher verified', 'Watched only', '% of catalogue practised to date'],
+      ...data.byClass.map((c) => [c.grade, c.students, c.activeStudents, c.practised, c.verified, c.watchedOnly, c.percentPractisedToDate]),
       [],
       ['Teacher', 'Classes', 'Children', 'Practised in their classes', 'Verifications made'],
       ...data.byTeacher.map((t) => [t.name, t.grades.join(' '), t.students, t.practisedInClasses, t.verificationsMade]),
@@ -55,7 +52,7 @@ export const SchoolExercisesPanel: React.FC<{ schoolId?: string; onOpenClass?: (
         <div>
           <h2 className="text-lg font-black text-stone-900">Exercises across the school</h2>
           <p className="text-xs text-stone-600">
-            Yoga and Karate, 50 episodes per class each. <b>Practised</b> = first practised (or verified) in the dates chosen; <b>watched only</b> is not
+            Yoga and Karate, 10 episodes per class each, different in every class. <b>Practised</b> = first practised (or verified) in the dates chosen; <b>watched only</b> is not
             counted as practice.
           </p>
         </div>
@@ -124,8 +121,8 @@ export const SchoolExercisesPanel: React.FC<{ schoolId?: string; onOpenClass?: (
                 />
               </div>
               <div className="rounded-2xl border border-stone-200 p-4">
-                <h3 className="text-sm font-black text-stone-900">Practised by level</h3>
-                <BarList rows={LEVELS.map((l) => ({ label: LEVEL_LABEL[l], value: data.totals.levels[l] }))} />
+                <h3 className="text-sm font-black text-stone-900">Practised by class</h3>
+                <BarList rows={data.byClass.map((c) => ({ label: c.grade, value: c.practised }))} />
               </div>
             </div>
 
@@ -140,7 +137,6 @@ export const SchoolExercisesPanel: React.FC<{ schoolId?: string; onOpenClass?: (
                     <th scope="col" className="px-3 py-2">Practised</th>
                     <th scope="col" className="px-3 py-2">Verified</th>
                     <th scope="col" className="px-3 py-2">Watched only</th>
-                    <th scope="col" className="px-3 py-2">B / I / A</th>
                     <th scope="col" className="px-3 py-2">Catalogue practised to date</th>
                     {onOpenClass && <th scope="col" className="px-3 py-2"><span className="sr-only">Open</span></th>}
                   </tr>
@@ -154,9 +150,6 @@ export const SchoolExercisesPanel: React.FC<{ schoolId?: string; onOpenClass?: (
                       <td className="px-3 py-2 font-bold">{c.practised}</td>
                       <td className="px-3 py-2">{c.verified}</td>
                       <td className="px-3 py-2">{c.watchedOnly}</td>
-                      <td className="px-3 py-2">
-                        {c.levels.beginner} / {c.levels.intermediate} / {c.levels.advanced}
-                      </td>
                       <td className="px-3 py-2">{c.percentPractisedToDate}%</td>
                       {onOpenClass && (
                         <td className="px-3 py-2 text-right">

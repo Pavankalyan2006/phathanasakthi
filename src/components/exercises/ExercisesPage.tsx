@@ -3,21 +3,11 @@ import { Student } from '../../types';
 import { episodesFor } from '../../data/exercises/catalogue';
 import { applyOverride } from '../../data/exercises/content';
 import { INSTRUCTORS, DEFAULT_INSTRUCTOR } from '../../data/exercises/characters';
+import { BADGES, moduleSummary, nextEpisode } from '../../data/exercises/progress';
 import {
-  BADGES,
-  OPEN_ADVANCED_AFTER,
-  OPEN_INTERMEDIATE_AFTER,
-  isPracticed,
-  levelAccess,
-  moduleSummary,
-  nextEpisode,
-} from '../../data/exercises/progress';
-import {
-  EXERCISE_LEVELS,
   EXERCISE_MODULES,
   EpisodeProgress,
   ExerciseEpisode,
-  ExerciseLevel,
   ExerciseModule,
   INSTRUCTOR_IDS,
   InstructorId,
@@ -38,8 +28,8 @@ import { StatusChip } from './ExerciseBits';
 
 export { StatusChip };
 
-// The child's Exercises area: Yoga and Karate for their class, 50 episodes
-// each, with their own guide (a presentation choice only: both guides teach
+// The child's Exercises area: Yoga and Karate for their class, 10 episodes
+// each (no levels, nothing locked), with their own guide (a presentation choice only: both guides teach
 // every lesson). Sub-pages live in the URL: /exercises, /exercises/yoga,
 // /exercises/yoga/yoga-c3-e04.
 
@@ -148,27 +138,21 @@ const ExercisesPage: React.FC<{ student: Student; onBack: () => void; onStudentC
   const episode = view.module && view.episodeId ? episodes[view.module].find((e) => e.id === view.episodeId) || null : null;
 
   if (episode && data) {
-    const access = levelAccess(episode.module, episode.level, episodes[episode.module], progress, data.suitability);
-    if (access.open || progress[episode.id]) {
-      return (
-        <EpisodePlayer
-          key={episode.id}
-          episode={episode}
-          instructor={instructor}
-          lang={lang}
-          saved={progress[episode.id] || null}
-          onSaved={onSaved}
-          onClose={() => go({ module: episode.module, episodeId: null })}
-          onNext={(next) => go({ module: next.module, episodeId: next.id })}
-          onInstructor={(id) => void chooseInstructor(id)}
-          nextEpisode={nextEpisode(
-            episodes[episode.module],
-            { ...progress },
-            data.suitability,
-          )}
-        />
-      );
-    }
+    // No levels: every episode of the child's class is open.
+    return (
+      <EpisodePlayer
+        key={episode.id}
+        episode={episode}
+        instructor={instructor}
+        lang={lang}
+        saved={progress[episode.id] || null}
+        onSaved={onSaved}
+        onClose={() => go({ module: episode.module, episodeId: null })}
+        onNext={(next) => go({ module: next.module, episodeId: next.id })}
+        onInstructor={(id) => void chooseInstructor(id)}
+        nextEpisode={nextEpisode(episodes[episode.module], { ...progress })}
+      />
+    );
   }
 
   return (
@@ -254,7 +238,7 @@ const ExercisesPage: React.FC<{ student: Student; onBack: () => void; onStudentC
             <div className="mt-6 grid gap-4 sm:grid-cols-2">
               {EXERCISE_MODULES.map((m) => {
                 const sum = moduleSummary(episodes[m], progress);
-                const next = nextEpisode(episodes[m], progress, data.suitability);
+                const next = nextEpisode(episodes[m], progress);
                 return (
                   <article key={m} className={`card-3d overflow-hidden rounded-3xl bg-gradient-to-br ${MODULE_ART[m].bg} ring-2 ${MODULE_ART[m].ring}`}>
                     <button
@@ -307,7 +291,6 @@ const ExercisesPage: React.FC<{ student: Student; onBack: () => void; onStudentC
             module={view.module}
             episodes={episodes[view.module]}
             progress={progress}
-            suitability={data.suitability}
             lang={lang}
             instructor={instructor}
             onOpen={(e) => go({ module: e.module, episodeId: e.id })}
@@ -347,7 +330,7 @@ const BadgeShelf: React.FC<{ earned: string[]; lang: UiLang }> = ({ earned, lang
             </span>
             <span className="min-w-0">
               <span className="block text-sm font-black text-stone-800">
-                {tx(b.name, lang)} {got ? <span className="text-emerald-700">✔</span> : <span className="sr-only">({et(lang, 'locked')})</span>}
+                {tx(b.name, lang)} {got ? <span className="text-emerald-700">✔</span> : <span className="sr-only">({et(lang, 'notEarned')})</span>}
               </span>
               <span className="block text-xs text-stone-600">{tx(b.how, lang)}</span>
             </span>
@@ -362,14 +345,12 @@ const ModuleView: React.FC<{
   module: ExerciseModule;
   episodes: ExerciseEpisode[];
   progress: Record<string, EpisodeProgress>;
-  suitability: MyExercises['suitability'];
   lang: UiLang;
   instructor: InstructorId;
   onOpen: (e: ExerciseEpisode) => void;
-}> = ({ module, episodes, progress, suitability, lang, instructor, onOpen }) => {
+}> = ({ module, episodes, progress, lang, instructor, onOpen }) => {
   const sum = moduleSummary(episodes, progress);
-  const next = nextEpisode(episodes, progress, suitability);
-  const practisedIn = (lv: ExerciseLevel) => episodes.filter((e) => e.level === lv && isPracticed(progress[e.id]?.status)).length;
+  const next = nextEpisode(episodes, progress);
   return (
     <>
       <p className="mt-2 text-stone-600">{et(lang, `${module}Say` as any)}</p>
@@ -409,75 +390,47 @@ const ModuleView: React.FC<{
         <p className="mt-4 rounded-3xl bg-amber-50 p-4 text-center font-bold text-amber-900" role="note">🔎 {et(lang, 'notReviewedYet')}</p>
       )}
 
-      {EXERCISE_LEVELS.map((level) => {
-        const inLevel = episodes.filter((e) => e.level === level);
-        if (!inLevel.length) return null;
-        const access = levelAccess(module, level, episodes, progress, suitability);
-        const teacherOpened = level !== 'beginner' && (suitability[module] || []).includes(level);
-        let lockText = '';
-        if (!access.open) {
-          if (access.reason === 'teacher') lockText = et(lang, 'lockedTeacher');
-          else if (level === 'intermediate') lockText = et(lang, 'lockedPractise', { n: OPEN_INTERMEDIATE_AFTER - practisedIn('beginner') });
-          else lockText = et(lang, 'lockedPractiseMid', { n: OPEN_ADVANCED_AFTER - practisedIn('intermediate') });
-        }
-        return (
-          <section key={level} aria-labelledby={`lv-${level}`} className="mt-6">
-            <div className="flex flex-wrap items-baseline gap-2">
-              <h2 id={`lv-${level}`} className="text-xl font-black text-stone-800">
-                {et(lang, `level_${level}` as any)}
-              </h2>
-              <span className="text-sm text-stone-500">
-                {et(lang, 'episodes')} {inLevel[0]?.number}–{inLevel[inLevel.length - 1]?.number}
-              </span>
-              {!access.open && (
-                <span className="rounded-full bg-stone-200 px-2 py-0.5 text-xs font-bold text-stone-700">🔒 {et(lang, 'locked')}</span>
-              )}
-            </div>
-            {lockText && <p className="mt-1 text-sm font-semibold text-stone-600">{lockText}</p>}
-            {teacherOpened && access.open && <p className="mt-1 text-sm font-semibold text-emerald-700">✔ {et(lang, 'teacherOpened')}</p>}
-            <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {inLevel.map((e) => {
-                const p = progress[e.id];
-                const status: ProgressStatus = p?.status || 'not_started';
-                const disabled = !access.open && !p;
-                return (
-                  <li key={e.id} className="min-w-0">
-                    <button
-                      type="button"
-                      disabled={disabled}
-                      onClick={() => onOpen(e)}
-                      aria-label={`${et(lang, 'episodeN', { n: e.number })}: ${tx(e.title, lang)}. ${et(lang, `status_${status}` as any)}${disabled ? `. ${et(lang, 'locked')}` : ''}`}
-                      className="card-3d flex h-full w-full items-center gap-3 rounded-2xl bg-white p-3 text-left ring-1 ring-stone-200 focus:outline-none focus-visible:ring-4 focus-visible:ring-sky-400 disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                      <InstructorFigure
-                        demo={e.steps[Math.min(1, e.steps.length - 1)].demo}
-                        instructor={instructor}
-                        module={module}
-                        still
-                        stillPose="end"
-                        className="h-16 w-16 shrink-0 rounded-xl"
-                      />
-                      <span className="min-w-0">
-                        <span className="block text-xs font-bold text-stone-500">
-                          {et(lang, 'episodeN', { n: e.number })} · {et(lang, 'minutesN', { n: e.minutes })}
-                          {e.supervision !== 'self' && <span title={et(lang, e.supervision === 'instructor' ? 'instructorNeeded' : 'adultNeeded')}> · 🧑‍🏫</span>}
-                        </span>
-                        {e.classOnly && (
-                          <span className="mt-0.5 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-black text-amber-900">
-                            ⭐ {et(lang, 'classOnly', { grade: e.classNum })}
-                          </span>
-                        )}
-                        <span className="line-clamp-2 block font-black leading-snug text-stone-800">{tx(e.title, lang)}</span>
-                        <span className="mt-1 block">{disabled ? <span className="text-xs font-bold text-stone-500">🔒 {et(lang, 'locked')}</span> : <StatusChip status={status} lang={lang} />}</span>
+      {episodes.length > 0 && (
+        <section aria-labelledby={`ep-${module}`} className="mt-6">
+          <h2 id={`ep-${module}`} className="text-xl font-black text-stone-800">
+            {et(lang, 'classEpisodes', { grade: episodes[0].classNum, n: episodes.length })}
+          </h2>
+          <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {episodes.map((e) => {
+              const status: ProgressStatus = progress[e.id]?.status || 'not_started';
+              return (
+                <li key={e.id} className="min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => onOpen(e)}
+                    aria-label={`${et(lang, 'episodeN', { n: e.number })}: ${tx(e.title, lang)}. ${et(lang, `status_${status}` as any)}`}
+                    className="card-3d flex h-full w-full items-center gap-3 rounded-2xl bg-white p-3 text-left ring-1 ring-stone-200 focus:outline-none focus-visible:ring-4 focus-visible:ring-sky-400"
+                  >
+                    <InstructorFigure
+                      demo={e.steps[Math.min(1, e.steps.length - 1)].demo}
+                      instructor={instructor}
+                      module={module}
+                      still
+                      stillPose="end"
+                      className="h-16 w-16 shrink-0 rounded-xl"
+                    />
+                    <span className="min-w-0">
+                      <span className="block text-xs font-bold text-stone-500">
+                        {et(lang, 'episodeN', { n: e.number })} · {et(lang, 'minutesN', { n: e.minutes })}
+                        {e.supervision !== 'self' && <span title={et(lang, e.supervision === 'instructor' ? 'instructorNeeded' : 'adultNeeded')}> · 🧑‍🏫</span>}
                       </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        );
-      })}
+                      <span className="line-clamp-2 block font-black leading-snug text-stone-800">{tx(e.title, lang)}</span>
+                      <span className="mt-1 block">
+                        <StatusChip status={status} lang={lang} />
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
     </>
   );
 };

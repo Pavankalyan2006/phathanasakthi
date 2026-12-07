@@ -1,9 +1,9 @@
 // Exercises (Yoga and Karate): the child's own progress, the teacher's class
-// view / verification / level suitability, the headmaster's school report and
+// view / verification, the headmaster's school report and
 // the superadmin's content editor. The catalogue itself is static code
 // (src/data/exercises); Firestore holds only what changes:
 //   exerciseProgress/{studentId}_{episodeId}  one record per child per episode
-//   students/{id}.exerciseInstructor / exerciseSuitability / exerciseDays
+//   students/{id}.exerciseInstructor / exerciseDays
 //   exerciseContent/{episodeId}               a superadmin's edit (draft/published/archived)
 //   exerciseContentAudit/{auto}               every content change and review action
 //   exerciseReviews/{episodeId}               curriculum review + publication (review.ts):
@@ -15,7 +15,7 @@ import { episodeById, episodesFor } from "../src/data/exercises/catalogue";
 import { ContentOverride, applyOverride, checkOverride } from "../src/data/exercises/content";
 import { earnedBadges } from "../src/data/exercises/progress";
 import { EpisodeReview, ReviewRequest, applyReviewAction, reviewCounts, reviewOf, visibleToStudents } from "../src/data/exercises/review";
-import { EXERCISE_LEVELS, EXERCISE_MODULES, isExerciseModule } from "../src/data/exercises/types";
+import { EXERCISE_MODULES, isExerciseModule } from "../src/data/exercises/types";
 import { gradeNum } from "../src/data/grades";
 import { getFirebaseAdmin } from "./firebaseAdmin";
 import { AuthenticatedRequest, requireFirebaseUser, requireRole } from "./firebaseRoutes";
@@ -29,7 +29,6 @@ import {
   buildSchoolExerciseReport,
   classExerciseView,
   cleanRange,
-  cleanSuitability,
   progressDocId,
   studentExerciseDetail,
   withoutUndefined,
@@ -110,13 +109,11 @@ async function publicationForClass(classNum: number) {
 }
 
 const recordList = (docs: FirebaseFirestore.QueryDocumentSnapshot[]) => docs.map((d) => d.data() as StoredProgress);
-const byEpisode = (records: StoredProgress[]) => Object.fromEntries(records.map((r) => [r.episodeId, r]));
 
 /** What the child's screens need (their progress records stripped of internal fields). */
 const childRecord = (r: StoredProgress) => ({
   episodeId: r.episodeId,
   module: r.module,
-  level: r.level,
   status: r.status,
   step: r.step,
   totalSteps: r.totalSteps,
@@ -129,8 +126,8 @@ const childRecord = (r: StoredProgress) => ({
 
 /* ---------------------------------------------------------------
    GET /api/student/exercises
-   The child's own progress for their class, their guide, the levels their
-   teacher opened, the days they practised, badges and published text edits.
+   The child's own progress for their class, their guide, the days they
+   practised, badges and published text edits.
 ---------------------------------------------------------------- */
 router.get("/student/exercises", ...student, rateLimit("student-exercises", 60, 60_000), async (req: AuthenticatedRequest, res: Response) => {
   const id = ownStudentId(req);
@@ -151,7 +148,6 @@ router.get("/student/exercises", ...student, rateLimit("student-exercises", 60, 
       grade,
       classNum,
       instructor: typeof s.exerciseInstructor === "string" ? s.exerciseInstructor : null,
-      suitability: cleanSuitability(s.exerciseSuitability),
       progress: records.map(childRecord),
       days,
       badges: earnedBadges(records, days),
@@ -169,7 +165,7 @@ router.get("/student/exercises", ...student, rateLimit("student-exercises", 60, 
 /* ---------------------------------------------------------------
    POST /api/student/exercises/:episodeId/progress
    { status: in_progress | viewed | practice_completed, step, seconds, confirmed, day }
-   Only the child's own class; locked levels are refused; status only moves
+   Only the child's own class (no levels: every episode of it is open); status only moves
    forward; stars once, the first time an episode is practised. Replaying the
    same request changes nothing.
 ---------------------------------------------------------------- */
@@ -201,7 +197,8 @@ router.post(
         ]);
         if (!studentSnap.exists) return { error: "Student record not found.", status: 404 } as const;
         const s = studentSnap.data() || {};
-        const all = recordList(allSnap.docs);
+        // Only this class's current episodes count (older catalogues' ids are ignored).
+        const all = recordList(allSnap.docs).filter((r) => episodeById(r.episodeId)?.classNum === episode.classNum);
         const update = applyChildUpdate({
           studentId: id,
           schoolId: s.schoolId || req.appUser?.schoolId || null,
@@ -209,8 +206,6 @@ router.post(
           episodeId: episode.id,
           body: req.body,
           existing: existingSnap.exists ? (existingSnap.data() as StoredProgress) : null,
-          allProgress: byEpisode(all),
-          suitability: cleanSuitability(s.exerciseSuitability),
           now,
         });
         if ("error" in update) return update;
@@ -291,7 +286,6 @@ router.get("/class/:grade/exercises", ...staff, async (req: AuthenticatedRequest
         name: String(d.get("name") || ""),
         rollNumber: String(d.get("rollNumber") ?? ""),
         avatar: d.get("avatar") || "🧒",
-        exerciseSuitability: d.get("exerciseSuitability"),
       }))
       .sort((a, b) => Number(a.rollNumber) - Number(b.rollNumber));
     const view = classExerciseView(grade, students, records);
@@ -322,7 +316,6 @@ router.get("/class/:grade/exercises/students/:id", ...staff, async (req: Authent
     const records = recordList((await db.collection(PROGRESS).where("studentId", "==", kid.id).get()).docs);
     return res.json({
       student: { id: kid.id, name: kid.get("name") || "", rollNumber: String(kid.get("rollNumber") ?? ""), avatar: kid.get("avatar") || "🧒" },
-      suitability: cleanSuitability(kid.get("exerciseSuitability")),
       episodes: studentExerciseDetail(grade, records),
     });
   } catch (error: any) {
@@ -380,44 +373,10 @@ router.post("/class/:grade/exercises/verify", ...staff, async (req: Authenticate
   }
 });
 
-/*
- * PATCH /api/class/:grade/exercises/suitability { studentId, module, levels: ["intermediate","advanced"] }
- * The teacher's judgement that a child may do a level (Advanced is never
- * opened by watching alone). An empty list closes them again.
- */
-router.patch("/class/:grade/exercises/suitability", ...staff, async (req: AuthenticatedRequest, res: Response) => {
-  const grade = await allowedGrade(req, res);
-  if (!grade) return;
-  const module = String(req.body?.module || "");
-  if (!isExerciseModule(module)) return res.status(400).json({ error: "Choose Yoga or Karate." });
-  const levels = (Array.isArray(req.body?.levels) ? req.body.levels : []).filter((l: unknown) => l === "intermediate" || l === "advanced");
-  const ids: string[] = Array.isArray(req.body?.studentIds) ? req.body.studentIds.map(String).slice(0, 80) : [String(req.body?.studentId || "")];
-  try {
-    const kids = new Map((await classStudentsOf(req, grade)).map((d) => [d.id, d]));
-    const { db } = getFirebaseAdmin();
-    const batch = db.batch();
-    const updated: string[] = [];
-    for (const id of ids) {
-      if (!kids.has(id)) continue;
-      batch.update(db.collection("students").doc(id), {
-        [`exerciseSuitability.${module}`]: EXERCISE_LEVELS.filter((l) => levels.includes(l)),
-        exerciseSuitabilityBy: { uid: req.firebaseUser?.uid || null, name: String(req.appUser?.name || "").slice(0, 80), at: new Date().toISOString() },
-      });
-      updated.push(id);
-    }
-    if (!updated.length) return res.status(404).json({ error: "Those children are not in this class." });
-    await batch.commit();
-    return res.json({ updated, module, levels });
-  } catch (error: any) {
-    console.error("[EXERCISES] suitability error:", error?.message || error);
-    return res.status(500).json({ error: "Could not save that." });
-  }
-});
-
 /* ---------------------------------------------------------------
    GET /api/school/exercises?from=&to=&module=yoga|karate|all&schoolId=
-   Headmaster (own school) and superadmin: class-wise, teacher-wise, level
-   and weekly counts. Aggregates only.
+   Headmaster (own school) and superadmin: class-wise, teacher-wise and
+   weekly counts. Aggregates only.
 ---------------------------------------------------------------- */
 router.get("/school/exercises", ...admins, async (req: AuthenticatedRequest, res: Response) => {
   try {
@@ -482,7 +441,6 @@ router.get("/exercises/content", ...admins, async (req: AuthenticatedRequest, re
           review: { status: r.status, published: r.published, reviewedBy: r.reviewedBy || null, qualification: r.qualification || null, note: r.note || null, reviewedAt: r.reviewedAt || null },
           id: e.id,
           number: e.number,
-          level: e.level,
           title: (o?.title?.English && o.status !== "archived" ? o.title.English : e.title.English),
           status: o?.status || "built_in",
           version: o?.version || 0,

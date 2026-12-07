@@ -8,7 +8,6 @@ import {
   buildSchoolExerciseReport,
   classExerciseView,
   cleanRange,
-  cleanSuitability,
   studentExerciseDetail,
   weekStart,
   withoutUndefined,
@@ -17,19 +16,16 @@ import {
 const NOW = new Date('2026-11-20T10:00:00Z');
 const yoga3 = episodesFor('yoga', 3);
 const base = { studentId: 'S1', schoolId: 'sch', grade: 'Class 3' };
-const update = (episodeId: string, body: any, existing: StoredProgress | null = null, all: Record<string, any> = {}, suitability = {}) =>
-  applyChildUpdate({ ...base, episodeId, body, existing, allProgress: all, suitability, now: NOW });
+const update = (episodeId: string, body: any, existing: StoredProgress | null = null) =>
+  applyChildUpdate({ ...base, episodeId, body, existing, now: NOW });
 
-test('a child can only save episodes of their own class, at open levels', () => {
+test('a child can only save episodes of their own class; every one of its 10 is open', () => {
   const other = episodesFor('yoga', 4)[0];
   assert.deepEqual(update(other.id, { status: 'in_progress' }), { error: 'This episode is for another class.', status: 403 });
   assert.equal((update('yoga-c3-e99', {}) as any).status, 404);
-  const mid = yoga3.find((e) => e.level === 'intermediate')!;
-  assert.equal((update(mid.id, { status: 'in_progress' }) as any).status, 403);
-  const adv = yoga3.find((e) => e.level === 'advanced')!;
-  assert.match((update(adv.id, { status: 'in_progress' }) as any).error, /teacher/);
-  // Teacher opened advanced but no Intermediate practised yet: still closed.
-  assert.equal((update(adv.id, { status: 'in_progress' }, null, {}, { yoga: ['advanced'] }) as any).status, 403);
+  assert.equal((update('yoga-c3-e11', {}) as any).status, 404);
+  // No levels: the last episode can be started with nothing practised.
+  assert.equal((update(yoga3[9].id, { status: 'in_progress' }) as any).record.status, 'in_progress');
   // A child cannot verify themself.
   assert.equal((update(yoga3[0].id, { status: 'teacher_verified' }) as any).status, 400);
 });
@@ -68,13 +64,6 @@ test('resume: an unfinished episode keeps the step it reached', () => {
   assert.ok(!Object.values(withoutUndefined(r2.record)).includes(undefined));
 });
 
-test('Intermediate opens after 5 Beginner practices; a closed level keeps an already-started record', () => {
-  const all: Record<string, any> = {};
-  yoga3.filter((e) => e.level === 'beginner').slice(0, 5).forEach((e) => (all[e.id] = { status: 'practice_completed' }));
-  const mid = yoga3.find((e) => e.level === 'intermediate')!;
-  assert.equal((update(mid.id, { status: 'in_progress' }, null, all) as any).record.status, 'in_progress');
-});
-
 test('teacher verification: stars once, undo returns the earlier status', () => {
   const ep = yoga3[0];
   const t = { uid: 'T1', name: 'Ms Rao' };
@@ -95,21 +84,16 @@ test('teacher verification: stars once, undo returns the earlier status', () => 
   assert.ok('error' in applyVerification(null, { ...base, episodeId: ep.id }, t, true, NOW));
 });
 
-test('suitability keeps only Intermediate/Advanced per module', () => {
-  assert.deepEqual(cleanSuitability({ yoga: ['advanced', 'beginner', 'x'], karate: 'advanced', chess: ['advanced'] }), { yoga: ['advanced'] });
-  assert.deepEqual(cleanSuitability(null), {});
-});
-
 const rec = (studentId: string, episodeId: string, status: any, extra: Partial<StoredProgress> = {}): StoredProgress => {
   const [module, c] = episodeId.split('-');
   const ep = episodesFor(module as any, Number(c.slice(1))).find((e) => e.id === episodeId)!;
-  return { studentId, schoolId: 'sch', grade: `Class ${ep.classNum}`, episodeId, module: ep.module, level: ep.level, status, step: 0, totalSteps: 6, ...extra };
+  return { studentId, schoolId: 'sch', grade: `Class ${ep.classNum}`, episodeId, module: ep.module, status, step: 0, totalSteps: 6, ...extra };
 };
 
 test('class view: summaries per child, review queue, other classes ignored', () => {
   const kids = [
     { id: 'A', name: 'Anu', rollNumber: '1', avatar: '🧒' },
-    { id: 'B', name: 'Bala', rollNumber: '2', avatar: '🧒', exerciseSuitability: { karate: ['intermediate'] } },
+    { id: 'B', name: 'Bala', rollNumber: '2', avatar: '🧒' },
   ];
   const records = [
     rec('A', yoga3[0].id, 'practice_completed', { practicedAt: '2026-11-18T09:00:00Z' }),
@@ -124,15 +108,14 @@ test('class view: summaries per child, review queue, other classes ignored', () 
   assert.equal(a.yoga.practiced, 2);
   assert.equal(a.yoga.verified, 1);
   assert.equal(a.yoga.viewed, 1);
-  assert.equal(a.yoga.percentPracticed, 4);
+  assert.equal(a.yoga.percentPracticed, 20);
   assert.equal(a.waiting, 1);
-  assert.deepEqual(v.students[1].suitability, { karate: ['intermediate'] });
   assert.equal(v.review.length, 1);
   assert.equal(v.review[0].studentId, 'A');
   assert.equal(v.totals.yoga.practised, 2);
   assert.equal(v.totals.karate.studentsStarted, 1);
   const detail = studentExerciseDetail('Class 3', records.filter((r) => r.studentId === 'A'));
-  assert.equal(detail.yoga.length, 50);
+  assert.equal(detail.yoga.length, 10);
   assert.equal(detail.yoga[1].status, 'teacher_verified');
   assert.equal(detail.karate[0].status, 'not_started');
 });
@@ -169,7 +152,7 @@ test('school report: date range, classes, teachers, weeks; no child names', () =
   assert.ok(!JSON.stringify(report).includes('"A"'));
   const karateOnly = buildSchoolExerciseReport({ ...{ from: '2026-08-01', to: '2026-11-20', teachers: [] }, module: 'karate', students: [{ id: 'C', grade: 'Class 5' }], records: [rec('C', episodesFor('karate', 5)[0].id, 'practice_completed', { practicedAt: '2026-09-01T09:00:00Z' })] });
   assert.equal(karateOnly.totals.practised, 1);
-  assert.equal(karateOnly.byClass[0].percentPractisedToDate, 2);
+  assert.equal(karateOnly.byClass[0].percentPractisedToDate, 10);
 });
 
 test('date ranges are clamped to a valid, past, year-long window', () => {

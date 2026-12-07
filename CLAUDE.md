@@ -755,29 +755,33 @@ The owner asked for no read-along in maths and direct tests with questions & ans
 
 ## Exercises: Yoga and Karate (Dec 2026)
 
-A physical-activity area for every child, Class 1-10: **Yoga** and **Karate**, 20 episodes per class
-each (400 in all). Levels: Beginner 1-7, Intermediate 8-14, Advanced 15-20. No camera, microphone,
-pose detection or body data of any kind.
-- **Catalogue is code** (`src/data/exercises/`, unit tested in `exercises.test.ts`): 10 core themes per
-  module (`yogaLibrary.ts`: mountain, tree, butterfly, cobra, cat-cow, child, triangle, bridge,
-  forward bend, corpse; `karateLibrary.ts`: intro/bow, ready, stance, punch, upper/lower/middle block,
-  front kick, footwork, combinations), every line in English/Telugu/Hindi. `catalogue.ts`
-  `buildEpisodes(module, class)` composes them into the class's 20 episodes by age band (Class 1-3 /
-  4-7 / 8-10): Class 1-3 never get triangle/bridge, use the supported tree/forward bend and the knee
-  lift instead of a kick; karate always opens intro → ready → stance; combinations never at Beginner;
-  15-19 are flows, 20 "My routine". Each class also has a **focus for the year** per module (`classFocus.ts`: Yoga Class 1
-  "Animal Friends" … Class 10 "My Lifelong Routine"; Karate "Respect and Listening" … "Leading Others"), added to
-  every title (one tag per level), intro and objectives and shown on the module page, so no title is shared
-  between classes (tested).
-  Every class also has **6 lessons of its own per module** (`classLessons.ts`, 2 per level, a story or purpose
-  following the focus, e.g. Class 1 Yoga "Jungle Morning", Class 10 Karate "Closing Ceremony"; `classOnly`,
-  badge "Class N special"), its own episode-50 routine (`ROUTINES` in `catalogue.ts`), and pairs/flows are built
-  class by class taking combinations no other class has: no pair or flow is shared between two classes (tested).
-  Only single-move episodes repeat across classes, at that class's variant, counts and length.
-  Changing the catalogue changes what an episode id holds: do it before reviews/progress exist, or re-review. Breaths/reps/minutes grow with class and level. Ids
-  `yoga-c3-e08`. Safety lines (stop if pain, rest, skip, no contact) are on every episode; Class 1-3
-  and all Advanced need an adult (Advanced karate: a trained instructor). Karate is non-contact
-  only (no sparring, partners, weapons; `UNSAFE_STEP_WORDS` in `content.ts` refuses such wording).
+A physical-activity area for every child, Class 1-10: **Yoga** and **Karate**, **10 episodes per class**
+each (200 in all, Dec 2026 — the owner's instruction; it was 20, then 50). **No levels:** no Beginner /
+Intermediate / Advanced anywhere (screens, reports, progress), nothing is locked, and the teacher's old
+"open a level" switch (`students.exerciseSuitability`, `PATCH …/exercises/suitability`) is gone. **No
+episode repeats between classes.** No camera, microphone, pose detection or body data of any kind.
+- **Catalogue is code** (`src/data/exercises/`, unit tested in `exercises.test.ts`): themes per module
+  (`yogaLibrary.ts` + `yogaLibraryMore.ts`, `karateLibrary.ts` + `karateLibraryMore.ts`), every line in
+  English/Telugu/Hindi. `catalogue.ts` `buildEpisodes(module, class)` gives each class, from gentle to harder:
+  1-2, 4-5, 7-8 the class's **own lessons** (`classLessons.ts`, a story or purpose following the class's
+  focus, e.g. Class 1 Yoga "Jungle Morning", Class 10 Karate "Closing Ceremony"); 3 and 6 a new pair, 9 a new
+  flow (taking a combination of moves no other class has, and never two moves the class already does
+  together); 10 "My routine" (`ROUTINES`). There are **no single-move episodes** (every class would share
+  them): every one of the 200 is a different set of moves (`comboKey`, order ignored) with its own title
+  (tested). Single moves still appear in several classes inside different combinations. `ExerciseLevel`
+  survives only inside the catalogue as how demanding a move/lesson is (`minLevel`, the lessons' `level`,
+  `STAGE_RANGES` 1-3 / 4-6 / 7-10): it picks the supported/standard version, counts and supervision and is
+  never shown. Age bands (Class 1-3 / 4-7 / 8-10): Class 1-3 never get triangle/bridge/plank/boat/sun
+  salutation, use the supported tree/forward bend and the knee lift instead of a kick; karate episodes open
+  with the ready position and end with a bow. Each class has a **focus for the year** per module
+  (`classFocus.ts`: Yoga Class 1 "Animal Friends" … Class 10 "My Lifelong Routine"; Karate "Respect and
+  Listening" … "Leading Others"), added to every title (one tag per third of the year), intro and objectives
+  and shown on the module page. Changing the catalogue changes what an episode id holds: do it before
+  reviews/progress exist, or re-review (the Dec 2026 change to 10 moved test students' old progress onto new
+  content; ids e11-e50 no longer exist and are ignored). Ids `yoga-c3-e08`. Safety lines (stop if pain,
+  rest, skip, no contact) are on every episode; Class 1-3 and episodes 7-10 of every class need an adult
+  (karate 7-10: a trained instructor) and a teacher's check. Karate is non-contact only (no sparring,
+  partners, weapons; `UNSAFE_STEP_WORDS` in `content.ts` refuses such wording).
   `media` holds an asset id and null URLs: **no produced video exists**; the built-in demo is an SVG
   cartoon rig (`poses.ts` ~95 poses, `InstructorFigure.tsx`: start → action → end loop, camera
   framing, motion arrow, static under reduced motion).
@@ -804,19 +808,19 @@ pose detection or body data of any kind.
   set through `POST /api/student/prefs`); gender is never used for access.
 - **Progress** (`progress.ts`, shared with the server): not_started → in_progress → viewed →
   practice_completed (the child ticks a 3-line practice checklist) → teacher_verified; status only moves
-  forward. Intermediate opens after 5 Beginner practised or when a teacher opens it; Advanced needs the
-  teacher's OK (`students.exerciseSuitability`) **and** 5 Intermediate practised. 3 stars the first time an
-  episode is practised or verified; learning badges (not belts) are computed from progress, so never
+  forward. Every episode of the child's class is open. 3 stars the first time an episode is practised
+  or verified; learning badges (not belts: first lesson, Yoga Explorer 5, Karate Explorer 5, 5 days, all
+  10 + 10, teacher checked) are computed from progress (this class's current episodes only), so never
   given twice.
 - **Server** (`server/exerciseRoutes.ts`, pure logic in `server/exerciseReports.ts` + tests):
-  `exerciseProgress/{student}_{episode}` (own class only, locked levels refused, transaction, history),
+  `exerciseProgress/{student}_{episode}` (own class only, transaction, history),
   episodes children may use = reviewed **and** published (`exerciseReviews`), except the seeded example
   students (`testAccount: true`, written only by `seed:students`), who get every episode of their class
   with a "Test account" banner so the module can be tried before review,
   `GET /api/student/exercises`, `POST /api/student/exercises/:episodeId/progress`; teacher (classes from
   `gradesForUser`, own school) `GET /api/class/:grade/exercises[?page]`, `.../students/:id`,
-  `POST .../verify {studentId, episodeIds, undo?}`, `PATCH .../suitability`; headmaster/superadmin
-  `GET /api/school/exercises?from&to&module` (counts by class, teacher, level, week; no child names);
+  `POST .../verify {studentId, episodeIds, undo?}`; headmaster/superadmin
+  `GET /api/school/exercises?from&to&module` (counts by class, teacher, week; no child names);
   content `GET /api/exercises/content[/:id]` (admins read; the episode drawer's "▶ Watch the lesson" plays
   `detail.preview` in `EpisodePlayer` with `preview` set — the lesson exactly as children see it, nothing saved), `PUT`, `POST .../publish
   {safetyReviewedBy}`, `POST .../archive` (superadmin only) → `exerciseContent/{episodeId}` +

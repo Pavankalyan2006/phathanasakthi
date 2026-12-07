@@ -1,8 +1,10 @@
 // Lessons that exist in one class only (unit tested in exercises.test.ts).
 //
-// Every class has 6 per module: 2 Beginner, 2 Intermediate and 2 Advanced,
-// each a short story or purpose that follows the class's focus for the year
-// (classFocus.ts), built from moves the class's age band may do at that level.
+// Every class has 6 per module, 2 gentle, 2 middle and 2 harder ones (`level`
+// is only how demanding the lesson is: the app shows no levels), each a short
+// story or purpose that follows the class's focus for the year (classFocus.ts),
+// built from moves the class's age band may do. They are episodes 1-2, 4-5 and
+// 7-8 of the class's 10.
 // Karate lessons open with the ready position and never involve contact; yoga
 // lessons end with a rest or calm-breathing move where they can. No two
 // lessons in the whole catalogue use the same moves in the same order.
@@ -561,24 +563,24 @@ const KARATE: Record<number, ClassLesson[]> = {
       'ప్రతి బ్లాక్ ఎక్కడ ఆగాలో అక్కడే ఆగుతుంది; అదుపు తప్పిన ఊపులు లేవు.',
       'हर ब्लॉक ठीक वहीं रुकता है जहाँ रुकना चाहिए, कोई बेक़ाबू झूल नहीं।',
     ]),
-    S(I, ['ready', 'frontkick', 'crane', 'focusbreath'], ['Freeze and Breathe', 'ఆగి, శ్వాస తీసుకో', 'रुको और साँस लो'], [
-      'Kick into the air, freeze in a balance, and breathe until you are calm.',
-      'గాలిలో కిక్ చేసి, సమతుల్యంలో ఆగి, ప్రశాంతమయ్యే వరకు శ్వాస తీసుకోండి.',
-      'हवा में किक करो, संतुलन में रुक जाओ और शांत होने तक साँस लो।',
+    S(I, ['ready', 'frontkick', 'horsestance', 'focusbreath'], ['Freeze and Breathe', 'ఆగి, శ్వాస తీసుకో', 'रुको और साँस लो'], [
+      'Kick into the air, freeze in a strong horse stance, and breathe until you are calm.',
+      'గాలిలో కిక్ చేసి, బలమైన గుర్రపు నిలకడలో ఆగి, ప్రశాంతమయ్యే వరకు శ్వాస తీసుకోండి.',
+      'हवा में किक करो, मज़बूत घोड़ा मुद्रा में रुक जाओ और शांत होने तक साँस लो।',
     ]),
     S(A, ['ready', 'reversepunch', 'backstance', 'stopwalk'], ['Self-Control Routine', 'స్వీయ నియంత్రణ దినచర్య', 'आत्म-नियंत्रण दिनचर्या'], [
       'A routine with a pause after every move, and walking away to finish.',
       'ప్రతి కదలిక తర్వాత విరామం, చివర్లో దూరంగా వెళ్లడంతో దినచర్య.',
       'हर चाल के बाद ठहराव और आख़िर में दूर जाने वाली दिनचर्या।',
     ]),
-    S(A, ['ready', 'combos', 'openhandblock', 'focusbreath'], ['Calm and Ready', 'ప్రశాంతంగా, సిద్ధంగా', 'शांत और तैयार'], [
+    S(A, ['ready', 'combos', 'openhandblock', 'stopwalk'], ['Calm and Ready', 'ప్రశాంతంగా, సిద్ధంగా', 'शांत और तैयार'], [
       'Stay calm inside while your moves stay sharp and controlled.',
       'కదలికలు పదునుగా, నియంత్రణలో ఉండగా లోపల ప్రశాంతంగా ఉండండి.',
       'चालें तेज़ और नियंत्रित रहें, पर मन शांत रहे।',
     ]),
   ],
   8: [
-    S(B, ['ready', 'stance', 'punch', 'stopwalk'], ['Speed Ladder Punches', 'వేగ నిచ్చెన పంచ్‌లు', 'गति की सीढ़ी वाले पंच'], [
+    S(B, ['ready', 'frontstance', 'punch', 'stopwalk'], ['Speed Ladder Punches', 'వేగ నిచ్చెన పంచ్‌లు', 'गति की सीढ़ी वाले पंच'], [
       'Punch the air slowly, then a little faster, keeping every punch controlled.',
       'గాలిలో ముందు నెమ్మదిగా, తర్వాత కొంచెం వేగంగా పంచ్ చేయండి; ప్రతి పంచ్ నియంత్రణలో ఉండాలి.',
       'हवा में पहले धीरे, फिर थोड़ा तेज़ पंच करो, हर पंच नियंत्रित रहे।',
@@ -603,7 +605,7 @@ const KARATE: Record<number, ClassLesson[]> = {
       'ప్రతి కదలిక ఖచ్చితంగా ఆగుతూనే మంచి వేగంతో దినచర్యను చూపిద్దాం.',
       'अच्छी गति से दिनचर्या दिखाओ, पर हर चाल ठीक से रुके।',
     ]),
-    S(A, ['ready', 'reversepunch', 'backstance', 'focusbreath'], ['Fast and Calm', 'వేగంగా, ప్రశాంతంగా', 'तेज़ और शांत'], [
+    S(A, ['ready', 'reversepunch', 'steppunch', 'focusbreath'], ['Fast and Calm', 'వేగంగా, ప్రశాంతంగా', 'तेज़ और शांत'], [
       'Quick hands, calm breathing: speed never means losing control.',
       'వేగమైన చేతులు, ప్రశాంత శ్వాస: వేగం అంటే నియంత్రణ కోల్పోవడం కాదు.',
       'तेज़ हाथ, शांत साँस: गति का मतलब नियंत्रण खोना नहीं।',
@@ -642,7 +644,7 @@ const KARATE: Record<number, ClassLesson[]> = {
     ]),
   ],
   10: [
-    S(B, ['ready', 'stance', 'footwork', 'focusbreath'], ['Lead the Bow and Warm-Up', 'నమస్కారం, వార్మ్-అప్ నడిపిద్దాం', 'अभिवादन और वार्म-अप कराओ'], [
+    S(B, ['ready', 'stance', 'footwork', 'stopwalk'], ['Lead the Bow and Warm-Up', 'నమస్కారం, వార్మ్-అప్ నడిపిద్దాం', 'अभिवादन और वार्म-अप कराओ'], [
       'Practise leading the opening bow and a short warm-up for a group.',
       'ఒక బృందానికి ప్రారంభ నమస్కారం, చిన్న వార్మ్-అప్ నడిపించడం సాధన చేద్దాం.',
       'समूह के लिए शुरुआती अभिवादन और छोटा वार्म-अप कराने का अभ्यास करो।',
