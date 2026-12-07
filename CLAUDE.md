@@ -864,6 +864,17 @@ A body-safety and help-seeking lesson for girls' profiles, Class 1-10, at `/stud
   the picture stays under the finger). Keyboard: focus the picture and use the arrow keys (top to
   bottom); a list of the parts is in the page for screen readers and appears only while it has focus.
   **Not** a 3D or artist-made model.
+- **Page layout** (as the owner's mock-up, 7 Dec): desktop (xl) four columns — Teacher Asha in a
+  speech bubble + "Your class" (the five bands, the child's own highlighted; others are shown, not
+  selectable) | the girl on a glowing round stage in a drawn room with Front/Back pills | "Selected
+  area: X" (✕ closes; `RegionThumb` shows the touched part cut from the class's model; Safe touch
+  green, Unsafe red, How it may affect you purple, What should I do yellow, then care note) |
+  Remember card (girl hugging a heart, `Illustrations.tsx`) + My trusted adults with the
+  helplines; bottom row: quiz (purple header, waving girl, options 2×2), "Your learning progress"
+  (ring + 4 steps: boundaries = 3 parts opened, safe/unsafe touch = a private part opened, both
+  this visit only; asking for help = lesson done; quiz) and "You are brave!". `lg` two columns;
+  phones one column via `order-*` (class list last). The mock-up's labels on the body were left out
+  on purpose (touch-anywhere, see Model).
 - **Teacher Asha** (`Educator.tsx`): an invented female teacher drawn in code, greets the child by
   first name, speaks with Sarvam's Priya voice in the screen language, captions always shown,
   Listen/Stop/Replay/voice on-off (`ps_bs_voice`; on by default for Class 1-4). No microphone.

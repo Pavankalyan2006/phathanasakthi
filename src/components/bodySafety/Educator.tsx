@@ -100,49 +100,57 @@ export const TeacherFigure: React.FC<{ speaking: boolean; size?: number }> = ({ 
   );
 };
 
+/**
+ * Teacher Asha with a speech bubble (what she says is always written there,
+ * so the lesson works with the sound off) and her voice controls.
+ */
 export const EducatorCard: React.FC<{
   lang: UiLang;
-  greeting: string;
   caption: string;
   voice: ReturnType<typeof useTeacherVoice>;
-}> = ({ lang, greeting, caption, voice }) => (
-  <section id="bs-educator" aria-labelledby="bs-educator-name" className="flex gap-3 rounded-3xl border-2 border-pink-200 bg-gradient-to-r from-pink-50 via-white to-violet-50 p-3 sm:gap-4 sm:p-4">
-    <div className="w-14 shrink-0 sm:w-24 [&>svg]:h-auto [&>svg]:w-full">
-      <TeacherFigure speaking={voice.speaking} />
-    </div>
-    <div className="min-w-0 flex-1">
-      <p id="bs-educator-name" className="text-xs font-black uppercase tracking-wide text-pink-700">
-        {bs(lang, 'teacherName')}
+}> = ({ lang, caption, voice }) => (
+  <section id="bs-educator" aria-labelledby="bs-educator-name" className="rounded-3xl border-2 border-pink-200 bg-gradient-to-b from-pink-50 via-white to-violet-50 p-3 shadow-sm">
+    <div className="relative rounded-2xl bg-white p-3 shadow-sm ring-2 ring-violet-200">
+      <p className="sr-only">{bs(lang, 'captions')}</p>
+      <p id="bs-caption" aria-live="polite" className="max-h-56 overflow-y-auto text-sm font-bold leading-relaxed text-stone-800 [overflow-wrap:anywhere]">
+        {caption}
       </p>
-      <p className="text-lg font-black leading-tight text-stone-900 [overflow-wrap:anywhere]">{greeting}</p>
-      <div className="mt-2 rounded-2xl bg-white/90 p-3 shadow-sm ring-1 ring-pink-100">
-        <p className="sr-only">{bs(lang, 'captions')}</p>
-        <p id="bs-caption" aria-live="polite" className="text-sm font-semibold leading-relaxed text-stone-800 [overflow-wrap:anywhere]">
-          {caption}
-        </p>
+      {/* the bubble's tail points at the teacher */}
+      <span aria-hidden className="absolute -bottom-2 left-10 h-4 w-4 rotate-45 border-b-2 border-r-2 border-violet-200 bg-white" />
+    </div>
+    <div className="mt-2 flex items-end gap-3">
+      <div className="w-20 shrink-0 sm:w-28 [&>svg]:h-auto [&>svg]:w-full">
+        <TeacherFigure speaking={voice.speaking} />
       </div>
-      <div className="mt-2 flex flex-wrap gap-2">
-        {voice.speaking ? (
-          <button type="button" id="bs-stop" onClick={voice.stop} className="min-h-[44px] rounded-2xl bg-stone-800 px-4 text-sm font-black text-white">
-            ⏹ {bs(lang, 'stop')}
+      <div className="min-w-0 flex-1 pb-1">
+        <p id="bs-educator-name" className="text-sm font-black text-pink-700">
+          👩‍🏫 {bs(lang, 'teacherName')}
+        </p>
+        <div className="mt-1.5 flex flex-wrap gap-1.5">
+          {voice.speaking ? (
+            <button type="button" id="bs-stop" onClick={voice.stop} className="min-h-[44px] rounded-2xl bg-stone-800 px-3 text-sm font-black text-white">
+              ⏹ {bs(lang, 'stop')}
+            </button>
+          ) : (
+            <button type="button" id="bs-listen" onClick={() => voice.speak(caption)} className="min-h-[44px] rounded-2xl bg-pink-600 px-3 text-sm font-black text-white">
+              🔊 {bs(lang, 'listen')}
+            </button>
+          )}
+          <button type="button" onClick={voice.replay} aria-label={bs(lang, 'replay')} title={bs(lang, 'replay')} className="min-h-[44px] min-w-[44px] rounded-2xl border-2 border-pink-200 bg-white px-2 text-sm font-black text-pink-700">
+            ↻
           </button>
-        ) : (
-          <button type="button" id="bs-listen" onClick={() => voice.speak(caption)} className="min-h-[44px] rounded-2xl bg-pink-600 px-4 text-sm font-black text-white">
-            🔊 {bs(lang, 'listen')}
+          <button
+            type="button"
+            id="bs-voice-toggle"
+            aria-pressed={voice.voiceOn}
+            aria-label={voice.voiceOn ? bs(lang, 'voiceOn') : bs(lang, 'voiceOff')}
+            title={voice.voiceOn ? bs(lang, 'voiceOn') : bs(lang, 'voiceOff')}
+            onClick={() => voice.setVoiceOn(!voice.voiceOn)}
+            className="min-h-[44px] min-w-[44px] rounded-2xl border-2 border-stone-200 bg-white px-2 text-sm font-black text-stone-700"
+          >
+            {voice.voiceOn ? '🔈' : '🔇'}
           </button>
-        )}
-        <button type="button" onClick={voice.replay} className="min-h-[44px] rounded-2xl border-2 border-pink-200 bg-white px-3 text-sm font-black text-pink-700">
-          ↻ {bs(lang, 'replay')}
-        </button>
-        <button
-          type="button"
-          id="bs-voice-toggle"
-          aria-pressed={voice.voiceOn}
-          onClick={() => voice.setVoiceOn(!voice.voiceOn)}
-          className="min-h-[44px] rounded-2xl border-2 border-stone-200 bg-white px-3 text-sm font-black text-stone-700"
-        >
-          {voice.voiceOn ? `🔈 ${bs(lang, 'voiceOn')}` : `🔇 ${bs(lang, 'voiceOff')}`}
-        </button>
+        </div>
       </div>
     </div>
   </section>

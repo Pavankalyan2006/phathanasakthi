@@ -3,6 +3,7 @@ import type { UiLang } from '../../data/uiStrings';
 import { QuizQuestion, scoreQuiz, tx } from '../../data/bodySafety';
 import { bs } from '../../data/bodySafety/strings';
 import { bodySafetyApi, BodySafetyProgressView } from '../../services/bodySafetyApi';
+import { WavingGirl } from './Illustrations';
 
 // "Test Your Body Safety Awareness": the class's ten questions, one at a time.
 // After each answer the child sees whether it was the best answer and why.
@@ -74,13 +75,40 @@ export const BodySafetyQuiz: React.FC<{
   const encouragement = correct >= 8 ? bs(lang, 'encourageHigh') : correct >= 5 ? bs(lang, 'encourageMid') : bs(lang, 'encourageLow');
 
   return (
-    <section id="bs-quiz" aria-labelledby="bs-quiz-title" className="rounded-3xl border-2 border-violet-200 bg-white p-4 shadow-sm">
-      <h2 id="bs-quiz-title" className="text-lg font-black text-stone-900">
-        🧠 {bs(lang, 'quizTitle')}
-      </h2>
+    <section id="bs-quiz" aria-labelledby="bs-quiz-title" className="overflow-hidden rounded-3xl border-2 border-violet-200 bg-white shadow-sm">
+      {/* purple header: title, question count and progress */}
+      <div className="bg-gradient-to-r from-violet-700 to-fuchsia-600 px-4 py-3 text-white">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="bs-quiz-title" className="text-lg font-black">
+            🧠 {bs(lang, 'quizTitle')}
+          </h2>
+          {phase === 'questions' && q && (
+            <span id="bs-quiz-counter" className="rounded-full bg-white/20 px-3 py-1 text-xs font-black">
+              {bs(lang, 'questionOf', { n: index + 1, total: questions.length })}
+            </span>
+          )}
+        </div>
+        {phase === 'questions' && q && (
+          <div
+            className="mt-2 h-2.5 overflow-hidden rounded-full bg-white/25"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={questions.length}
+            aria-valuenow={index + 1}
+            aria-label={bs(lang, 'questionOf', { n: index + 1, total: questions.length })}
+          >
+            <div className="h-full rounded-full bg-yellow-300 transition-all" style={{ width: `${((index + 1) / questions.length) * 100}%` }} />
+          </div>
+        )}
+      </div>
+      <div className="flex gap-3 p-4">
+        <div className="hidden shrink-0 self-end sm:block">
+          <WavingGirl className="h-36 w-24" />
+        </div>
+        <div className="min-w-0 flex-1">
 
       {phase === 'intro' && (
-        <div className="mt-2 space-y-3">
+        <div className="space-y-3">
           <p className="text-sm font-semibold text-stone-600">{bs(lang, 'quizIntro')}</p>
           <button type="button" id="bs-quiz-start" onClick={() => setPhase('questions')} className="min-h-[48px] w-full rounded-2xl bg-violet-600 px-4 text-base font-black text-white sm:w-auto">
             {bs(lang, 'startQuiz')} →
@@ -89,26 +117,10 @@ export const BodySafetyQuiz: React.FC<{
       )}
 
       {phase === 'questions' && q && (
-        <div className="mt-2">
-          <div className="flex items-center justify-between text-xs font-black text-violet-700">
-            <span id="bs-quiz-counter">{bs(lang, 'questionOf', { n: index + 1, total: questions.length })}</span>
-            <span>
-              {Object.keys(answers).length}/{questions.length}
-            </span>
-          </div>
-          <div
-            className="mt-1 h-2.5 overflow-hidden rounded-full bg-violet-100"
-            role="progressbar"
-            aria-valuemin={0}
-            aria-valuemax={questions.length}
-            aria-valuenow={index + 1}
-            aria-label={bs(lang, 'questionOf', { n: index + 1, total: questions.length })}
-          >
-            <div className="h-full rounded-full bg-violet-500 transition-all" style={{ width: `${((index + 1) / questions.length) * 100}%` }} />
-          </div>
-          <fieldset className="mt-3" data-question={q.id}>
+        <div>
+          <fieldset data-question={q.id}>
             <legend className="text-base font-black leading-snug text-stone-900 [overflow-wrap:anywhere]">{tx(q.question, lang)}</legend>
-            <div className="mt-3 grid gap-2">
+            <div className="mt-3 grid gap-2 sm:grid-cols-2">
               {q.options.map((o, i) => {
                 const isChosen = chosen === i;
                 const isBest = answered && i === q.answer;
@@ -128,7 +140,7 @@ export const BodySafetyQuiz: React.FC<{
                     disabled={answered && !isChosen && !isBest}
                     onClick={() => choose(i)}
                   >
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-violet-100 text-xs font-black text-violet-800">{String.fromCharCode(65 + i)}</span>
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-violet-600 text-sm font-black text-white">{String.fromCharCode(65 + i)}</span>
                     <span className="flex-1 [overflow-wrap:anywhere]">{tx(o, lang)}</span>
                     {isBest && <span aria-hidden>✅</span>}
                     {answered && isChosen && !isBest && <span aria-hidden>↺</span>}
@@ -158,7 +170,7 @@ export const BodySafetyQuiz: React.FC<{
             </button>
             {index < questions.length - 1 ? (
               <button type="button" id="bs-quiz-next" disabled={!answered} onClick={() => setIndex(index + 1)} className="min-h-[44px] rounded-2xl bg-violet-600 px-4 text-sm font-black text-white disabled:opacity-40">
-                {bs(lang, 'next')} →
+                {bs(lang, 'next')} ▶
               </button>
             ) : (
               <button
@@ -176,7 +188,7 @@ export const BodySafetyQuiz: React.FC<{
       )}
 
       {phase === 'result' && (
-        <div id="bs-result" className="mt-3 space-y-3">
+        <div id="bs-result" className="space-y-3">
           <div className="rounded-2xl bg-gradient-to-r from-violet-50 to-pink-50 p-4 text-center">
             <p className="text-xs font-black uppercase text-violet-700">{bs(lang, 'result')}</p>
             <p id="bs-score" className="text-3xl font-black text-stone-900">
@@ -240,6 +252,8 @@ export const BodySafetyQuiz: React.FC<{
           )}
         </div>
       )}
+        </div>
+      </div>
     </section>
   );
 };

@@ -232,12 +232,19 @@ export const BodyModel: React.FC<{
                 <Figure m={model} g={g} view={view} />
               </g>
             </mask>
+            <radialGradient id="bs-stage-glow">
+              <stop offset="0" stopColor="#c084fc" stopOpacity="0.55" />
+              <stop offset="1" stopColor="#c084fc" stopOpacity="0" />
+            </radialGradient>
             <radialGradient id="bs-glow">
               <stop offset="0" stopColor="#f0abfc" stopOpacity="0.9" />
               <stop offset="1" stopColor="#a855f7" stopOpacity="0" />
             </radialGradient>
           </defs>
-          <ellipse cx={W / 2} cy={g.footY + 2} rx={48} ry={5} fill="#e7e5e4" />
+          {/* a round, softly glowing stage under her feet */}
+          <ellipse cx={W / 2} cy={g.footY + 2} rx={70} ry={11} fill="url(#bs-stage-glow)" />
+          <ellipse cx={W / 2} cy={g.footY + 1} rx={56} ry={7.5} fill="#f5f3ff" stroke="#c4b5fd" strokeWidth="2" />
+          <ellipse cx={W / 2} cy={g.footY + 1} rx={44} ry={5} fill="none" stroke="#e9d5ff" strokeWidth="1.2" />
           <g data-figure="">
             <Figure m={model} g={g} view={view} />
           </g>
@@ -291,3 +298,41 @@ export const BodyModel: React.FC<{
 const TOP_TO_BOTTOM: RegionId[] = ['head_face', 'arms_hands', 'chest', 'tummy', 'back', 'private_front', 'bottom', 'legs_feet'];
 export const regionsInView = (model: ClassModel, view: View) =>
   REGIONS.filter((r) => r.views.includes(view) && model.regions.includes(r.id)).sort((a, b) => TOP_TO_BOTTOM.indexOf(a.id) - TOP_TO_BOTTOM.indexOf(b.id));
+
+/**
+ * A small picture of the part that was touched (the class's own model, cut to
+ * that part and lit up), for the "Selected area" panel.
+ */
+export const RegionThumb: React.FC<{ model: ClassModel; view: View; id: RegionId; className?: string }> = ({ model, view, id, className = 'h-20 w-20' }) => {
+  const g = useMemo(() => bodyGeometry(model), [model]);
+  const { zones } = regionZones(model, view, id);
+  const x1 = Math.max(0, Math.min(...zones.map((z) => z.x)));
+  const y1 = Math.max(0, Math.min(...zones.map((z) => z.y)));
+  const x2 = Math.min(W, Math.max(...zones.map((z) => z.x + z.w)));
+  const y2 = Math.min(H, Math.max(...zones.map((z) => z.y + z.h)));
+  const size = Math.max(x2 - x1, y2 - y1) + 16;
+  const cx = (x1 + x2) / 2;
+  const cy = (y1 + y2) / 2;
+  const maskId = `bs-thumb-${view}`;
+  return (
+    <svg viewBox={`${cx - size / 2} ${cy - size / 2} ${size} ${size}`} className={`${className} shrink-0 rounded-2xl bg-gradient-to-b from-violet-50 to-pink-50 ring-2 ring-violet-200`} aria-hidden="true">
+      <defs>
+        <filter id="bs-thumb-white">
+          <feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0" />
+        </filter>
+        <mask id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width={W} height={H}>
+          <g filter="url(#bs-thumb-white)">
+            <Figure m={model} g={g} view={view} />
+          </g>
+        </mask>
+      </defs>
+      <Figure m={model} g={g} view={view} />
+      <g mask={`url(#${maskId})`}>
+        {zones.map((z, j) => (
+          <rect key={j} x={z.x} y={z.y} width={z.w} height={z.h} fill="#a855f7" opacity="0.38" />
+        ))}
+      </g>
+      {PRIVATE.includes(id) && <SwimsuitOutline g={g} view={view} />}
+    </svg>
+  );
+};
