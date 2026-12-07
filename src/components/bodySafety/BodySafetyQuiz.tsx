@@ -3,7 +3,8 @@ import type { UiLang } from '../../data/uiStrings';
 import { QuizQuestion, scoreQuiz, tx } from '../../data/bodySafety';
 import { bs } from '../../data/bodySafety/strings';
 import { bodySafetyApi, BodySafetyProgressView } from '../../services/bodySafetyApi';
-import { WavingGirl } from './Illustrations';
+import { motion, useReducedMotion } from 'motion/react';
+import { Confetti, CountUp, WavingGirl } from './Illustrations';
 
 // "Test Your Body Safety Awareness": the class's ten questions, one at a time.
 // After each answer the child sees whether it was the best answer and why.
@@ -28,6 +29,7 @@ export const BodySafetyQuiz: React.FC<{
   const [starsAdded, setStarsAdded] = useState<number | null>(null);
   const [showReview, setShowReview] = useState(false);
 
+  const reduce = useReducedMotion();
   const q = questions[index];
   const chosen = q ? answers[q.id] : undefined;
   const answered = chosen !== undefined;
@@ -75,7 +77,7 @@ export const BodySafetyQuiz: React.FC<{
   const encouragement = correct >= 8 ? bs(lang, 'encourageHigh') : correct >= 5 ? bs(lang, 'encourageMid') : bs(lang, 'encourageLow');
 
   return (
-    <section id="bs-quiz" aria-labelledby="bs-quiz-title" className="overflow-hidden rounded-3xl border-2 border-violet-200 bg-white shadow-sm">
+    <section id="bs-quiz" aria-labelledby="bs-quiz-title" className="relative overflow-hidden rounded-3xl border-2 border-violet-200 bg-white shadow-sm">
       {/* purple header: title, question count and progress */}
       <div className="bg-gradient-to-r from-violet-700 to-fuchsia-600 px-4 py-3 text-white">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -118,7 +120,13 @@ export const BodySafetyQuiz: React.FC<{
 
       {phase === 'questions' && q && (
         <div>
-          <fieldset data-question={q.id}>
+          <motion.fieldset
+            key={q.id}
+            data-question={q.id}
+            initial={reduce ? { opacity: 0 } : { opacity: 0, x: 24 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: reduce ? 0.1 : 0.22 }}
+          >
             <legend className="text-base font-black leading-snug text-stone-900 [overflow-wrap:anywhere]">{tx(q.question, lang)}</legend>
             <div className="mt-3 grid gap-2 sm:grid-cols-2">
               {q.options.map((o, i) => {
@@ -148,15 +156,31 @@ export const BodySafetyQuiz: React.FC<{
                 );
               })}
             </div>
-          </fieldset>
+          </motion.fieldset>
           {answered && (
-            <div id="bs-feedback" role="status" className={`mt-3 rounded-2xl p-3 text-sm ${chosen === q.answer ? 'bg-emerald-50 text-emerald-900' : 'bg-amber-50 text-amber-900'}`}>
+            <motion.div
+              id="bs-feedback"
+              role="status"
+              initial={reduce ? false : { opacity: 0, scale: 0.94, y: 6 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              transition={{ type: 'spring', stiffness: 380, damping: 22 }}
+              className={`relative mt-3 rounded-2xl p-3 text-sm ${chosen === q.answer ? 'bg-emerald-50 text-emerald-900' : 'bg-amber-50 text-amber-900'}`}
+            >
+              {chosen === q.answer && !reduce && (
+                <span aria-hidden className="pointer-events-none absolute -top-3 right-3 flex gap-1 text-lg">
+                  {[0, 1, 2].map((k) => (
+                    <motion.span key={k} initial={{ y: 8, opacity: 0, scale: 0.4 }} animate={{ y: -6, opacity: [0, 1, 0], scale: 1.2 }} transition={{ duration: 0.9, delay: k * 0.12 }}>
+                      ⭐
+                    </motion.span>
+                  ))}
+                </span>
+              )}
               <p className="font-black">{chosen === q.answer ? `✅ ${bs(lang, 'correct')}` : `💡 ${bs(lang, 'notQuite')} ${tx(q.options[q.answer], lang)}`}</p>
               <p className="mt-1 font-semibold">
                 <span className="font-black">{bs(lang, 'why')}: </span>
                 {tx(q.explanation, lang)}
               </p>
-            </div>
+            </motion.div>
           )}
           <div className="mt-3 flex justify-between gap-2">
             <button
@@ -189,7 +213,18 @@ export const BodySafetyQuiz: React.FC<{
 
       {phase === 'result' && (
         <div id="bs-result" className="space-y-3">
+          {correct >= 7 && <Confetti />}
           <div className="rounded-2xl bg-gradient-to-r from-violet-50 to-pink-50 p-4 text-center">
+            <motion.div
+              aria-hidden
+              initial={reduce ? false : { scale: 0.5, rotate: -12, opacity: 0 }}
+              animate={{ scale: 1, rotate: 0, opacity: 1 }}
+              transition={{ type: 'spring', stiffness: 260, damping: 14 }}
+              className="mx-auto mb-1 flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-yellow-300 to-amber-400 text-3xl font-black text-amber-900 shadow-lg ring-4 ring-white"
+            >
+              <CountUp to={correct} />
+              <span className="text-base">/10</span>
+            </motion.div>
             <p className="text-xs font-black uppercase text-violet-700">{bs(lang, 'result')}</p>
             <p id="bs-score" className="text-3xl font-black text-stone-900">
               {bs(lang, 'scoreOf', { n: correct })}

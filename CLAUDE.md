@@ -863,7 +863,21 @@ A body-safety and help-seeking lesson for girls' profiles, Class 1-10, at `/stud
   part is touched. Phones get a short answer under the picture with "Read more" (no auto-scroll, so
   the picture stays under the finger). Keyboard: focus the picture and use the arrow keys (top to
   bottom); a list of the parts is in the page for screen readers and appears only while it has focus.
-  **Not** a 3D or artist-made model.
+  This flat drawing is the fallback and the "✏️ Drawing" choice.
+- **3D girl** (`three/BodyModel3D.tsx`, plain three.js, lazy chunk; default when WebGL exists,
+  choice kept in `ps_bs_model`): built in code from toon-shaded shapes in each class's outfit, hair,
+  colours and the drawing's own proportions (`bodyGeometry`, trunk 0.86 slimmer). The trunk is cut
+  into bands with front and back halves (`trunkBands`, unit tested), so every piece carries its part
+  and a touch names it directly (raycast; a press that moves > 8 px is a drag, not a touch); the
+  touched part is tinted violet, outlined (inverted hull) and pulses, with a ripple where the finger
+  landed. Drag sideways to turn her all the way round (OrbitControls, no pan, limited tilt/zoom;
+  `touch-action: pan-y` so a vertical swipe still scrolls the page), Front/Back glide the camera,
+  the side facing the child updates the buttons; she turns round once to say hello, breathes,
+  sways and blinks (all off under reduced motion). Arrow keys work on the 3D area too. The model
+  column is sticky and top-aligned: centred, it jumped ~300 px down when the long panel opened.
+  Test hooks on `#bs-model-3d`: `data-selected`, `data-view`, `data-turning`, `__bsProject(id)`
+  (screen point of a part). **Not** an artist-made model. Motion: panel cards stagger in, quiz
+  questions slide in, ⭐ on a right answer, confetti (7+) and a count-up score, animated progress ring.
 - **Page layout** (as the owner's mock-up, 7 Dec): desktop (xl) four columns — Teacher Asha in a
   speech bubble + "Your class" (the five bands, the child's own highlighted; others are shown, not
   selectable) | the girl on a glowing round stage in a drawn room with Front/Back pills | "Selected

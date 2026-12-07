@@ -208,3 +208,20 @@ test('touching the model: every part is found where it is drawn, in every class 
     }
   }
 });
+
+test('3D trunk bands: continuous, private band between privateTop and privateBottom, every class', async () => {
+  const { trunkBands, bodyGeometry } = await import('./bodyGeometry');
+  for (const m of CLASS_MODELS) {
+    const bands = trunkBands(m);
+    const g = bodyGeometry(m);
+    assert.equal(bands[0].y1, g.shoulderY);
+    for (let i = 1; i < bands.length; i++) assert.equal(bands[i].y1, bands[i - 1].y2, `class ${m.classNum} band ${i} joins`);
+    const priv = bands.find((b) => b.front === 'private_front')!;
+    assert.equal(priv.back, 'bottom');
+    assert.equal(priv.y1, g.privateTop);
+    assert.equal(priv.y2, g.privateBottom);
+    assert.ok(bands.every((b) => b.y2 > b.y1));
+    assert.deepEqual(bands.slice(0, 2).map((b) => b.back), ['back', 'back']);
+    assert.equal(bands[bands.length - 1].y2, Math.max(g.hem, g.privateBottom));
+  }
+});

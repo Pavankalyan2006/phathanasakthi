@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
 import { ArrowLeft } from 'lucide-react';
 import type { Student } from '../../types';
 import { kidPrefs, uiLangOf } from '../../services/kidPrefs';
@@ -26,6 +27,27 @@ import { EducatorCard, useTeacherVoice, voicePreference } from './Educator';
 import { BodySafetyQuiz } from './BodySafetyQuiz';
 import { ShieldHeartIcon } from './ShieldHeartIcon';
 import { BraveStar, GirlWithHeart, ViewHead } from './Illustrations';
+
+const BodyModel3D = lazy(() => import('./three/BodyModel3D'));
+
+const MODE_KEY = 'ps_bs_model';
+function webglAvailable(): boolean {
+  try {
+    const c = document.createElement('canvas');
+    return !!(c.getContext('webgl2') || c.getContext('webgl'));
+  } catch {
+    return false;
+  }
+}
+function initialMode(): '3d' | '2d' {
+  try {
+    const saved = localStorage.getItem(MODE_KEY);
+    if (saved === '2d') return '2d';
+  } catch {
+    /* private mode */
+  }
+  return webglAvailable() ? '3d' : '2d';
+}
 
 // My Body, My Safety (/student/body-safety): for girls' profiles, Classes 1-10.
 // The class decides the model and every explanation (src/data/bodySafety).
@@ -56,10 +78,14 @@ const List: React.FC<{ items: string[]; icon: string; id?: string }> = ({ items,
 );
 
 const Card: React.FC<{ title: string; tone: string; children: React.ReactNode; id?: string }> = ({ title, tone, children, id }) => (
-  <section id={id} className={`rounded-2xl border-2 p-3 ${tone}`}>
+  <motion.section
+    id={id}
+    variants={{ hidden: { opacity: 0, y: 10, scale: 0.98 }, show: { opacity: 1, y: 0, scale: 1 } }}
+    className={`rounded-2xl border-2 p-3 ${tone}`}
+  >
     <h3 className="text-sm font-black uppercase tracking-wide text-stone-800">{title}</h3>
     {children}
-  </section>
+  </motion.section>
 );
 
 export const BodySafetyPage: React.FC<{ student: Student; onBack: () => void; onStudentChanged?: () => void }> = ({ student, onBack, onStudentChanged }) => {
@@ -79,6 +105,24 @@ export const BodySafetyPage: React.FC<{ student: Student; onBack: () => void; on
   const [progress, setProgress] = useState<BodySafetyProgressView | null>(() => cachedProgress(student.id));
   const [lessonError, setLessonError] = useState('');
   const voice = useTeacherVoice(lang, voicePreference(classNum || 1));
+  const reduce = useReducedMotion();
+  // 3D girl (turn her round, touch anywhere) or the flat drawing.
+  const [mode, setModeState] = useState<'3d' | '2d'>(initialMode);
+  const [turn, setTurn] = useState<{ view: View; token: number }>({ view: 'front', token: 0 });
+  const [pulse, setPulse] = useState<{ id: RegionId; token: number } | undefined>();
+  const [missed, setMissed] = useState(false);
+  const setMode = (m: '3d' | '2d') => {
+    setModeState(m);
+    try {
+      localStorage.setItem(MODE_KEY, m);
+    } catch {
+      /* ignore */
+    }
+  };
+  const showView = (v: View) => {
+    setView(v);
+    setTurn((t) => ({ view: v, token: t.token + 1 }));
+  };
 
   const region = selected ? regionById(selected) : null;
   const lesson = selected ? regionLesson(band, selected) : null;
@@ -108,6 +152,7 @@ export const BodySafetyPage: React.FC<{ student: Student; onBack: () => void; on
   }, [view, model, selected]);
 
   const select = (id: RegionId) => {
+    setMissed(false);
     setSelected(id);
     setOpened((s) => new Set(s).add(id));
     const r = regionById(id)!;
@@ -228,7 +273,8 @@ export const BodySafetyPage: React.FC<{ student: Student; onBack: () => void; on
               <div className="absolute right-11 top-[11.75rem] h-3 w-5 rounded-sm bg-violet-300/70" />
               <div className="absolute inset-x-0 bottom-0 h-1/4 bg-gradient-to-b from-violet-100/0 to-violet-200/70" />
             </div>
-            <div className="relative flex flex-1 flex-col">
+            {/* stays on screen (and never jumps) while the panel beside it grows */}
+            <div className="relative lg:sticky lg:top-3">
               <h2 id="bs-model-title" className="text-center text-base font-black text-stone-900">
                 👆 {bs(lang, 'chooseRegion')} <span className="text-xs font-bold text-violet-700">· {BAND_LABEL[band]}</span>
               </h2>
@@ -239,7 +285,7 @@ export const BodySafetyPage: React.FC<{ student: Student; onBack: () => void; on
                     type="button"
                     id={`bs-view-${v}`}
                     aria-pressed={view === v}
-                    onClick={() => setView(v)}
+                    onClick={() => showView(v)}
                     className={`flex min-h-[44px] items-center gap-2 rounded-full px-4 text-sm font-black ${view === v ? 'bg-violet-600 text-white shadow' : 'text-violet-800'}`}
                   >
                     <ViewHead view={v} />
@@ -247,7 +293,74 @@ export const BodySafetyPage: React.FC<{ student: Student; onBack: () => void; on
                   </button>
                 ))}
               </div>
-              <div className="flex flex-1 flex-col justify-center">
+              <div role="group" aria-label={bs(lang, 'modeLabel')} className="mx-auto mt-2 flex w-fit rounded-full bg-white/80 p-0.5 text-xs font-black shadow-sm">
+                {(['3d', '2d'] as const).map((md) => (
+                  <button
+                    key={md}
+                    type="button"
+                    id={`bs-mode-${md}`}
+                    aria-pressed={mode === md}
+                    onClick={() => setMode(md)}
+                    className={`min-h-[32px] rounded-full px-2.5 ${mode === md ? 'bg-violet-600 text-white' : 'text-violet-800'}`}
+                  >
+                    {md === '3d' ? `🧊 ${bs(lang, 'mode3d')}` : `✏️ ${bs(lang, 'modeDrawing')}`}
+                  </button>
+                ))}
+              </div>
+              <div className="mt-1">
+              {mode === '3d' ? (
+                <div className="mx-auto w-full max-w-[420px]">
+                  <div
+                    tabIndex={0}
+                    role="application"
+                    aria-label={`${bs(lang, 'modelLabel', { n: classNum!, view: view === 'front' ? bs(lang, 'frontView') : bs(lang, 'backView') })}. ${bs(lang, 'dragHint')} ${bs(lang, 'keysHint')}`}
+                    aria-describedby="bs-model-status"
+                    onKeyDown={(e) => {
+                      const i = inView.findIndex((r) => r.id === selected);
+                      let next = -1;
+                      if (e.key === 'ArrowDown' || e.key === 'ArrowRight') next = i < 0 ? 0 : (i + 1) % inView.length;
+                      else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') next = i < 0 ? inView.length - 1 : (i - 1 + inView.length) % inView.length;
+                      else if (e.key === 'Home') next = 0;
+                      else if (e.key === 'End') next = inView.length - 1;
+                      else if ((e.key === 'Enter' || e.key === ' ') && i < 0) next = 0;
+                      if (next < 0) return;
+                      e.preventDefault();
+                      const id = inView[next].id;
+                      select(id);
+                      setPulse((p) => ({ id, token: (p?.token ?? 0) + 1 }));
+                    }}
+                    className="h-[min(58vh,520px)] min-h-[340px] w-full rounded-3xl outline-none focus-visible:ring-4 focus-visible:ring-violet-400"
+                  >
+                    <Suspense
+                      fallback={
+                        <div className="flex h-full items-center justify-center">
+                          <p className="animate-pulse rounded-full bg-white/80 px-4 py-2 text-sm font-black text-violet-700">✨ {bs(lang, 'loading3d')}</p>
+                        </div>
+                      }
+                    >
+                      <BodyModel3D
+                        model={model}
+                        selected={selected}
+                        onSelect={select}
+                        onMiss={() => setMissed(true)}
+                        onViewChange={setView}
+                        turn={turn}
+                        pulse={pulse}
+                        still={!!reduce}
+                        onUnavailable={() => setModeState('2d')}
+                        label={bs(lang, 'modelLabel', { n: classNum!, view: view === 'front' ? bs(lang, 'frontView') : bs(lang, 'backView') })}
+                      />
+                    </Suspense>
+                  </div>
+                  <p
+                    id="bs-model-status"
+                    role="status"
+                    className={`mx-auto mt-1 w-fit max-w-full rounded-full px-4 py-1.5 text-center text-sm font-black ${missed ? 'bg-rose-50 text-rose-700' : region ? 'bg-violet-600 text-white' : 'bg-white/80 text-violet-800'}`}
+                  >
+                    {missed ? bs(lang, 'touchBody') : region ? bs(lang, 'youTouched', { part: nameFor(region.id) }) : `🔄 ${bs(lang, 'dragHint')}`}
+                  </p>
+                </div>
+              ) : (
               <BodyModel
                 model={model}
                 view={view}
@@ -256,6 +369,7 @@ export const BodySafetyPage: React.FC<{ student: Student; onBack: () => void; on
                 onSelect={select}
                 label={bs(lang, 'modelLabel', { n: classNum!, view: view === 'front' ? bs(lang, 'frontView') : bs(lang, 'backView') })}
               />
+              )}
               </div>
               {/* Phones: the answer right under the picture, so the picture stays under the child's finger. */}
               {region && lesson && (
@@ -323,7 +437,15 @@ export const BodySafetyPage: React.FC<{ student: Student; onBack: () => void; on
                 <p className="mt-3 text-sm font-bold text-violet-800">👆 {bs(lang, 'chooseHint')}</p>
               </section>
             ) : (
-              <article id="bs-region-panel" data-region={region.id} className="space-y-3 rounded-3xl border-2 border-violet-300 bg-white p-4 shadow-sm">
+              <motion.article
+                key={region.id}
+                id="bs-region-panel"
+                data-region={region.id}
+                initial={reduce ? { opacity: 0 } : { opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: reduce ? 0.1 : 0.3, ease: 'easeOut' }}
+                className="space-y-3 rounded-3xl border-2 border-violet-300 bg-white p-4 shadow-sm"
+              >
                 <div className="flex items-start justify-between gap-2">
                   <h2 className="text-xl font-black text-violet-900">
                     {bs(lang, 'selectedArea', { part: tx(region.label, lang) })}
@@ -348,7 +470,12 @@ export const BodySafetyPage: React.FC<{ student: Student; onBack: () => void; on
                     <p className="mt-1.5 text-xs font-semibold text-stone-500">{bs(lang, 'contextNote')}</p>
                   </div>
                 </div>
-                <div className="grid gap-3 sm:grid-cols-2">
+                <motion.div
+                  className="grid gap-3 sm:grid-cols-2"
+                  initial="hidden"
+                  animate="show"
+                  variants={{ hidden: {}, show: { transition: { staggerChildren: reduce ? 0 : 0.07 } } }}
+                >
                   <Card title={`✓ ${bs(lang, 'safeTouch')}`} tone="border-emerald-300 bg-emerald-50" id="bs-safe">
                     <List icon="✅" items={lesson.safe.map((t) => tx(t, lang))} />
                   </Card>
@@ -372,7 +499,7 @@ export const BodySafetyPage: React.FC<{ student: Student; onBack: () => void; on
                       ))}
                     </ol>
                   </Card>
-                </div>
+                </motion.div>
                 <Card title={bs(lang, 'care')} tone="border-stone-200 bg-stone-50" id="bs-care">
                   <p className="mt-1 text-sm font-semibold text-stone-700">{tx(lessons.careNote, lang)}</p>
                 </Card>
@@ -397,7 +524,7 @@ export const BodySafetyPage: React.FC<{ student: Student; onBack: () => void; on
                 >
                   🔊 {bs(lang, 'listen')}
                 </button>
-              </article>
+              </motion.article>
             )}
           </div>
 
@@ -448,7 +575,7 @@ export const BodySafetyPage: React.FC<{ student: Student; onBack: () => void; on
               <div className="relative h-24 w-24 shrink-0" role="img" aria-label={`${percent}%`}>
                 <svg viewBox="0 0 36 36" className="h-24 w-24 -rotate-90" aria-hidden="true">
                   <circle cx="18" cy="18" r="15.5" fill="none" stroke="#ede9fe" strokeWidth="4" />
-                  <circle
+                  <motion.circle
                     cx="18"
                     cy="18"
                     r="15.5"
@@ -456,7 +583,10 @@ export const BodySafetyPage: React.FC<{ student: Student; onBack: () => void; on
                     stroke="url(#bs-ring)"
                     strokeWidth="4"
                     strokeLinecap="round"
-                    strokeDasharray={`${(percent / 100) * 97.4} 97.4`}
+                    strokeDasharray="97.4 97.4"
+                    initial={false}
+                    animate={{ strokeDashoffset: 97.4 * (1 - percent / 100) }}
+                    transition={{ duration: reduce ? 0 : 0.8, ease: 'easeOut' }}
                   />
                   <defs>
                     <linearGradient id="bs-ring" x1="0" y1="0" x2="1" y2="1">
