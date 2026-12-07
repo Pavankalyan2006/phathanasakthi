@@ -10,7 +10,7 @@ import { effectiveReadingLevel, isReadingLevel } from "../src/data/readingLevels
 import { isEasySetting, isUiLang } from "../src/data/uiStrings";
 import { getFirebaseAdmin } from "./firebaseAdmin";
 import { AuthenticatedRequest, requireFirebaseUser, requireRole } from "./firebaseRoutes";
-import { forgetRoster, prefsUpdate, studentUid, todayKey, VALID_GRADES } from "./studentRoutes";
+import { cleanGender, forgetRoster, prefsUpdate, studentUid, todayKey, VALID_GRADES } from "./studentRoutes";
 import { forgetProfile, rateLimit } from "./security";
 import { buildSchoolRegisters } from "./schoolRegisters";
 import { ensureSchoolCode } from "./schoolCode";
@@ -294,6 +294,7 @@ router.get("/school/students", ...staff, async (req: AuthenticatedRequest, res: 
         name: String(d.get("name") || ""),
         rollNumber: String(d.get("rollNumber") || ""),
         avatar: d.get("avatar") || "🧒",
+        gender: cleanGender(d.get("gender")) || null,
         active: d.get("active") !== false,
         lastActiveDate: d.get("lastActiveDate") || "",
         sessionsCount: d.get("sessionsCount") || 0,
@@ -344,7 +345,7 @@ router.post("/school/students", ...staff, async (req: AuthenticatedRequest, res:
       section: "A",
       rollNumber: roll,
       avatar,
-      gender: avatar === "👧" ? "girl" : avatar === "👦" ? "boy" : "",
+      gender: cleanGender(req.body?.gender) ?? (avatar === "👧" ? "girl" : avatar === "👦" ? "boy" : ""),
       schoolId: school.id,
       schoolName: school.name,
       active: true,
@@ -366,7 +367,8 @@ router.post("/school/students", ...staff, async (req: AuthenticatedRequest, res:
     });
     forgetRoster(grade);
     console.log(`[SCHOOL] ${req.appUser?.role} added ${grade} roll ${roll} (${ref.id}).`);
-    return res.json({ student: { id: ref.id, name, grade, rollNumber: roll, avatar, active: true, lastActiveDate: "", sessionsCount: 0 } });
+    const gender = cleanGender(req.body?.gender) ?? (avatar === "👧" ? "girl" : avatar === "👦" ? "boy" : "");
+    return res.json({ student: { id: ref.id, name, grade, rollNumber: roll, avatar, gender: gender || null, active: true, lastActiveDate: "", sessionsCount: 0 } });
   } catch (error: any) {
     console.error("Add student error:", error?.message || error);
     return res.status(500).json({ error: "Could not add the student right now." });
@@ -398,6 +400,11 @@ router.patch("/school/students/:id", ...staff, async (req: AuthenticatedRequest,
     }
     if (STUDENT_AVATARS.includes(req.body?.avatar)) update.avatar = req.body.avatar;
     if (typeof req.body?.active === "boolean") update.active = req.body.active;
+    if (req.body?.gender !== undefined) {
+      const gender = cleanGender(req.body.gender);
+      if (gender === undefined) return res.status(400).json({ error: "Choose girl, boy or not set." });
+      update.gender = gender;
+    }
     // Reading level (multi-level teaching): a level, or "auto" to follow the child's readings.
     if (req.body?.readingLevel !== undefined) {
       if (req.body.readingLevel === "auto") update.readingLevel = FieldValue.delete();
@@ -444,6 +451,7 @@ router.patch("/school/students/:id", ...staff, async (req: AuthenticatedRequest,
         grade: after.grade,
         rollNumber: String(after.rollNumber),
         avatar: after.avatar || "🧒",
+        gender: cleanGender(after.gender) || null,
         active: after.active !== false,
         lastActiveDate: after.lastActiveDate || "",
         sessionsCount: after.sessionsCount || 0,

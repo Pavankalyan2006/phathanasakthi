@@ -47,9 +47,10 @@ export const RosterPanel: React.FC<{ grade: string; onSelectGrade: (grade: strin
   const [name, setName] = useState('');
   const [roll, setRoll] = useState('');
   const [avatar, setAvatar] = useState('🧒');
+  const [gender, setGender] = useState<'girl' | 'boy' | ''>('');
   const [saving, setSaving] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
-  const [draft, setDraft] = useState({ name: '', rollNumber: '', grade: '', avatar: '' });
+  const [draft, setDraft] = useState({ name: '', rollNumber: '', grade: '', avatar: '', gender: '' as 'girl' | 'boy' | '' });
   const [schoolCode, setSchoolCode] = useState('');
   const isAdmin = ['admin', 'superadmin'].includes(authService.getSession()?.role || '');
 
@@ -97,9 +98,10 @@ export const RosterPanel: React.FC<{ grade: string; onSelectGrade: (grade: strin
     setSaving(true);
     setError('');
     try {
-      const { student } = await backendApi.school.addStudent({ grade, name, rollNumber: roll, avatar });
+      const { student } = await backendApi.school.addStudent({ grade, name, rollNumber: roll, avatar, gender });
       setNotice(`${student.name} added to ${grade} with roll number ${student.rollNumber}.`);
       setName('');
+      setGender('');
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not add the student.');
@@ -124,11 +126,12 @@ export const RosterPanel: React.FC<{ grade: string; onSelectGrade: (grade: strin
   };
 
   const saveEdit = (s: RosterStudent) => {
-    const changes: Record<string, string> = {};
+    const changes: Parameters<typeof backendApi.school.updateStudent>[1] = {};
     if (draft.name.trim() !== s.name) changes.name = draft.name;
     if (draft.rollNumber.trim() !== s.rollNumber) changes.rollNumber = draft.rollNumber;
     if (draft.grade !== grade) changes.grade = draft.grade;
     if (draft.avatar !== s.avatar) changes.avatar = draft.avatar;
+    if (draft.gender !== (s.gender || '')) changes.gender = draft.gender;
     if (!Object.keys(changes).length) return setEditing(null);
     const moved = changes.grade ? ` and moved to ${changes.grade}` : '';
     void save(s, changes, `${draft.name.trim() || s.name} updated${moved}.`);
@@ -226,6 +229,20 @@ export const RosterPanel: React.FC<{ grade: string; onSelectGrade: (grade: strin
               ))}
             </div>
           </div>
+          <label className="flex flex-col text-[10px] font-black uppercase text-stone-500">
+            Girl / boy
+            <select
+              id="roster-add-gender"
+              value={gender}
+              onChange={(e) => setGender(e.target.value as 'girl' | 'boy' | '')}
+              className={`${inputCls} mt-1`}
+              title="Set from the school record, never guessed from the name. Girl profiles see My Body, My Safety."
+            >
+              <option value="">Not set</option>
+              <option value="girl">Girl</option>
+              <option value="boy">Boy</option>
+            </select>
+          </label>
           <button
             type="submit"
             id="roster-add-submit"
@@ -280,6 +297,16 @@ export const RosterPanel: React.FC<{ grade: string; onSelectGrade: (grade: strin
                             ))}
                           </select>
                           <input aria-label="Name" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} className={`${inputCls} w-48`} />
+                          <select
+                            aria-label="Girl or boy"
+                            value={draft.gender}
+                            onChange={(e) => setDraft({ ...draft, gender: e.target.value as 'girl' | 'boy' | '' })}
+                            className={`roster-gender ${inputCls}`}
+                          >
+                            <option value="">Not set</option>
+                            <option value="girl">Girl</option>
+                            <option value="boy">Boy</option>
+                          </select>
                         </div>
                       </td>
                       <td className="px-3 py-2">
@@ -307,6 +334,9 @@ export const RosterPanel: React.FC<{ grade: string; onSelectGrade: (grade: strin
                         <span className={s.active ? '' : 'opacity-50'}>
                           {s.avatar} {s.name}
                         </span>
+                        {s.gender && (
+                          <span className="ml-1.5 rounded bg-stone-100 px-1 py-0.5 text-[9px] font-bold uppercase text-stone-500">{s.gender === 'girl' ? 'Girl' : 'Boy'}</span>
+                        )}
                       </td>
                       <td className="px-3 py-2.5">{grade}</td>
                       <td className="px-3 py-2.5 text-right">{s.sessionsCount}</td>
@@ -323,7 +353,7 @@ export const RosterPanel: React.FC<{ grade: string; onSelectGrade: (grade: strin
                             type="button"
                             onClick={() => {
                               setEditing(s.id);
-                              setDraft({ name: s.name, rollNumber: s.rollNumber, grade, avatar: s.avatar });
+                              setDraft({ name: s.name, rollNumber: s.rollNumber, grade, avatar: s.avatar, gender: s.gender || '' });
                             }}
                             className="roster-edit mr-1 inline-flex items-center gap-1 rounded-lg border border-stone-200 px-2 py-1 text-[11px] font-bold hover:border-sky-300"
                           >

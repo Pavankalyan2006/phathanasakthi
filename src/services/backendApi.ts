@@ -256,6 +256,8 @@ export interface RosterStudent {
   grade?: string;
   rollNumber: string;
   avatar: string;
+  /** Set by the teacher; "girl" profiles see My Body, My Safety. */
+  gender?: 'girl' | 'boy' | null;
   active: boolean;
   lastActiveDate: string;
   sessionsCount: number;
@@ -516,12 +518,12 @@ export const backendApi = {
     resetSignInCode: () => apiFetch<{ code: string; schoolName: string }>('/api/school/sign-in-code/reset', { method: 'POST', body: '{}' }),
     roster: (grade: string) =>
       apiFetch<{ grade: string; students: RosterStudent[]; nextRoll: string }>(`/api/school/students?grade=${encodeURIComponent(grade)}`),
-    addStudent: (input: { grade: string; name: string; rollNumber: string; avatar: string }) =>
+    addStudent: (input: { grade: string; name: string; rollNumber: string; avatar: string; gender?: 'girl' | 'boy' | '' }) =>
       apiFetch<{ student: RosterStudent }>('/api/school/students', { method: 'POST', body: JSON.stringify(input) }),
     updateStudent: (
       id: string,
       changes: Partial<{
-        name: string; grade: string; rollNumber: string; avatar: string; active: boolean; readingLevel: ReadingLevel | 'auto';
+        name: string; grade: string; rollNumber: string; avatar: string; gender: 'girl' | 'boy' | ''; active: boolean; readingLevel: ReadingLevel | 'auto';
         easyMode: 'on' | 'off' | 'auto'; appLanguage: UiLang | 'auto' | string;
       }>
     ) =>
