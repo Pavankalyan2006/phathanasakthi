@@ -510,6 +510,7 @@ export const HumanBodyPage: React.FC<HumanBodyPageProps> = ({
   const handleQuizComplete = async (payload: {
     category: SectionId;
     classNum: number;
+    attempt: number;
     score: number;
     total: number;
     answers: Record<string, number>;
@@ -530,6 +531,7 @@ export const HumanBodyPage: React.FC<HumanBodyPageProps> = ({
         const apiRes = await humanBodyApi.submitQuiz({
           category: payload.category,
           classNum: payload.classNum,
+          attempt: payload.attempt,
           answers: payload.answers,
           questionIds: payload.questionIds,
         });
@@ -610,7 +612,7 @@ export const HumanBodyPage: React.FC<HumanBodyPageProps> = ({
   return (
     <div className="min-h-screen bg-[#f8fafc] pb-12 text-slate-900" data-testid="human-body-page">
       {/* Top Bar */}
-      <header className="sticky top-0 z-30 border-b border-slate-200/90 bg-white/95 shadow-sm">
+      <header className="z-30 sm:sticky sm:top-0 border-b border-slate-200/90 bg-white/95 shadow-sm">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
             <button
@@ -1605,9 +1607,9 @@ export const HumanBodyPage: React.FC<HumanBodyPageProps> = ({
                     })()}
                   </div>
 
-                  {/* Reviewed Source Footnote */}
+                  {/* Source footnote (honest review status) */}
                   <p className="mt-3 text-[11px] font-medium text-slate-400">
-                    {hb(lang, 'reviewedSource')}: NCERT / SCERT Science (v{progress.contentVersion})
+                    {hb(lang, 'reviewedSource')} (v{progress.contentVersion})
                   </p>
                 </div>
 

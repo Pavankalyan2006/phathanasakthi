@@ -954,6 +954,39 @@ and `/geography/india` (route `geography`, `GeographyPage.tsx`, lazy chunk). A g
   Earth physical names are English only; Telugu/Hindi texts need native review; World Bank figures are
   estimates for 2025 and Census 2011 is old (no newer census) — both are labelled.
 
+## Human Body Explorer (Dec 2026)
+
+Interactive anatomy for every student, Class 1-10, at `/human-body` (route `human_body`, `HumanBodyPage.tsx`,
+lazy). Opened from the "Learn Human Body" tile on the student home and the easy home (`human-body-launcher`).
+- **Content is code** (`src/data/humanBody/`, unit tested in `humanBody.test.ts`): 23 external parts, 10 organs,
+  11 bone/muscle/joint groups, 7 systems, 5 senses, 9 health topics, each explained per class band (1-2 … 9-10,
+  `BandedText`) in English/Telugu/Hindi. Every item's `meta.status` is `needs_review` and its reviewer "Not
+  reviewed yet": the text was written for the app, following NCERT/SCERT topics, and no teacher, doctor or
+  native-speaker review has happened. Admins can change the status per section in the admin panel
+  (`/api/admin/human-body/content`, audited in `humanBodyContentAudit`). Never mark it reviewed without a real review.
+- **3D model** (`three/HumanAnatomy3D.tsx`, plain three.js, lazy): a body built in code from simple shapes with
+  8 layers (external, skeleton, muscular, nervous, circulatory, respiratory, digestive, organs), front/back/side
+  cameras, zoom/reset, raycast selection and animations (heartbeat, breathing, digestion, muscle, nerve
+  signal, joints) with play/pause/replay/restart/slow/step. **Not** an artist-made or licensed anatomical model.
+  `HumanAnatomy2D.tsx` is the drawn fallback (no WebGL, or the 2D choice).
+- **Quizzes** (`quizzes.ts` + `quizGenerated.ts`): 10 questions per attempt per section. 72 hand-written
+  questions (only the child's band and the band just below, never above) plus questions made from the content
+  itself, no AI: each item's explanation for the child's band becomes "Which … is this about?" with the name
+  masked in all three languages (`maskName`; a name still visible drops the question) and wrong options from the
+  same section whose names are not in the text and are not a neighbour (`CONFUSABLE`: hands/fingers, hygiene/
+  handwashing…), plus "which part is glowing on the model?" questions that show the 3D body (or the drawing)
+  with the part lit up (`showModel`). `buildQuizFor(category, classNum, attempt)` is seeded: the browser sends
+  `attempt` and the server rebuilds the same quiz and scores it (class from the signed-in student). Each retake
+  is a different quiz; Class 1 and Class 10 share only model questions (tested).
+- **Progress** (`server/humanBodyRoutes.ts`, `progress.ts`): `humanBodyProgress/{studentId}` — sections visited,
+  items studied, activities, quizzes (attempts, best, history). Opening the model gives nothing; finishing a
+  section lesson gives 2 stars once, passing a quiz (6+/10) 5 stars once per section. Teachers see their classes
+  (`/api/teacher/human-body/:grade`, own school), admins manage content status; a student token gets 403 on
+  both (checked 10 Dec).
+- Tested on 10 Dec in Chromium against the real Firestore: Class 1 and 5 desktop, Class 10 Pixel 7, all six
+  sections, layers, quiz with a model question, server score = browser score, Telugu quiz. Test attempts were
+  deleted afterwards. Not tested in the browser: the teacher/admin panels.
+
 ## Teacher Handbook and TLM library (1 Nov)
 
 - **TLM library** (teacher tab "TLM & materials" opens on 📚 TLM library; printables are the second

@@ -100,6 +100,7 @@ export const humanBodyApi = {
   submitQuiz: (payload: {
     category: SectionId;
     classNum: number;
+    attempt: number;
     answers: Record<string, number>;
     questionIds: string[];
   }) =>

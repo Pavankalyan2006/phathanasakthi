@@ -3,11 +3,11 @@
 import { CONTENT_VERSION, type BodySystemId, type BodySystemInfo, type ContentMeta } from './types';
 
 const META: ContentMeta = {
-  source: 'NCERT Science (Classes 5–10) / SCERT Telangana Biology',
-  reviewer: 'Pathana Shakthi Science Curriculum Board',
-  reviewDate: '2026-04-01',
+  source: 'Written for this app to follow NCERT Science (Classes 5–10) and SCERT Telangana Biology topics; not yet checked against the textbooks',
+  reviewer: 'Not reviewed yet',
+  reviewDate: '',
   version: CONTENT_VERSION,
-  status: 'approved',
+  status: 'needs_review',
 };
 
 export const BODY_SYSTEMS: BodySystemInfo[] = [

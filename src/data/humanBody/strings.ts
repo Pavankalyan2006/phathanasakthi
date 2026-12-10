@@ -179,7 +179,11 @@ const STRINGS: Record<StringKey, Record<UiLang, string>> = {
   stepByStep: { English: 'How It Works Step by Step', Telugu: 'దశలవారీగా ఎలా పనిచేస్తుంది', Hindi: 'चरण-दर-चरण कार्यप्रणाली' },
   interactions: { English: 'How It Connects to Other Systems', Telugu: 'ఇతర వ్యవస్థలతో సంబంధం', Hindi: 'अन्य तंत्रों से संबंध' },
   bodySafetyLink: { English: 'Open My Body, My Safety', Telugu: 'నా శరీరం, నా భద్రత తెరవండి', Hindi: 'मेरा शरीर, मेरी सुरक्षा खोलें' },
-  reviewedSource: { English: 'Reviewed Educational Content', Telugu: 'సమీక్షించిన విద్యా సమాచారం', Hindi: 'समीक्षित शैक्षिक सामग्री' },
+  reviewedSource: {
+    English: 'Learning content following NCERT / SCERT topics, not yet reviewed by a teacher or doctor. It is not medical advice',
+    Telugu: 'NCERT / SCERT అంశాల ఆధారంగా రాసిన అభ్యాస సమాచారం; ఉపాధ్యాయులు లేదా వైద్యులు ఇంకా సమీక్షించలేదు. ఇది వైద్య సలహా కాదు',
+    Hindi: 'NCERT / SCERT विषयों पर आधारित सीखने की सामग्री; अभी शिक्षक या डॉक्टर ने इसकी समीक्षा नहीं की है। यह चिकित्सा सलाह नहीं है',
+  },
   loading3d: { English: 'Preparing 3D Human Body Model...', Telugu: '3D మానవ శరీర నమూనా సిద్ధమవుతోంది...', Hindi: '3D मानव शरीर मॉडल तैयार हो रहा है...' },
   movementDemo: { English: 'Bones, Muscles & Joints Together', Telugu: 'ఎముకలు, కండరాలు మరియు కీళ్ళు కలిసి పనిచేయుట', Hindi: 'हड्डियाँ, मांसपेशियाँ और जोड़ एक साथ' },
   relaxedState: { English: 'Arm Extended (Biceps Relaxed)', Telugu: 'చేయి చాచినప్పుడు (బైసెప్స్ విశ్రాంతి)', Hindi: 'बाँह सीधी (बाइसेप्स शिथिल)' },

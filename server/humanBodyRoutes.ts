@@ -166,8 +166,11 @@ router.post("/student/human-body/quiz", ...studentGuard, async (req: Authenticat
     }
     const answers = req.body?.answers && typeof req.body.answers === "object" ? req.body.answers : {};
 
-    // Score deterministically on the server against the class-appropriate 10-question quiz
-    const questions = buildQuizFor(category as SectionId, who.classNum);
+    // Rebuild the same class-band quiz the browser showed (the attempt number picks the questions)
+    // and score it here; the class comes from the signed-in student, never from the request.
+    const attemptRaw = Number(req.body?.attempt);
+    const attempt = Number.isInteger(attemptRaw) && attemptRaw >= 0 && attemptRaw < 1_000_000 ? attemptRaw : 0;
+    const questions = buildQuizFor(category as SectionId, who.classNum, attempt);
     const cleanAnswers: Record<string, number> = {};
     for (const q of questions) {
       const val = Number((answers as Record<string, unknown>)[q.id]);

@@ -1,4 +1,5 @@
-// 6 Category Quiz Banks (72 total questions; 10 questions per quiz attempt) — EN/TE/HI, Classes 1–10.
+// 6 Category Quiz Banks — 72 hand-written questions plus class-band questions made from the content
+// (quizGenerated.ts); 10 questions per attempt — EN/TE/HI, Classes 1–10.
 // Supports mcq, identify, match, label (drag/tap), and true_false question types.
 
 import {
@@ -11,6 +12,7 @@ import {
   type QuizQuestionKind,
   type SectionId,
 } from './types';
+import { describeQuestions, hashString, modelQuestions, seededShuffle } from './quizGenerated';
 
 function q(
   id: string,
@@ -1706,29 +1708,78 @@ function bandRank(band: BodyBand): number {
   return BODY_BANDS.indexOf(band);
 }
 
+export const QUIZ_LENGTH = 10;
+const HANDWRITTEN_PER_QUIZ = 4;
+const MODEL_PER_QUIZ = 2;
+
+const generatedCache = new Map<string, QuizQuestion[]>();
+function cached(key: string, make: () => QuizQuestion[]): QuizQuestion[] {
+  let hit = generatedCache.get(key);
+  if (!hit) {
+    hit = make();
+    generatedCache.set(key, hit);
+  }
+  return hit;
+}
+
+/** Content-made questions for one class band (see quizGenerated.ts). */
+export function bandQuestions(category: SectionId, band: BodyBand): QuizQuestion[] {
+  return cached(`describe:${category}:${band}`, () => describeQuestions(category, band));
+}
+
+export function modelQuestionsFor(category: SectionId): QuizQuestion[] {
+  return cached(`model:${category}`, () => modelQuestions(category));
+}
+
 /**
- * Builds a deterministic 10-question quiz tailored to the student's class band.
- * Prioritizes questions matching the student's grade level (up to and including their band),
- * while always returning exactly 10 unique questions for every category and class 1–10.
+ * Builds a 10-question quiz for the child's class.
+ * - Hand-written questions only from the child's band or the band just below (never above it).
+ * - Up to 2 "which part is glowing on the model" questions (body parts, organs, bones/muscles).
+ * - The rest are written from this band's own explanations, so Class 1 and Class 10 get different questions.
+ * `attempt` changes the selection and order on every retake; the server rebuilds the same quiz from it.
  */
-export function buildQuizFor(category: SectionId, classNum: number | null | undefined): QuizQuestion[] {
-  const bank = QUIZ_BANKS[category] || [];
+export function buildQuizFor(
+  category: SectionId,
+  classNum: number | null | undefined,
+  attempt = 0
+): QuizQuestion[] {
   const band = bandOf(classNum);
   const rank = bandRank(band);
+  const seed = hashString(`${category}:${classNum ?? 0}:${attempt}`);
+  const bank = QUIZ_BANKS[category] || [];
 
-  // Separate eligible (minBand <= student's band) vs stretch questions
-  const eligible = bank.filter((item) => bandRank(item.minBand) <= rank);
-  const stretch = bank.filter((item) => bandRank(item.minBand) > rank);
+  const ownHand = bank.filter((item) => bandRank(item.minBand) === rank);
+  const belowHand = bank.filter((item) => bandRank(item.minBand) === rank - 1);
+  const olderBank = bank.filter((item) => bandRank(item.minBand) < rank - 1);
+  const ownBand = bandQuestions(category, band);
+  const lowerBand = rank > 0 ? bandQuestions(category, BODY_BANDS[rank - 1]) : [];
+  const models = modelQuestionsFor(category);
 
-  // For higher classes, prefer more advanced questions first while keeping mixed question kinds
-  const sortedEligible = [...eligible].sort((a, b) => {
-    const diff = bandRank(b.minBand) - bandRank(a.minBand);
-    if (rank >= 2 && diff !== 0) return diff;
-    return 0;
-  });
+  const picked: QuizQuestion[] = [];
+  const used = new Set<string>();
+  const take = (list: QuizQuestion[], max: number, salt: string) => {
+    for (const item of seededShuffle(list, hashString(`${seed}:${salt}`))) {
+      if (picked.length >= QUIZ_LENGTH || max <= 0) break;
+      if (used.has(item.id)) continue;
+      picked.push(item);
+      used.add(item.id);
+      max -= 1;
+    }
+  };
 
-  const combined = [...sortedEligible, ...stretch];
-  return combined.slice(0, 10);
+  take(ownHand, HANDWRITTEN_PER_QUIZ - 1, 'hand');
+  take(belowHand, 1, 'hand-below');
+  take(models, MODEL_PER_QUIZ, 'model');
+  take(ownBand, QUIZ_LENGTH, 'own');
+  // Only if a band runs short: more of its own hand-written questions, the band below, more model
+  // questions, then older hand-written ones.
+  take(ownHand, QUIZ_LENGTH, 'hand-more');
+  take(lowerBand, QUIZ_LENGTH, 'lower');
+  take(belowHand, QUIZ_LENGTH, 'hand-below-more');
+  take(models, QUIZ_LENGTH, 'model-more');
+  take(olderBank, QUIZ_LENGTH, 'older');
+
+  return seededShuffle(picked, hashString(`${seed}:order`));
 }
 
 export interface QuizScoreResult {
