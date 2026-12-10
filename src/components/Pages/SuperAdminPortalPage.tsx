@@ -14,6 +14,7 @@ import {
   RefreshCw,
   Terminal,
   Dumbbell,
+  HeartPulse,
   FileCheck,
   AlertTriangle,
   LogOut,
@@ -28,6 +29,7 @@ import { SchoolInfo, SystemTelemetry, AuditLog } from '../../types';
 import { SystemCheckPanel } from './SystemCheckPanel';
 import { ExerciseContentPanel } from '../TeacherDashboard/ExerciseContentPanel';
 import { SchoolExercisesPanel } from '../TeacherDashboard/SchoolExercisesPanel';
+import { HumanBodyAdminPanel } from '../TeacherDashboard/HumanBodyAdminPanel';
 
 interface SuperAdminPortalProps {
   onNavigate: (route: string) => void;
@@ -43,7 +45,7 @@ export const SuperAdminPortalPage: React.FC<SuperAdminPortalProps> = ({ onNaviga
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
   const [schools, setSchools] = useState<SchoolInfo[]>([]);
   const [telemetryError, setTelemetryError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'overview' | 'schools' | 'telemetry' | 'audit_logs' | 'exercises'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'schools' | 'telemetry' | 'audit_logs' | 'exercises' | 'human_body'>('overview');
 
   // Check if session is already superadmin
   useEffect(() => {
@@ -272,6 +274,7 @@ export const SuperAdminPortalPage: React.FC<SuperAdminPortalProps> = ({ onNaviga
             { id: 'telemetry', label: 'Gemini AI Telemetry', icon: Cpu },
             { id: 'audit_logs', label: 'System Audit Logs', icon: Terminal },
             { id: 'exercises', label: 'Exercises content & report', icon: Dumbbell },
+            { id: 'human_body', label: 'Human Body governance', icon: HeartPulse },
           ] as const
         ).map((tab) => {
           const Icon = tab.icon;
@@ -481,6 +484,12 @@ export const SuperAdminPortalPage: React.FC<SuperAdminPortalProps> = ({ onNaviga
           <div className="space-y-6">
             <ExerciseContentPanel />
             <SchoolExercisesPanel />
+          </div>
+        )}
+
+        {activeTab === 'human_body' && (
+          <div className="space-y-6">
+            <HumanBodyAdminPanel />
           </div>
         )}
 

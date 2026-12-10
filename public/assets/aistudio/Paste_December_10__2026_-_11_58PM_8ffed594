@@ -1,0 +1,524 @@
+Pathana Sakthi — Human Body Explorer
+Complete Claude Code Skills (Single-File Edition)
+Purpose: Implement a complete, age-appropriate Human Body Explorer inside the existing Pathana Sakthi application for students in Classes 1–10.
+
+How to use: Place this file in the repository root as PATHANA_SAKTHI_HUMAN_BODY_EXPLORER_SKILLS.md. In Claude Code, ask:
+Read PATHANA_SAKTHI_HUMAN_BODY_EXPLORER_SKILLS.md completely. Audit the existing repository first, then implement the Human Body Explorer end to end by following all 20 skills in order where practical. Integrate with existing authentication, student profiles, class/language settings, dashboard, progress, rewards, and design system. Do not rebuild or replace existing features. Run the available tests and report changed files, migrations, validation, and remaining limitations.
+
+Global implementation contract
+1. Audit before editing. Inspect the repository structure, package manifests, routes, authentication, roles, student profile schema, class and language settings, dashboard navigation, design tokens, component conventions, API patterns, database, storage, testing, and deployment configuration.
+2. Do not assume the stack or file paths. Discover the actual implementation and follow its conventions. Do not add a second app, duplicate dashboard, parallel authentication system, or unnecessary framework.
+3. Preserve existing functionality. Keep all current features, student/faculty/admin permissions, existing Star and Fire rewards, localization, progress, and routing intact.
+4. Class-aware learning. Use the authenticated student's existing class/grade. Do not ask students to enter information already stored in their profile. If class data is absent, provide a safe fallback and explain it.
+5. Language-aware learning. Support the application's existing Telugu, English, and Hindi localization approach. Do not hard-code interface strings in components if the project uses translation resources.
+6. Age-appropriate science. Use simple vocabulary for younger students and increasingly detailed, curriculum-appropriate science for older students. Avoid graphic, sensational, or frightening imagery.
+7. Evidence and accuracy. Validate anatomy and physiology content against reputable educational or scientific references. Record source, reviewer, and review date for content records where the project supports metadata. Do not invent medical claims.
+8. Privacy by design. Do not add camera, microphone, face recognition, biometric, precise location, or unnecessary personal-data collection. Do not expose one student's progress to another.
+9. Accessibility. Every 3D interaction must have an equivalent accessible text/list-based route. Support keyboard, touch, screen readers, captions, readable contrast, and reduced motion.
+10. Progress integrity. Opening a page or rotating a model is not mastery. Award progress/rewards only for meaningful lesson or assessment completion, using existing reward rules.
+11. Performance. Lazy-load 3D assets and routes; provide a 2D/illustrated fallback if WebGL or a capable device is unavailable.
+12. Tests and delivery. Add tests following existing conventions. Run lint, type checks, unit/integration tests, and production build where available. Do not claim a check passed unless it was actually run.
+Product definition
+Create a dashboard entry named Human Body Explorer. It teaches the human body through class-specific lessons, interactive models, explanations, activities, and quizzes.
+Main learning areas
+- External Body Parts
+- Internal Organs
+- Skeleton and Bones
+- Muscles
+- Human Body Systems
+- Five Senses
+- Healthy Body and Personal Care
+Core learner experience
+- Student opens Human Body Explorer from the existing dashboard.
+- The application reads the student's class and preferred language from the existing profile/settings.
+- Student sees age-appropriate learning categories and recommended lessons.
+- Student selects a lesson and can explore a rotatable, zoomable model where supported.
+- Selecting a body part highlights it and opens a simple explanation, function, pronunciation, and related facts.
+- Student can switch between front, side, and back views where supported; reset view; zoom; and select a text-based body-part list.
+- Student completes an activity and a 10-question quiz.
+- Student sees score, explanations, corrections, and a retry/review option.
+- Completed lesson and quiz progress is saved using existing student progress infrastructure.
+- Existing Star/Fire rewards may be awarded according to established rules; do not create a competing currency or reward system.
+Class-level learning progression
+Classes	Learning level	Expected content
+1–2	Discover	Basic external body parts, five senses, simple functions, hygiene
+3–4	Understand	Body-part functions, major organs introduced simply, healthy habits
+5–6	Explore	Internal organs, bones, muscles, introductory body systems
+7–8	Explain	Organ systems, functions, interactions, basic scientific vocabulary
+9–10	Apply	More detailed anatomy and physiology, biological processes, health science
+
+
+The class bands are a content-design guide, not a claim about a particular state board syllabus. Map content to the curriculum used by the existing product and clearly label enrichment material.
+Skill 01 — Human Body Feature Architecture
+Objective
+Design a modular feature that fits the existing Pathana Sakthi architecture.
+Required work
+- Define the feature entry point, navigation, lesson catalogue, lesson player, model viewer, activity area, quiz, results, and progress states.
+- Reuse existing layouts, components, buttons, cards, icons, typography, spacing, modal patterns, and responsive breakpoints.
+- Establish clear boundaries between presentation, lesson content, model metadata, quiz logic, persistence, and progress/rewards.
+- Use existing route conventions and access-control patterns.
+- Define loading, empty, error, offline, unsupported-device, and completed states.
+- Make the feature responsive for mobile-first low-cost devices as well as desktop.
+- Keep the Human Body Explorer separate from the existing Body Safety & Awareness feature. The two may link to each other only where educationally appropriate and without merging their content or data.
+Deliverables
+- Architecture notes in the repository's documentation convention.
+- Route and component plan based on actual repository paths.
+- Data-flow description for lesson completion and quiz submission.
+- A concise implementation checklist.
+Acceptance criteria
+- Feature appears in the existing student experience without replacing the dashboard.
+- Existing navigation and routes continue to work.
+- The feature can be disabled or hidden using the project's established feature-flag/configuration pattern if one exists.
+Skill 02 — Repository Audit and Safe Integration
+Objective
+Understand the actual codebase before implementation.
+Audit checklist
+- Identify framework, language, package manager, build system, and supported runtime versions.
+- Inspect route definitions, navigation, authentication, role checks, and session handling.
+- Locate student profile fields for class, language, section, and student identifier.
+- Locate existing progress, quiz, reward, and analytics services.
+- Inspect database schema, migrations, API endpoints, storage conventions, and seed data.
+- Inspect existing localization files and language-switching behavior.
+- Inspect design system, shared components, icons, and responsive patterns.
+- Review current tests, linting, type-checking, and CI scripts.
+- Check existing 3D, canvas, chart, or media dependencies before proposing new packages.
+Rules
+- Do not overwrite existing files wholesale.
+- Prefer small, reviewable changes.
+- Do not rename or restructure unrelated modules.
+- Do not place secrets or service credentials in frontend code.
+- Do not add dependencies unless the repository lacks a suitable existing capability and the dependency is justified.
+- If a migration is required, make it reversible where the current migration system supports rollback.
+Deliverables
+- Repository audit summary.
+- Exact files to reuse and extend.
+- Proposed dependency changes, if any, with reasons.
+- Risks and compatibility notes.
+Acceptance criteria
+No implementation begins until the current architecture and integration points are understood.
+Skill 03 — 3D Anatomy Asset Planning and Blender Workflow
+Objective
+Prepare educational 3D anatomy assets suitable for children and progressively detailed learning.
+Asset requirements
+- Use anatomically credible, non-graphic, educational models.
+- Use age-appropriate simplified models for younger classes.
+- Older classes may access more detailed organ and system models, without graphic clinical imagery.
+- Ensure models are inclusive and respectful; avoid body-shaming, stereotypes, or unnecessary sexualization.
+- Use consistent naming for meshes, objects, materials, and selectable regions.
+- Separate body regions and organs where interaction requires independent selection.
+- Create clean pivots/origins and sensible scale.
+- Optimize polygon count, materials, textures, and draw calls for low-end devices.
+- Export in a web-friendly format such as GLB/ glTF when compatible with the current stack.
+- Include licenses and attribution for third-party assets.
+Blender workflow
+1. Inspect the source asset and license.
+2. Remove irrelevant hidden objects and unused materials.
+3. Name selectable meshes consistently.
+4. Set scale, origin, normals, and transforms.
+5. Create material groups with accessible contrast.
+6. Reduce geometry while preserving educational shape.
+7. Create separate exports or levels of detail when useful.
+8. Export GLB/glTF and validate in the target viewer.
+9. Record source, license, version, and intended class band.
+Acceptance criteria
+Assets load reliably, remain legible on supported devices, and can be selected independently where required. Never present an unverified model as medically exact.
+Skill 04 — Three.js / Existing 3D Viewer Integration
+Objective
+Build an interactive anatomy viewer using the project's current rendering stack.
+Implementation
+- First inspect whether Three.js, React Three Fiber, Drei, Babylon.js, or another viewer is already present.
+- Reuse the existing solution if it meets the requirements.
+- If no viewer exists, choose the smallest maintainable solution compatible with the project.
+- Support orbit/rotate, zoom, reset camera, and front/side/back views where appropriate.
+- Support selecting a mesh or body region and visually highlighting the selection.
+- Prevent accidental page scrolling or gesture conflicts on touch devices.
+- Provide loading progress, model-load errors, and retry behavior.
+- Dispose of geometries, materials, textures, renderers, and event listeners on unmount.
+- Avoid creating multiple render loops or leaking WebGL contexts.
+- Respect reduced-motion preferences and provide controls to pause animations.
+- Detect WebGL failure and fall back to a static illustration or accessible body-part list.
+Acceptance criteria
+The viewer is usable with mouse and touch, does not trap keyboard focus, and has a meaningful non-3D fallback.
+Skill 05 — Anatomy Model Interaction and Animation
+Objective
+Make anatomy exploration understandable without turning the experience into a game that distracts from learning.
+Requirements
+- Use short, purposeful animations to explain movement or function.
+- Provide play, pause, replay, and reset controls where animation is present.
+- Keep camera movement predictable; avoid sudden spins, flashing, or disorienting transitions.
+- Highlight the selected structure using a clear outline, tint, or focus indicator.
+- Provide a legend and a text label for each selectable structure.
+- Make selection state available to assistive technology.
+- Keep the selected structure synchronized between the 3D model and text/list navigation.
+- Ensure animation never blocks access to lesson text or quiz controls.
+Acceptance criteria
+Students can complete the lesson without using animation or 3D controls.
+Skill 06 — External Body Parts Learning
+Objective
+Teach visible body parts and their basic functions.
+Content coverage
+Depending on class level, include:
+- Head, hair, forehead, eyes, ears, nose, mouth, teeth, tongue, neck.
+- Shoulders, arms, elbows, wrists, hands, fingers, chest, abdomen, back.
+- Hips, legs, knees, ankles, feet, toes, skin.
+Lesson structure
+Each part should have:
+- Display name in the student's language.
+- Pronunciation/audio where supported.
+- Short class-appropriate explanation.
+- Main function.
+- Everyday example.
+- Optional related parts.
+- A simple visual highlight.
+- One or more check-for-understanding activities.
+Pedagogy
+- Classes 1–2: identify and name.
+- Classes 3–4: explain simple functions.
+- Classes 5–6: connect external parts to movement and senses.
+- Classes 7–8: explain relevant structures and functions.
+- Classes 9–10: use correct biological terminology where appropriate.
+Acceptance criteria
+Every listed body part has a reviewed label and age-appropriate explanation in each language that the release claims to support.
+Skill 07 — Internal Organs Learning
+Objective
+Introduce internal organs and explain their basic functions accurately.
+Core organs
+- Brain
+- Heart
+- Lungs
+- Liver
+- Stomach
+- Small intestine
+- Large intestine
+- Kidneys
+- Pancreas
+- Urinary bladder
+Add other structures only when supported by the curriculum and reviewed content.
+Content model
+For each organ store:
+- Stable identifier.
+- Display name and localized names.
+- Pronunciation/audio reference if available.
+- Body location in simple terms.
+- Main function.
+- Class-band explanation.
+- Related body system.
+- Model mesh/region identifier if available.
+- Source and review metadata.
+Safety and pedagogy
+- Do not imply that a simplified illustration is a complete anatomical representation.
+- Do not provide diagnosis, treatment, or personalized medical advice.
+- Explain that organs work together.
+- Avoid graphic depictions and frightening language.
+- For younger children, use simple analogies carefully and identify them as analogies.
+Acceptance criteria
+Organ names, locations, and functions are fact-checked and aligned with the selected curriculum.
+Skill 08 — Skeleton and Bones Learning
+Objective
+Teach the skeleton's structure and roles.
+Topics
+- Skeleton as the body's supporting framework.
+- Protection of important organs.
+- Movement with muscles and joints.
+- Skull, backbone/spine, rib cage, pelvis, arm and leg bones.
+- Joints and basic movement.
+- Bone health: nutrition, safe activity, and injury prevention at a general educational level.
+Class progression
+- Younger students identify major bones and understand support/protection.
+- Middle classes learn basic bone groups, joints, and movement.
+- Older classes learn more detailed structure and functions appropriate to curriculum.
+Interactive activities
+- Identify major bones on a simplified skeleton.
+- Match bone groups to their protective or movement roles.
+- Arrange a basic skeleton label activity.
+- Explain why joints are needed.
+Acceptance criteria
+The content distinguishes bones, joints, and the skeleton accurately and does not encourage unsafe physical experiments.
+Skill 09 — Muscular System Learning
+Objective
+Explain how muscles help the body move and maintain posture.
+Topics
+- Muscles and movement.
+- Muscles working with bones and joints.
+- Voluntary and involuntary muscle concepts at suitable class levels.
+- Examples such as arm bending, walking, and breathing.
+- General muscle health and safe activity.
+Interactions
+- Show a simple movement animation.
+- Compare a simplified relaxed and contracted muscle representation where appropriate.
+- Link movement to the skeleton.
+- Offer a text explanation for every animation.
+Accuracy rules
+- Do not teach oversimplified or misleading claims as universal facts.
+- Do not prescribe exercise routines or medical rehabilitation.
+- Keep models educational and non-graphic.
+Acceptance criteria
+Students can explain at their level that muscles contribute to movement and work with other body structures.
+Skill 10 — Human Body Systems Learning
+Objective
+Teach how organs and structures work together in body systems.
+Systems
+- Skeletal
+- Muscular
+- Nervous
+- Circulatory
+- Respiratory
+- Digestive
+- Urinary/excretory
+Add other systems only when curriculum scope and reviewed content justify them.
+Lesson pattern
+For each system:
+1. What the system does.
+2. Main organs or structures.
+3. How the parts work together.
+4. A simple everyday example.
+5. A labelled diagram or model layer.
+6. A short recap and assessment.
+Inter-system connections
+Explain age-appropriately that:
+- Respiratory and circulatory systems work together to deliver oxygen.
+- Skeletal and muscular systems work together for movement.
+- Nervous system helps coordinate body activities.
+- Digestive system processes food and absorbs nutrients.
+- Urinary system helps remove wastes and regulate water and salts.
+Acceptance criteria
+System explanations are coherent, avoid false one-organ/one-function simplifications, and are validated by a science reviewer.
+Skill 11 — Five Senses Interactive Learning
+Objective
+Teach sight, hearing, smell, taste, and touch and the body structures associated with them.
+Topics
+- Eyes and sight.
+- Ears and hearing and balance where appropriate.
+- Nose and smell.
+- Tongue and taste.
+- Skin and touch.
+Activities
+- Match sense to body part.
+- Match a safe everyday example to a sense.
+- Identify the body part on the model.
+- Answer scenario-based questions.
+Accessibility
+Do not make essential learning depend on a student's ability to see, hear, smell, taste, or touch. Provide equivalent text descriptions and non-sensory alternatives. Do not ask students to taste, smell, or touch unknown substances.
+Acceptance criteria
+All activities are safe, inclusive, and usable without requiring students to perform physical sensory tests.
+Skill 12 — Class-wise Science Curriculum and Differentiation
+Objective
+Adapt content depth, vocabulary, activities, and assessments to Classes 1–10.
+Rules
+- Use the student's existing class field.
+- Keep the same scientific concept consistent across grades while changing depth and vocabulary.
+- Provide short explanations and optional deeper explanations where suitable.
+- Avoid presenting enrichment as mandatory syllabus content.
+- Map lessons to the curriculum selected by the product owner.
+- Include learning objectives and prerequisites.
+- Avoid age-inappropriate detail.
+- Do not assume every school follows the same board or textbook.
+Suggested structure
+Each lesson should define:
+- lessonId
+- topicId
+- classMin and classMax or explicit class mapping
+- learning objectives
+- prerequisites
+- localized title and summary
+- explanation blocks
+- activity references
+- quiz reference
+- estimated duration
+- content version
+- review status
+Use the repository's actual data conventions rather than blindly copying these field names.
+Acceptance criteria
+A student sees content appropriate to their stored class, and a content editor can verify the class mapping.
+Skill 13 — Anatomy Content Research and Validation
+Objective
+Prevent incorrect, misleading, or unsupported anatomy and physiology content.
+Process
+- Use reputable educational, academic, government, or recognized health-science references.
+- Prefer sources suitable for the learner's curriculum and age.
+- Verify names, locations, functions, and system relationships.
+- Record source URL/title, access or review date, reviewer, and content version where possible.
+- Separate established facts from simplified analogies.
+- Flag content requiring subject-matter review.
+- Do not use generated text as the sole source of scientific truth.
+- Do not copy copyrighted textbook passages or illustrations without permission.
+Content review states
+Use a workflow such as draft, needs-review, approved, and retired if compatible with the existing content management system.
+Acceptance criteria
+No unreviewed or placeholder scientific statement is shipped as approved learning content.
+Skill 14 — Lesson Information Panels, Search, and Navigation
+Objective
+Help students find and understand body parts and lessons.
+Requirements
+- Provide searchable or browsable lesson categories.
+- Use simple search terms and localized aliases.
+- Selecting a search result opens the correct lesson and highlights the relevant model region when available.
+- Information panels show name, pronunciation, function, class-level explanation, related lesson, and source/review indicator if appropriate.
+- Provide clear back navigation and breadcrumbs where the app uses them.
+- Preserve the student's lesson state when moving between model and explanation.
+- Offer a text-based index as an alternative to model interaction.
+Acceptance criteria
+Search and category navigation are keyboard accessible, localized, and do not reveal content outside the student's access scope.
+Skill 15 — Interactive Learning Activities
+Objective
+Reinforce understanding through safe, age-appropriate activities.
+Activity types
+- Identify a highlighted body part.
+- Match body part to function.
+- Match organ to body system.
+- Label a simplified diagram.
+- Arrange steps in a biological process where curriculum appropriate.
+- True/false understanding checks.
+- Drag-and-drop only when an accessible click/tap alternative exists.
+Design rules
+- Provide clear instructions and examples.
+- Avoid speed-only scoring.
+- Do not penalize students for using accessible alternatives.
+- Give helpful feedback and explanations.
+- Allow retry and practice.
+- Store only the minimum activity result needed for learning progress.
+Acceptance criteria
+Every activity has instructions, feedback, keyboard/touch support, and a non-drag interaction alternative.
+Skill 16 — Ten-Question Quiz and Assessment
+Objective
+Provide a reliable 10-question assessment for each selected topic or quiz attempt.
+Requirements
+- Use 10 questions per standard quiz attempt unless the product owner explicitly configures a different assessment.
+- Select questions appropriate to the student's class and language.
+- Support question types such as multiple choice, identify-from-image/model, matching, and true/false where accessible.
+- Every model/image question must have an equivalent text description or accessible alternative.
+- Randomize question order or options only when it does not undermine accessibility or content sequencing.
+- Prevent duplicate submissions and accidental double scoring.
+- Show score, correct answers, explanations, and topics to review.
+- Offer retry without erasing prior valid history.
+- Store quiz version and question identifiers so historical results remain interpretable.
+- Do not expose answer keys before submission.
+Suggested scoring
+Use the existing scoring conventions. If none exist, define a transparent score out of 10 and percentage. Do not silently change existing platform grading.
+Acceptance criteria
+A quiz attempt is saved once, results are reproducible from stored question/answer data, and feedback teaches rather than shames.
+Skill 17 — Telugu, English, Hindi Localization and Audio
+Objective
+Deliver a consistent multilingual learning experience.
+Requirements
+- Follow the existing localization framework.
+- Support Telugu, English, and Hindi for all interface and lesson content included in the release.
+- Use reviewed translations for scientific terms.
+- Maintain consistent terminology across body parts, systems, quizzes, and feedback.
+- Provide pronunciation audio only where reviewed recordings or approved text-to-speech are available.
+- Provide captions/transcripts for audio.
+- Never autoplay loud audio; provide play/pause and volume controls.
+- Use a clear fallback when a translation or audio asset is unavailable.
+- Do not silently substitute an incorrect translation.
+Acceptance criteria
+The learner can change language using the existing language control, and all visible feature content follows that setting.
+Skill 18 — Student Progress, Completion, and Existing Rewards
+Objective
+Track meaningful learning progress and integrate with current Pathana Sakthi rewards.
+Track only what is necessary
+- Lesson started/completed.
+- Activity completion where useful.
+- Quiz attempt, score, and timestamp.
+- Topic-level mastery or review-needed state if the platform already supports it.
+- Content version.
+Rules
+- Do not award mastery for opening a page, viewing a model, or spending time alone.
+- Use existing Star/Fire reward logic and limits.
+- Avoid duplicate reward grants on refresh or repeated submissions.
+- Make writes idempotent where possible.
+- Students may view their own progress.
+- Faculty/teacher access must follow existing assigned-student and role permissions.
+- Admin access must follow existing administrative permissions.
+- Do not create a new leaderboard or public ranking unless explicitly requested.
+Acceptance criteria
+Progress persists correctly, rewards cannot be duplicated by retrying requests, and access is correctly scoped.
+Skill 19 — Accessibility, Performance, and Low-Connectivity Support
+Objective
+Make the feature usable on low-cost phones, variable networks, and assistive technologies.
+Accessibility
+- Semantic headings, buttons, labels, and landmarks.
+- Keyboard navigation and visible focus.
+- Screen-reader names and descriptions for model controls.
+- Text/list alternative for every 3D lesson.
+- Captions/transcripts for audio.
+- Sufficient color contrast; never use color alone to communicate selection or correctness.
+- Respect reduced-motion settings.
+- Large touch targets and responsive layouts.
+- Avoid flashing, excessive movement, and time pressure.
+Performance
+- Lazy-load the feature route and 3D viewer.
+- Load only the model and textures needed for the current lesson.
+- Compress and cache assets using existing infrastructure.
+- Use model levels of detail or simplified assets for low-powered devices.
+- Avoid blocking the initial dashboard render.
+- Show loading and retry states.
+- Provide static/2D fallback if WebGL is unavailable.
+Offline and poor network
+- Follow the application's existing offline/cache architecture.
+- Cache only approved, versioned learning content and assets.
+- Clearly distinguish saved/offline progress from synced progress.
+- Queue progress updates safely if offline support exists; avoid silent data loss.
+- Do not promise offline operation unless implemented and tested.
+Acceptance criteria
+The dashboard remains responsive, the feature degrades gracefully, and essential learning is not blocked by 3D support or network quality.
+Skill 20 — Child Safety, Privacy, Security, and QA
+Objective
+Protect student data and verify the complete feature.
+Child safety and privacy
+- Use the existing authenticated identity and role system.
+- Enforce authorization on the server/API, not only by hiding UI controls.
+- Students can access only their own records.
+- Teachers/faculty can access only students assigned to them under existing rules.
+- Admins follow the existing admin permission model.
+- Validate all incoming identifiers and payloads.
+- Do not collect camera, microphone, biometric, location, or unrelated personal data.
+- Do not include advertising, external tracking, or unapproved third-party scripts in the learning experience.
+- Avoid public student profiles, public scores, and public leaderboards.
+- Do not provide medical diagnosis or treatment advice.
+- Provide a clear educational disclaimer: content is for learning and is not a substitute for professional medical advice.
+- Keep error messages free of sensitive student information.
+QA test plan
+Test:
+- Student, faculty/teacher, and admin role boundaries.
+- Class and language selection.
+- Every category and lesson route.
+- 3D model load, selection, camera controls, reset, and cleanup.
+- WebGL unavailable fallback.
+- Keyboard and screen-reader alternatives.
+- Quiz with 10 questions, scoring, review, retry, and duplicate submission protection.
+- Progress persistence and reward idempotency.
+- Telugu, English, and Hindi content.
+- Mobile, tablet, and desktop layouts.
+- Slow network, failed asset, empty content, and API error states.
+- Existing dashboard, authentication, routes, rewards, and other features for regression.
+- Database migration and rollback where applicable.
+Acceptance criteria
+All critical tests pass. Known limitations are documented. No unauthorized data access, duplicate rewards, broken existing routes, or unreviewed scientific content remains.
+Recommended implementation sequence
+1. Read this entire document and audit the repository.
+2. Produce a short architecture/integration plan with actual repository paths.
+3. Confirm the existing class, language, progress, quiz, and reward sources of truth.
+4. Implement the feature route and dashboard entry using existing UI conventions.
+5. Build the content model and class-wise lesson catalogue.
+6. Implement accessible lesson pages and text-based navigation first.
+7. Add the 3D viewer and fallback, reusing existing dependencies where possible.
+8. Add body-part, organ, skeleton, muscle, systems, and five-senses lessons.
+9. Add activities and the 10-question quiz flow.
+10. Add localization and reviewed audio support.
+11. Integrate progress and existing rewards.
+12. Apply privacy, authorization, accessibility, and performance checks.
+13. Run tests, lint, type checks, and production build.
+14. Provide a final implementation report.
+Required final report from Claude Code
+At completion, report:
+- Features implemented.
+- Actual routes and files changed.
+- Components/services/data models added or reused.
+- Any database migrations and how to apply/rollback them.
+- 3D assets used, their source/license, and fallback behavior.
+- Class-wise and language coverage.
+- Quiz and progress behavior.
+- Accessibility and child-safety measures.
+- Tests and commands actually run, with pass/fail results.
+- Known limitations and recommended next steps.
+Important: If the repository lacks required data, assets, translations, or curriculum references, do not fabricate them. Build a clearly marked content structure, identify the missing inputs, and keep unreviewed content out of production.

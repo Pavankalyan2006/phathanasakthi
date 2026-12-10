@@ -27,6 +27,7 @@ import {
   LayoutDashboard,
   BookA,
   Dumbbell,
+  HeartPulse,
   UserRound,
   Info,
 } from 'lucide-react';
@@ -182,6 +183,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           { id: 'my-progress', label: 'My progress', route: 'student_profile' as AppViewRoute, icon: UserRound },
           { id: 'word-dictionary', label: 'Word Dictionary', route: 'dictionary' as AppViewRoute, icon: BookA },
           { id: 'exercises', label: 'Exercises', route: 'exercises' as AppViewRoute, icon: Dumbbell },
+          { id: 'human-body', label: 'Human Body', route: 'human_body' as AppViewRoute, icon: HeartPulse },
           { id: 'voice-setup', label: 'Voice Setup', route: 'voice_setup' as AppViewRoute, icon: Mic },
         ]
       : []),

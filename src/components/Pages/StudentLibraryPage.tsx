@@ -8,6 +8,8 @@ import { EasyHome } from '../easy/EasyHome';
 import { LanguageSwitch } from '../easy/EasyBits';
 import { BodySafetyButton } from '../bodySafety/ShieldHeartIcon';
 import { GeographyButton } from '../geography/GlobeIcon';
+import { HumanBodyButton, HumanBodyIcon } from '../humanBody/HumanBodyIcon';
+import { hb } from '../../data/humanBody/strings';
 import { isEasy, kidPrefs, uiLangOf } from '../../services/kidPrefs';
 import { t as ui } from '../../data/uiStrings';
 
@@ -100,6 +102,7 @@ interface StudentLibraryPageProps {
   onOpenLab?: (chapterId: string) => void;
   onOpenBodySafety?: () => void;
   onOpenGeography?: () => void;
+  onOpenHumanBody?: () => void;
 }
 
 
@@ -142,6 +145,7 @@ export const StudentLibraryPage: React.FC<
   onOpenLab,
   onOpenBodySafety,
   onOpenGeography,
+  onOpenHumanBody,
 }) => {
   // Subjects for this child's class, plus any subject a teacher has
   // published a book for in this class.
@@ -248,6 +252,7 @@ export const StudentLibraryPage: React.FC<
         onOpenLab={onOpenLab}
         onOpenBodySafety={onOpenBodySafety}
         onOpenGeography={onOpenGeography}
+        onOpenHumanBody={onOpenHumanBody}
       />
     );
   }
@@ -647,6 +652,7 @@ export const StudentLibraryPage: React.FC<
                 >
                   🧸 {ui(uiLang, 'easyMode')}
                 </button>
+                {onOpenHumanBody && <HumanBodyButton id="btn-human-body" lang={uiLang} variant="dark" onClick={() => { soundEffects.playWordPop(); onOpenHumanBody(); }} />}
                 {onOpenGeography && <GeographyButton student={student} variant="dark" onOpen={onOpenGeography} />}
                 {onOpenBodySafety && <BodySafetyButton student={student} variant="dark" onOpen={onOpenBodySafety} />}
               </div>
@@ -664,6 +670,7 @@ export const StudentLibraryPage: React.FC<
               >
                 🧸 {ui(uiLang, 'easyMode')}
               </button>
+              {onOpenHumanBody && <HumanBodyButton id="btn-human-body-mobile" lang={uiLang} variant="dark" onClick={() => { soundEffects.playWordPop(); onOpenHumanBody(); }} />}
               {onOpenGeography && <GeographyButton student={student} variant="dark" id="btn-geography-mobile" onOpen={onOpenGeography} />}
               {onOpenBodySafety && <BodySafetyButton student={student} variant="dark" id="btn-body-safety-mobile" onOpen={onOpenBodySafety} />}
             </div>
@@ -1696,6 +1703,30 @@ export const StudentLibraryPage: React.FC<
                     <span className="block text-xs font-semibold text-stone-600 sm:text-sm">{et(uiLang, 'exercisesSay')}</span>
                   </span>
                   <span className="btn-3d shrink-0 bg-emerald-600 px-4 py-2 text-sm text-white">{et(uiLang, 'start')}</span>
+                </motion.button>
+              )}
+
+              {onOpenHumanBody && (
+                <motion.button
+                  id="btn-open-human-body"
+                  type="button"
+                  title={hb(uiLang, 'tooltip')}
+                  onClick={() => {
+                    soundEffects.playWordPop();
+                    onOpenHumanBody();
+                  }}
+                  whileHover={{ y: -4 }}
+                  whileTap={{ scale: 0.98 }}
+                  className="card-3d mt-4 flex w-full items-center gap-4 rounded-3xl border-2 border-sky-200 bg-gradient-to-r from-sky-50 via-white to-teal-50 p-4 text-left"
+                >
+                  <span aria-hidden="true" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white shadow sm:h-16 sm:w-16">
+                    <HumanBodyIcon size={42} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-base font-black text-stone-900 sm:text-lg">{hb(uiLang, 'pageTitle')}</span>
+                    <span className="block text-xs font-semibold text-stone-600 sm:text-sm">{hb(uiLang, 'pageSubtitle')}</span>
+                  </span>
+                  <span className="btn-3d shrink-0 bg-sky-600 px-4 py-2 text-sm text-white">{hb(uiLang, 'explore')}</span>
                 </motion.button>
               )}
 

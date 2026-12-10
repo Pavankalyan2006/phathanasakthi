@@ -9,6 +9,8 @@ import { LanguageSwitch, MitraSays, SayButton, useVoiceGuide } from './EasyBits'
 import { et } from '../../data/exercises/exerciseStrings';
 import { BodySafetyButton } from '../bodySafety/ShieldHeartIcon';
 import { GeographyButton } from '../geography/GlobeIcon';
+import { HumanBodyButton, HumanBodyIcon } from '../humanBody/HumanBodyIcon';
+import { hb } from '../../data/humanBody/strings';
 
 // The student home in easy mode, for children who can't read yet: big
 // pictures, one word each in the child's language, and Shakthi Mitra saying
@@ -36,7 +38,8 @@ export const EasyHome: React.FC<{
   onOpenLab?: (chapterId: string) => void;
   onOpenBodySafety?: () => void;
   onOpenGeography?: () => void;
-}> = ({ student, subjects, onOpenSubject, onOpenDictionary, onOpenExercises, onOpenRewardChest, onSelectStory, onOpenLab, onOpenBodySafety, onOpenGeography }) => {
+  onOpenHumanBody?: () => void;
+}> = ({ student, subjects, onOpenSubject, onOpenDictionary, onOpenExercises, onOpenRewardChest, onSelectStory, onOpenLab, onOpenBodySafety, onOpenGeography, onOpenHumanBody }) => {
   const lang = uiLangOf(student);
   const firstName = String(student.name || '').split(/\s+/)[0];
   const greeting = t(lang, 'hello', { name: firstName });
@@ -76,6 +79,7 @@ export const EasyHome: React.FC<{
             <span className="text-2xl leading-none">🔥</span>
             <span className="text-base font-black leading-tight">{student.streakDays || 0}</span>
           </button>
+          {onOpenHumanBody && <HumanBodyButton id="btn-human-body-easy" lang={lang} variant="easy" onClick={() => { soundEffects.playWordPop(); onOpenHumanBody(); }} />}
           {onOpenGeography && <GeographyButton student={student} variant="easy" onOpen={() => { soundEffects.playWordPop(); onOpenGeography(); }} />}
           {onOpenBodySafety && <BodySafetyButton student={student} variant="easy" onOpen={() => { soundEffects.playWordPop(); onOpenBodySafety(); }} />}
         </header>
@@ -140,6 +144,21 @@ export const EasyHome: React.FC<{
                 <span className="text-xl font-black text-stone-900">{et(lang, 'exercises')}</span>
               </button>
               <SayButton text={`${et(lang, 'exercises')}. ${et(lang, 'exercisesSay')}`} lang={lang} className="absolute right-2 top-2" />
+            </div>
+          )}
+          {onOpenHumanBody && (
+            <div className="relative">
+              <button
+                type="button"
+                id="easy-human-body"
+                title={hb(lang, 'tooltip')}
+                onClick={() => open(hb(lang, 'pageTitle'), onOpenHumanBody)}
+                className="easy-subject card-3d flex min-h-[150px] w-full flex-col items-center justify-center gap-2 rounded-[28px] bg-gradient-to-br from-sky-200 to-teal-300 p-3 shadow-md active:scale-[0.97]"
+              >
+                <HumanBodyIcon size={58} />
+                <span className="text-center text-lg font-black leading-tight text-stone-900">{hb(lang, 'tooltip')}</span>
+              </button>
+              <SayButton text={`${hb(lang, 'pageTitle')}. ${hb(lang, 'pageSubtitle')}`} lang={lang} className="absolute right-2 top-2" />
             </div>
           )}
         </div>

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { BarChart3, BookOpen, ClipboardList, Dumbbell, GraduationCap, Layers, Loader2, RefreshCw, School, Users } from 'lucide-react';
+import { BarChart3, BookOpen, ClipboardList, Dumbbell, GraduationCap, HeartPulse, Layers, Loader2, RefreshCw, School, Users } from 'lucide-react';
 import { backendApi, SchoolOverview } from '../../services/backendApi';
 import { soundEffects } from '../../services/soundEffects';
 import { ClassDashboard, ClassView } from '../TeacherDashboard/ClassDashboard';
@@ -14,12 +14,14 @@ import { downloadCsv } from '../../services/csv';
 import { SchoolExercisesPanel } from '../TeacherDashboard/SchoolExercisesPanel';
 import { ExercisesPanel } from '../TeacherDashboard/ExercisesPanel';
 import { ExerciseContentPanel } from '../TeacherDashboard/ExerciseContentPanel';
+import { HumanBodyTeacherPanel } from '../TeacherDashboard/HumanBodyTeacherPanel';
+import { HumanBodyAdminPanel } from '../TeacherDashboard/HumanBodyAdminPanel';
 
 interface SchoolAdminPageProps {
   onNavigate: (route: string) => void;
 }
 
-type AdminTab = 'overview' | 'registers' | 'classes' | 'teachers' | 'students' | 'books' | 'exercises';
+type AdminTab = 'overview' | 'registers' | 'classes' | 'teachers' | 'students' | 'books' | 'exercises' | 'human_body';
 const TABS: { id: AdminTab; label: string; icon: React.FC<{ className?: string }> }[] = [
   { id: 'overview', label: 'School overview', icon: BarChart3 },
   { id: 'registers', label: 'Registers & FLN', icon: ClipboardList },
@@ -28,6 +30,7 @@ const TABS: { id: AdminTab; label: string; icon: React.FC<{ className?: string }
   { id: 'students', label: 'Students & roll numbers', icon: Users },
   { id: 'books', label: 'Published books', icon: BookOpen },
   { id: 'exercises', label: 'Exercises (Yoga & Karate)', icon: Dumbbell },
+  { id: 'human_body', label: 'Human Body Explorer', icon: HeartPulse },
 ];
 
 const shortDay = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
@@ -306,6 +309,12 @@ export const SchoolAdminPage: React.FC<SchoolAdminPageProps> = () => {
             />
             <ExercisesPanel grade={grade} onSelectGrade={setGrade} />
             <ExerciseContentPanel />
+          </div>
+        )}
+        {tab === 'human_body' && (
+          <div className="space-y-6">
+            <HumanBodyTeacherPanel grade={grade} />
+            <HumanBodyAdminPanel />
           </div>
         )}
       </main>

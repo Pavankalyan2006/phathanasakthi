@@ -1,4 +1,4 @@
-﻿import express from "express";
+import express from "express";
 import path from "path";
 import fs from "fs";
 import { createHash, randomUUID } from "crypto";
@@ -21,6 +21,7 @@ import schoolRouter from "./server/schoolRoutes";
 import exerciseRouter from "./server/exerciseRoutes";
 import bodySafetyRouter from "./server/bodySafetyRoutes";
 import geographyRouter from "./server/geographyRoutes";
+import humanBodyRouter from "./server/humanBodyRoutes";
 import dictionaryRouter from "./server/dictionary";
 import { createTutorRouter } from "./server/tutorRoutes";
 import { createFlnRouter } from "./server/flnRoutes";
@@ -173,6 +174,7 @@ app.use("/api", schoolRouter);
 app.use("/api", exerciseRouter);
 app.use("/api", bodySafetyRouter);
 app.use("/api", geographyRouter);
+app.use("/api", humanBodyRouter);
 app.use("/api", createClassPlanRouter((prompt, options) => generateWithOllama(prompt, options as TextGenerationOptions)));
 app.use("/api", createTeacherAgentRouter((prompt, options) => generateWithOllama(prompt, options as TextGenerationOptions)));
 /* =========================================================

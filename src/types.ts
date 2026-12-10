@@ -645,6 +645,7 @@ export type AppViewRoute =
   | 'exercises'
   | 'body_safety'
   | 'geography'
+  | 'human_body'
   | 'voice_setup'
   | 'reader'
   | 'student_profile'

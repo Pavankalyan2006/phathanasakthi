@@ -39,6 +39,7 @@ import { WordDictionaryPage } from './components/Pages/WordDictionaryPage';
 import ExercisesPage from './components/exercises/ExercisesPage';
 import BodySafetyPage from './components/bodySafety/BodySafetyPage';
 const GeographyPage = React.lazy(() => import('./components/geography/GeographyPage'));
+const HumanBodyPage = React.lazy(() => import('./components/humanBody/HumanBodyPage'));
 
 import {
   markQuizBonus,
@@ -189,6 +190,8 @@ export default function App() {
       } else if (target === 'geography') {
         // Sub-pages (/geography/world, /geography/india) are kept by GeographyPage itself.
         path = window.location.pathname.startsWith('/geography') ? window.location.pathname : '/geography';
+      } else if (target === 'human_body') {
+        path = window.location.pathname.startsWith('/human-body') ? window.location.pathname : '/human-body';
       } else if (target === 'student_profile') {
         path = '/profile';
       } else if (target === 'reader') {
@@ -246,6 +249,10 @@ export default function App() {
       }
       if (path.startsWith('/geography')) {
         setCurrentRoute('geography');
+        return;
+      }
+      if (path.startsWith('/human-body')) {
+        setCurrentRoute('human_body');
         return;
       }
 
@@ -744,7 +751,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-stone-50 text-stone-900 flex flex-col font-sans selection:bg-amber-200">
-      {currentRoute !== 'reader' && (
+      {currentRoute !== 'reader' && (Boolean(session) || currentRoute !== 'human_body') && (
         <Navbar
           currentRoute={currentRoute}
           onNavigate={navigateTo}
@@ -798,6 +805,7 @@ export default function App() {
               onOpenExercises={() => navigateTo('exercises')}
               onOpenBodySafety={() => navigateTo('body_safety')}
               onOpenGeography={() => navigateTo('geography')}
+              onOpenHumanBody={() => navigateTo('human_body')}
               onOpenLab={handleOpenLab}
               stories={stories}
               student={currentStudent}
@@ -933,6 +941,23 @@ export default function App() {
               student={currentStudent}
               onBack={() => navigateTo('student_library')}
               onStudentChanged={refreshStudentState}
+            />
+          </React.Suspense>
+        )}
+
+        {currentRoute === 'human_body' && (
+          <React.Suspense
+            fallback={
+              <div className="flex h-64 items-center justify-center font-black text-sky-700">
+                Explore the Human Body…
+              </div>
+            }
+          >
+            <HumanBodyPage
+              student={currentStudent}
+              onBack={() => navigateTo('student_library')}
+              onOpenBodySafety={() => navigateTo('body_safety')}
+              onStarsUpdated={() => refreshStudentState()}
             />
           </React.Suspense>
         )}
