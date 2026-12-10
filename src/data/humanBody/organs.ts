@@ -559,7 +559,7 @@ export const INTERNAL_ORGANS: InternalOrgan[] = [
       },
     },
     relatedSystems: ['urinary', 'circulatory'],
-    layer: 'organs',
+    layer: 'urinary',
     animationMode: 'heartbeat',
     animationSteps: [
       {
@@ -929,7 +929,7 @@ export const INTERNAL_ORGANS: InternalOrgan[] = [
       },
     },
     relatedSystems: ['urinary', 'nervous'],
-    layer: 'organs',
+    layer: 'urinary',
     animationMode: 'idle',
     animationSteps: [
       {

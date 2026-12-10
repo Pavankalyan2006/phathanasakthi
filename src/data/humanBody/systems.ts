@@ -449,7 +449,7 @@ export const BODY_SYSTEMS: BodySystemInfo[] = [
   {
     id: 'urinary',
     name: { English: 'Urinary System', Telugu: 'మూత్ర (విసర్జన) వ్యవస్థ', Hindi: 'मूत्र (उत्सर्जन) तंत्र' },
-    layer: 'organs',
+    layer: 'urinary',
     animationMode: 'heartbeat',
     purpose: {
       English: 'Filters liquid waste from blood, maintains body water balance, and removes urine safely.',

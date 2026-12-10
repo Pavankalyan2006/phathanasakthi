@@ -216,6 +216,7 @@ export const LAYER_LABELS: Record<AnatomyLayer, Record<UiLang, string>> = {
   circulatory: { English: 'Circulatory', Telugu: 'రక్తప్రసరణ', Hindi: 'परिसंचरण' },
   respiratory: { English: 'Respiratory', Telugu: 'శ్వాసకోశ', Hindi: 'श्वसन तंत्र' },
   digestive: { English: 'Digestive', Telugu: 'జీర్ణ వ్యవస్థ', Hindi: 'पाचन तंत्र' },
+  urinary: { English: 'Urinary', Telugu: 'మూత్ర వ్యవస్థ', Hindi: 'मूत्र तंत्र' },
   organs: { English: 'Internal Organs', Telugu: 'అంతర్గత అవయవాలు', Hindi: 'आंतरिक अंग' },
 };
 

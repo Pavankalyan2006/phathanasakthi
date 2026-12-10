@@ -31,6 +31,9 @@ import {
 import type { Student } from '../../types';
 import type { UiLang } from '../../data/uiStrings';
 import { kidPrefs, setDeviceUiLang, uiLangOf } from '../../services/kidPrefs';
+import { kidSpeech } from '../../services/speechSynthesis';
+import { EXPLORER_TEXT as XT, fill, topicsFor, type ExplorerTopic } from '../../data/humanBody/explorer';
+import { FindOnModelGame } from './FindOnModelGame';
 import { authService } from '../../services/authService';
 import { STUDENT_UPDATED_EVENT } from '../../services/progressSync';
 import { LanguageSwitch } from '../easy/EasyBits';
@@ -277,9 +280,12 @@ export const HumanBodyPage: React.FC<HumanBodyPageProps> = ({
     }
   };
 
-  // Active section (null = Home with 6 cards) & active quiz mode
+  // Active section (null = Home with the topic cards) & active quiz mode
   const [activeSection, setActiveSection] = useState<SectionId | null>(null);
   const [quizCategory, setQuizCategory] = useState<SectionId | null>(null);
+  const [findOpen, setFindOpen] = useState(false);
+  const [labelMode, setLabelMode] = useState<'off' | 'selected' | 'all'>('selected');
+  const [heroLayer, setHeroLayer] = useState<AnatomyLayer>('external');
 
   // 3D vs 2D viewer state
   const [viewMode, setViewMode] = useState<'3d' | '2d'>(getInitialViewMode);
@@ -328,43 +334,23 @@ export const HumanBodyPage: React.FC<HumanBodyPageProps> = ({
   const [captionText, setCaptionText] = useState<string | null>(null);
   const speechActiveRef = useRef(false);
 
+  // Narration uses the app's own voice service (Sarvam's Indian voices, device voice offline).
   const stopNarration = () => {
     speechActiveRef.current = false;
     setSpeaking(false);
-    try {
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-      }
-    } catch {
-      /* ignore */
-    }
+    kidSpeech.stop();
   };
 
   const speakExplanation = (text: string) => {
     stopNarration();
     setCaptionText(text);
-    try {
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        const utter = new SpeechSynthesisUtterance(text);
-        utter.lang = lang === 'Telugu' ? 'te-IN' : lang === 'Hindi' ? 'hi-IN' : 'en-IN';
-        utter.rate = 0.94;
-        utter.onstart = () => {
-          speechActiveRef.current = true;
-          setSpeaking(true);
-        };
-        utter.onend = () => {
-          speechActiveRef.current = false;
-          setSpeaking(false);
-        };
-        utter.onerror = () => {
-          speechActiveRef.current = false;
-          setSpeaking(false);
-        };
-        window.speechSynthesis.speak(utter);
-      }
-    } catch {
+    speechActiveRef.current = true;
+    setSpeaking(true);
+    const done = () => {
+      speechActiveRef.current = false;
       setSpeaking(false);
-    }
+    };
+    void kidSpeech.speakText(text, lang, { onEnd: done }).catch(done);
   };
 
   useEffect(() => {
@@ -423,15 +409,20 @@ export const HumanBodyPage: React.FC<HumanBodyPageProps> = ({
   };
 
   // Open a section from Home card or switcher
-  const openSection = (sec: SectionId, initialItemId?: string) => {
+  const openSection = (
+    sec: SectionId,
+    initialItemId?: string,
+    opts?: { layer?: AnatomyLayer; anim?: AnimationMode }
+  ) => {
     stopNarration();
     setCaptionText(null);
     setQuizCategory(null);
+    setFindOpen(false);
     setActiveSection(sec);
     const card = SECTION_CARDS.find((c) => c.id === sec);
     if (card) {
-      setLayer(card.defaultLayer);
-      setAnimationMode(card.defaultAnim);
+      setLayer(opts?.layer ?? card.defaultLayer);
+      setAnimationMode(opts?.anim ?? card.defaultAnim);
     }
     setStepIndex(0);
     setPlaying(true);
@@ -599,6 +590,39 @@ export const HumanBodyPage: React.FC<HumanBodyPageProps> = ({
 
   const summary = useMemo(() => overallSummary(progress), [progress]);
 
+  // Every pickable part's name in the child's language, for labels pinned on the model and the hover name.
+  const partNames = useMemo(() => {
+    const names: Record<string, string> = {};
+    for (const p of EXTERNAL_BODY_PARTS) names[p.id] = tx(p.name, lang);
+    for (const o of INTERNAL_ORGANS) names[o.id] = tx(o.name, lang);
+    for (const s of SKELETON_MUSCLE_ITEMS) names[s.id] = tx(s.name, lang);
+    return names;
+  }, [lang]);
+
+  const topics = useMemo(() => topicsFor(classNum), [classNum]);
+
+  const openTopic = (t: ExplorerTopic) => openSection(t.section, t.itemId, { layer: t.layer, anim: t.anim });
+
+  // A tap on the landing model opens that part in its own section.
+  const openPartFromHero = (partId: string) => {
+    if (EXTERNAL_BODY_PARTS.some((p) => p.id === partId)) openSection('external', partId, { layer: 'external' });
+    else if (INTERNAL_ORGANS.some((o) => o.id === partId)) {
+      const organ = INTERNAL_ORGANS.find((o) => o.id === partId)!;
+      openSection('organs', partId, { layer: organ.layer, anim: organ.animationMode });
+    } else {
+      const sm = SKELETON_MUSCLE_ITEMS.find((s) => s.id === partId);
+      if (sm) openSection('skeleton', partId, { layer: sm.layer, anim: sm.animationMode });
+    }
+  };
+
+  const finishFindGame = (firstTry: number, total: number) => {
+    // Only a real result counts: at least two thirds found on the first try.
+    if (firstTry * 3 < total * 2) return;
+    const activityId = `find3d:${band}`;
+    const updated = recordActivityCompleted(progress, activityId);
+    if (updated !== progress) void persistProgress(updated, { activityId });
+  };
+
   const isItemStudied = (sec: SectionId, id: string): boolean => {
     if (sec === 'external') return progress.partsStudied.includes(id);
     if (sec === 'organs') return progress.organsLearned.includes(id);
@@ -618,7 +642,9 @@ export const HumanBodyPage: React.FC<HumanBodyPageProps> = ({
             <button
               type="button"
               onClick={() => {
-                if (quizCategory) {
+                if (findOpen) {
+                  setFindOpen(false);
+                } else if (quizCategory) {
                   setQuizCategory(null);
                 } else if (activeSection) {
                   stopNarration();
@@ -759,118 +785,207 @@ export const HumanBodyPage: React.FC<HumanBodyPageProps> = ({
           )}
         </div>
 
-        {/* ===================== HOME VIEW (6 LEARNING CARDS) ===================== */}
-        {activeSection === null && quizCategory === null && (
+        {/* ===================== FIND-IT GAME ===================== */}
+        {activeSection === null && quizCategory === null && findOpen && (
+          <FindOnModelGame
+            classNum={classNum}
+            lang={lang}
+            use3D={viewMode === '3d' && !webglFailed}
+            labels={partNames}
+            onFinish={finishFindGame}
+            onClose={() => setFindOpen(false)}
+          />
+        )}
+
+        {/* ===================== HOME VIEW (topic cards + live model) ===================== */}
+        {activeSection === null && quizCategory === null && !findOpen && (
           <div className="space-y-6" data-testid="human-body-home">
-            {/* Compact Learning Progress Hero */}
-            <section className="rounded-3xl border border-sky-200/80 bg-gradient-to-r from-sky-50 via-white to-emerald-50 p-5 shadow-sm">
-              <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
+            {/* Hero: the child, their progress, and a live 3D body to spin and tap */}
+            <section className="grid gap-4 overflow-hidden rounded-3xl border border-sky-200/80 bg-gradient-to-br from-sky-50 via-white to-violet-50 p-4 shadow-sm sm:p-6 lg:grid-cols-[1.1fr_1fr]">
+              <div className="flex min-w-0 flex-col justify-center gap-5">
                 <div>
-                  <p className="text-xs font-extrabold uppercase tracking-wider text-sky-700">
-                    {hb(lang, 'progressTitle')} · {tx(BAND_META[band].label, lang)}
+                  <p className="text-sm font-extrabold text-violet-700" data-testid="hb-greeting">
+                    {fill(XT.hello[lang], { name: (student?.name || '').split(' ')[0] || '🙂' })}
                   </p>
-                  <h2 className="mt-0.5 text-xl font-black text-slate-900 sm:text-2xl">
-                    {hb(lang, 'pageTitle')}
+                  <h2 className="mt-1 text-2xl font-black leading-tight text-slate-900 sm:text-3xl" data-testid="hb-heading">
+                    {XT.heading[lang]}
                   </h2>
-                  <p className="mt-1 max-w-2xl text-xs font-semibold text-slate-600 sm:text-sm">
-                    {tx(BAND_META[band].focus, lang)}
-                  </p>
+                  <p className="mt-1 text-sm font-semibold text-slate-600">{XT.subheading[lang]}</p>
+                  <div className="mt-3 flex flex-wrap gap-2 text-xs font-extrabold">
+                    <span className="rounded-full bg-white px-3 py-1 text-slate-700 ring-1 ring-slate-200" data-testid="hb-class">
+                      {fill(XT.classLabel[lang], { n: classNum })} · {tx(BAND_META[band].label, lang)}
+                    </span>
+                    <span className="rounded-full bg-white px-3 py-1 text-slate-700 ring-1 ring-slate-200">{XT.language[lang]}</span>
+                  </div>
+                  <p className="mt-2 max-w-xl text-xs font-semibold text-slate-500">{tx(BAND_META[band].focus, lang)}</p>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
-                  <div className="rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 text-center">
-                    <p className="text-xl font-black text-sky-700">{summary.overallPercent}%</p>
-                    <p className="text-[11px] font-bold text-slate-500">Overall</p>
-                  </div>
-                  <div className="rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 text-center">
-                    <p className="text-xl font-black text-emerald-700">
-                      {summary.partsStudiedCount + summary.organsLearnedCount}
-                    </p>
-                    <p className="text-[11px] font-bold text-slate-500">Parts Studied</p>
-                  </div>
-                  <div className="rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 text-center">
-                    <p className="text-xl font-black text-amber-600">{summary.quizzesPassed} / 6</p>
-                    <p className="text-[11px] font-bold text-slate-500">Quizzes</p>
-                  </div>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {[
+                    { v: `${summary.overallPercent}%`, l: XT.overall[lang], c: 'text-sky-700' },
+                    { v: `${summary.sectionsCompleted} / 6`, l: XT.lessonsDone[lang], c: 'text-violet-700' },
+                    { v: summary.partsStudiedCount + summary.organsLearnedCount, l: XT.partsStudied[lang], c: 'text-emerald-700' },
+                    { v: `${summary.quizzesPassed} / 6`, l: XT.quizzesPassed[lang], c: 'text-amber-600' },
+                  ].map((st) => (
+                    <div key={st.l} className="rounded-2xl border border-slate-200 bg-white px-3 py-2 text-center">
+                      <p className={`text-lg font-black ${st.c}`}>{st.v}</p>
+                      <p className="text-[11px] font-bold leading-tight text-slate-500">{st.l}</p>
+                    </div>
+                  ))}
                 </div>
+
+                <button
+                  type="button"
+                  data-testid="open-find-game"
+                  onClick={() => {
+                    stopNarration();
+                    setFindOpen(true);
+                  }}
+                  className="flex items-center gap-3 rounded-2xl bg-violet-600 px-4 py-3 text-left text-white shadow-sm transition hover:bg-violet-700 active:scale-[0.99]"
+                >
+                  <span className="text-2xl" aria-hidden="true">🎯</span>
+                  <span>
+                    <span className="block text-sm font-black">{XT.playFind[lang]}</span>
+                    <span className="block text-xs font-semibold text-violet-100">{XT.playFindBlurb[lang]}</span>
+                  </span>
+                </button>
+              </div>
+
+              <div className="flex min-w-0 flex-col gap-2">
+                <div className="relative h-[340px] overflow-hidden rounded-2xl border border-slate-200 bg-white sm:h-[400px]" data-testid="hero-model">
+                  {viewMode === '3d' && !webglFailed ? (
+                    <Suspense fallback={<div className="flex h-full items-center justify-center text-sm font-bold text-slate-500">{hb(lang, 'loading3d')}</div>}>
+                      <HumanAnatomy3D
+                        layer={heroLayer}
+                        selectedPartId={null}
+                        onSelectPart={openPartFromHero}
+                        cameraView="front"
+                        cameraCommand={{ type: 'view', seq: 0 }}
+                        animationMode={heroLayer === 'organs' ? 'heartbeat' : 'idle'}
+                        playing
+                        speed={1}
+                        stepIndex={0}
+                        restartToken={0}
+                        labels={partNames}
+                        labelMode="off"
+                        autoRotate
+                        onUnavailable={() => {
+                          setWebglFailed(true);
+                          setViewMode('2d');
+                        }}
+                      />
+                    </Suspense>
+                  ) : (
+                    <HumanAnatomy2D
+                      layer={heroLayer}
+                      selectedPartId={null}
+                      onSelectPart={openPartFromHero}
+                      cameraView="front"
+                      animationMode="idle"
+                      playing={false}
+                      lang={lang}
+                    />
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-xs font-extrabold text-slate-600">{XT.peek[lang]}</span>
+                  {(['external', 'skeleton', 'muscular', 'organs'] as AnatomyLayer[]).map((l) => (
+                    <button
+                      key={l}
+                      type="button"
+                      data-testid={`hero-layer-${l}`}
+                      aria-pressed={heroLayer === l}
+                      onClick={() => setHeroLayer(l)}
+                      className={`rounded-full px-3 py-1 text-xs font-extrabold transition ${
+                        heroLayer === l ? 'bg-sky-600 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-sky-50'
+                      }`}
+                    >
+                      {LAYER_LABELS[l][lang]}
+                    </button>
+                  ))}
+                </div>
+                <p className="text-xs font-semibold text-slate-500">{XT.spinHint[lang]}</p>
               </div>
             </section>
 
-            {/* 6 Interactive Learning Cards */}
-            <section className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3" data-testid="section-cards-grid">
-              {SECTION_CARDS.map((card) => {
-                const pct = sectionPercent(progress, card.id);
-                const studied = studiedCountForSection(progress, card.id);
-                const total = totalItemsForSection(card.id);
-                const best = progress.quizzes[card.id]?.bestScore;
-                return (
-                  <article
-                    key={card.id}
-                    data-testid={`section-card-${card.id}`}
-                    className={`flex flex-col justify-between rounded-3xl border bg-gradient-to-br p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${card.surface}`}
-                  >
-                    <div>
-                      <div className="flex items-start justify-between gap-3">
-                        <SectionPreviewArt kind={card.previewKind} />
-                        <div className="flex flex-col items-end gap-1">
-                          <span className="rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-extrabold text-slate-700 border border-slate-200">
-                            {tx(BAND_META[band].label, lang)}
-                          </span>
-                          {best !== null && best !== undefined && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-800">
-                              <Award className="h-3 w-3" /> {best}/10
+            {/* Eleven topics (A–K); the ones for the child's class come first and are marked */}
+            <section>
+              <h3 className="mb-3 text-lg font-black text-slate-900">{XT.topicsTitle[lang]}</h3>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" data-testid="section-cards-grid">
+                {[...topics]
+                  .sort((x, y) => Number(y.recommended) - Number(x.recommended))
+                  .map((t) => {
+                    const pct = sectionPercent(progress, t.section);
+                    const doneLesson = progress.lessonsRewarded.includes(t.section);
+                    const best = progress.quizzes[t.section]?.bestScore;
+                    const started = pct > 0 || progress.sectionsVisited.includes(t.section);
+                    return (
+                      <article
+                        key={t.id}
+                        data-testid={`topic-card-${t.id}`}
+                        className="group flex flex-col justify-between rounded-3xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+                        style={{ borderTopColor: t.accent, borderTopWidth: 4 }}
+                      >
+                        <div>
+                          <div className="flex items-start justify-between gap-2">
+                            <span
+                              aria-hidden="true"
+                              className="flex h-14 w-14 items-center justify-center rounded-2xl text-3xl transition group-hover:scale-110 group-hover:rotate-6"
+                              style={{ backgroundColor: `${t.accent}1a` }}
+                            >
+                              {t.emoji}
                             </span>
-                          )}
+                            <div className="flex flex-col items-end gap-1">
+                              {t.recommended && (
+                                <span className="rounded-full bg-violet-100 px-2.5 py-0.5 text-[11px] font-extrabold text-violet-800" data-testid={`recommended-${t.id}`}>
+                                  ★ {XT.recommended[lang]}
+                                </span>
+                              )}
+                              {doneLesson && (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-800">
+                                  <CheckCircle2 className="h-3 w-3" /> {XT.done[lang]}
+                                </span>
+                              )}
+                              {best !== null && best !== undefined && (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-800">
+                                  <Award className="h-3 w-3" /> {best}/10
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                          <h4 className="mt-3 text-base font-black text-slate-900">{t.title[lang]}</h4>
+                          <p className="mt-1 text-xs font-medium leading-relaxed text-slate-600">{t.blurb[lang]}</p>
                         </div>
-                      </div>
-
-                      <h3 className="mt-3 text-lg font-black text-slate-900">{tx(card.title, lang)}</h3>
-                      <p className="mt-1 text-xs font-medium leading-relaxed text-slate-600">
-                        {tx(card.description, lang)}
-                      </p>
-                    </div>
-
-                    <div className="mt-4 space-y-3">
-                      <div>
-                        <div className="mb-1 flex items-center justify-between text-[11px] font-bold text-slate-600">
-                          <span>
-                            {studied} / {total}
-                          </span>
-                          <span>{pct}%</span>
+                        <div className="mt-3 space-y-2.5">
+                          <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={t.title[lang]}>
+                            <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, backgroundColor: t.accent }} />
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => openTopic(t)}
+                              data-testid={`explore-btn-${t.id}`}
+                              className="flex-1 rounded-xl px-4 py-2.5 text-sm font-extrabold text-white shadow-sm transition hover:opacity-95 active:scale-[0.98]"
+                              style={{ backgroundColor: t.accent }}
+                            >
+                              {started ? XT.continue[lang] : XT.start[lang]}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setActiveSection(t.section);
+                                setQuizCategory(t.section);
+                              }}
+                              className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-extrabold text-slate-700 hover:bg-slate-50"
+                            >
+                              {hb(lang, 'quizTitle')}
+                            </button>
+                          </div>
                         </div>
-                        <div className="h-2 w-full overflow-hidden rounded-full bg-white/90 border border-slate-200/70">
-                          <div
-                            className="h-full rounded-full transition-all"
-                            style={{ width: `${pct}%`, backgroundColor: card.accent }}
-                          />
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => openSection(card.id)}
-                          data-testid={`explore-btn-${card.id}`}
-                          className="flex-1 rounded-xl px-4 py-2.5 text-sm font-extrabold text-white shadow-sm transition hover:opacity-95 active:scale-[0.98]"
-                          style={{ backgroundColor: card.accent }}
-                        >
-                          {hb(lang, 'explore')}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setActiveSection(card.id);
-                            setQuizCategory(card.id);
-                          }}
-                          className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-extrabold text-slate-700 hover:bg-slate-50"
-                        >
-                          Quiz
-                        </button>
-                      </div>
-                    </div>
-                  </article>
-                );
-              })}
+                      </article>
+                    );
+                  })}
+              </div>
             </section>
 
             {/* Footer Educational Disclaimer & Optional Body Safety Contextual Link */}
@@ -972,6 +1087,8 @@ export const HumanBodyPage: React.FC<HumanBodyPageProps> = ({
                           stepIndex={stepIndex}
                           restartToken={restartToken}
                           armFlex={armFlex}
+                          labels={partNames}
+                          labelMode={labelMode}
                           onUnavailable={() => {
                             setWebglFailed(true);
                             setViewMode('2d');
@@ -995,7 +1112,7 @@ export const HumanBodyPage: React.FC<HumanBodyPageProps> = ({
 
                 {/* Compact Control Deck (Layers, Camera, Animation) — NEVER overlaps canvas */}
                 <div className="space-y-3 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm">
-                  {/* 8 Anatomical Visualization Layers (preserves selection!) */}
+                  {/* 9 anatomical layers (the selection is kept when switching) */}
                   <div>
                     <p className="mb-1.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
                       {hb(lang, 'layersLabel')}
@@ -1018,6 +1135,27 @@ export const HumanBodyPage: React.FC<HumanBodyPageProps> = ({
                       ))}
                     </div>
                   </div>
+
+                  {/* Name labels pinned on the 3D model */}
+                  {viewMode === '3d' && !webglFailed && (
+                    <div className="flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-3">
+                      <span className="mr-1 text-[11px] font-extrabold uppercase text-slate-500">{XT.showLabels[lang]}:</span>
+                      {(['off', 'selected', 'all'] as const).map((m) => (
+                        <button
+                          key={m}
+                          type="button"
+                          aria-pressed={labelMode === m}
+                          data-testid={`labels-${m}`}
+                          onClick={() => setLabelMode(m)}
+                          className={`rounded-lg px-2.5 py-1.5 text-xs font-bold transition ${
+                            labelMode === m ? 'bg-violet-600 text-white shadow-sm' : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                          }`}
+                        >
+                          {m === 'off' ? XT.labelsOff[lang] : m === 'selected' ? XT.labelsSelected[lang] : XT.labelsAll[lang]}
+                        </button>
+                      ))}
+                    </div>
+                  )}
 
                   {/* Camera Views + Zoom + Reset */}
                   <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">

@@ -22,6 +22,12 @@ export interface HumanAnatomy3DProps {
   restartToken: number;
   armFlex?: number; // 0 (relaxed) to 1 (contracted) for skeleton/muscle demo
   onUnavailable?: () => void;
+  /** Names to pin on the model (part id → name in the child's language). Also used for the hover tooltip. */
+  labels?: Record<string, string>;
+  /** 'selected' pins only the selected part's name; 'all' pins every visible named part. */
+  labelMode?: 'off' | 'selected' | 'all';
+  /** Turn slowly until the child touches the model (landing page). */
+  autoRotate?: boolean;
 }
 
 const CAMERA_PRESETS: Record<CameraView, { pos: [number, number, number]; target: [number, number, number] }> = {
@@ -102,7 +108,14 @@ export const HumanAnatomy3D: React.FC<HumanAnatomy3DProps> = ({
   restartToken,
   armFlex = 0,
   onUnavailable,
+  labels,
+  labelMode = 'selected',
+  autoRotate = false,
 }) => {
+  const labelsRef = useRef<{ labels?: Record<string, string>; mode: 'off' | 'selected' | 'all' }>({ labels, mode: labelMode });
+  labelsRef.current = { labels, mode: labelMode };
+  const autoRotateRef = useRef(autoRotate);
+  autoRotateRef.current = autoRotate;
   const hostRef = useRef<HTMLDivElement | null>(null);
   const onSelectRef = useRef(onSelectPart);
   onSelectRef.current = onSelectPart;
@@ -208,6 +221,13 @@ export const HumanAnatomy3D: React.FC<HumanAnatomy3DProps> = ({
     controls.maxPolarAngle = Math.PI * 0.82;
     controls.minPolarAngle = Math.PI * 0.14;
     controls.target.set(...CAMERA_PRESETS.front.target);
+    controls.autoRotateSpeed = 1.6;
+    const reducedMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let userTouched = false;
+    // Turning costs a frame every 16 ms: only on a real GPU, and only for the first 20 s.
+    const rotateUntil = performance.now() + 20000;
+    const mayRotate = () => autoRotateRef.current && !reducedMotion && !isSoftwareGl && !userTouched && performance.now() < rotateUntil;
+    controls.autoRotate = mayRotate();
     controls.update();
 
     // 4. Studio Pedestal (clean anatomical lab base)
@@ -797,6 +817,11 @@ export const HumanAnatomy3D: React.FC<HumanAnatomy3DProps> = ({
     urinaryGroup.add(bladder);
 
     // --- LAYER VISIBILITY & HIGHLIGHT MANAGEMENT ---
+    // Skin-layer meshes (also those inside the arm pivots) are not pickable or labelled on inside layers.
+    externalGroup.traverse((o) => {
+      o.userData.external = true;
+    });
+
     const applyLayerAndSelection = () => {
       const { layer: curLayer, selectedPartId: selId, animationMode: animMode } = stateRef.current;
 
@@ -815,7 +840,7 @@ export const HumanAnatomy3D: React.FC<HumanAnatomy3DProps> = ({
       circulatoryGroup.visible = curLayer === 'circulatory' || curLayer === 'organs';
       respiratoryGroup.visible = curLayer === 'respiratory' || curLayer === 'organs';
       digestiveGroup.visible = curLayer === 'digestive' || curLayer === 'organs';
-      urinaryGroup.visible = curLayer === 'organs';
+      urinaryGroup.visible = curLayer === 'organs' || curLayer === 'urinary';
 
       // Pulse orbs only visible during relevant animation modes
       nervePulse.visible = nervousGroup.visible && animMode === 'nervous';
@@ -861,6 +886,97 @@ export const HumanAnatomy3D: React.FC<HumanAnatomy3DProps> = ({
       requestRender();
     };
 
+    // Visible pickable meshes; on an inside layer the see-through skin can't be picked.
+    const isShown = (m: THREE.Object3D) => {
+      let obj: THREE.Object3D | null = m;
+      while (obj) {
+        if (!obj.visible) return false;
+        obj = obj.parent;
+      }
+      return true;
+    };
+    const visiblePickables = () => {
+      const curLayer = stateRef.current.layer;
+      return pickables.filter((m) => isShown(m) && !(curLayer !== 'external' && m.userData.external === true));
+    };
+    const pickAt = (clientX: number, clientY: number): string | null => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      const p = new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
+      raycaster.setFromCamera(p, camera);
+      const hits = raycaster.intersectObjects(visiblePickables(), false);
+      const partId = hits[0]?.object.userData.partId;
+      return typeof partId === 'string' ? partId : null;
+    };
+
+    // --- NAME LABELS pinned to the model (HTML over the canvas, placed every frame) ---
+    const labelLayer = document.createElement('div');
+    labelLayer.setAttribute('aria-hidden', 'true');
+    labelLayer.style.cssText = 'position:absolute;inset:0;pointer-events:none;overflow:hidden;';
+    host.appendChild(labelLayer);
+    const hoverTip = document.createElement('div');
+    hoverTip.setAttribute('aria-hidden', 'true');
+    hoverTip.dataset.testid = 'model-hover-name';
+    hoverTip.style.cssText =
+      'position:absolute;pointer-events:none;opacity:0;transition:opacity .12s;background:#0f172a;color:#fff;font:700 12px/1.2 system-ui,sans-serif;padding:4px 8px;border-radius:8px;white-space:nowrap;z-index:3;';
+    host.appendChild(hoverTip);
+    const labelEls = new Map<string, HTMLDivElement>();
+    const box = new THREE.Box3();
+    const center = new THREE.Vector3();
+    const camFlat = new THREE.Vector3();
+
+    const placeLabels = () => {
+      const { labels: names, mode } = labelsRef.current;
+      const sel = stateRef.current.selectedPartId;
+      const selIds = new Set(sel ? ID_ALIASES[sel] || [sel] : []);
+      const w = host.clientWidth;
+      const h = host.clientHeight;
+      const shownNow = new Set<string>();
+      if (names && mode !== 'off') {
+        const curLayer = stateRef.current.layer;
+        camFlat.set(camera.position.x, 0, camera.position.z).normalize();
+        for (const [pid, meshes] of partMeshes.entries()) {
+          const isSel = Boolean(sel && (pid === sel || selIds.has(pid)));
+          if (mode === 'selected' && !isSel) continue;
+          const name = names[pid] ?? (isSel && sel ? names[sel] : undefined);
+          if (!name) continue;
+          const vis = meshes.filter((m) => isShown(m) && !(curLayer !== 'external' && m.userData.external === true));
+          if (!vis.length) continue;
+          box.makeEmpty();
+          for (const m of vis) box.expandByObject(m);
+          box.getCenter(center);
+          // On the outside layer, hide names of parts on the far side of the body.
+          if (curLayer === 'external') {
+            const side = center.x * camFlat.x + center.z * camFlat.z;
+            if (side < -0.03) continue;
+          }
+          center.project(camera);
+          if (center.z > 1) continue;
+          const x = (center.x * 0.5 + 0.5) * w;
+          const y = (-center.y * 0.5 + 0.5) * h;
+          const key = isSel && sel ? `sel:${sel}` : pid;
+          if (shownNow.has(key)) continue;
+          shownNow.add(key);
+          let el = labelEls.get(key);
+          if (!el) {
+            el = document.createElement('div');
+            el.dataset.part = pid;
+            labelLayer.appendChild(el);
+            labelEls.set(key, el);
+          }
+          el.textContent = name;
+          el.style.cssText = isSel
+            ? `position:absolute;left:${x}px;top:${y}px;transform:translate(-50%,-140%);background:#0284c7;color:#fff;font:800 13px/1.2 system-ui,sans-serif;padding:4px 10px;border-radius:999px;box-shadow:0 4px 12px rgba(2,132,199,.35);white-space:nowrap;z-index:2;`
+            : `position:absolute;left:${x}px;top:${y}px;transform:translate(-50%,-50%);background:rgba(255,255,255,.88);color:#0f172a;border:1px solid #cbd5e1;font:700 10px/1.2 system-ui,sans-serif;padding:2px 6px;border-radius:6px;white-space:nowrap;`;
+        }
+      }
+      for (const [key, el] of labelEls) {
+        if (!shownNow.has(key)) {
+          el.remove();
+          labelEls.delete(key);
+        }
+      }
+    };
+
     // --- RAYCAST SELECTION (distinguish click vs orbit drag) ---
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
@@ -872,6 +988,8 @@ export const HumanAnatomy3D: React.FC<HumanAnatomy3DProps> = ({
       downY = e.clientY;
       targetCamPos = null; // User manual orbit cancels camera tween
       targetLookAt = null;
+      userTouched = true;
+      controls.autoRotate = false;
     };
 
     const onPointerUp = (e: PointerEvent) => {
@@ -880,31 +998,41 @@ export const HumanAnatomy3D: React.FC<HumanAnatomy3DProps> = ({
       const rect = renderer.domElement.getBoundingClientRect();
       pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-      raycaster.setFromCamera(pointer, camera);
+      const partId = pickAt(e.clientX, e.clientY);
+      if (partId) onSelectRef.current(partId);
+    };
 
-      // Filter only visible pickables; when internal layer active, prioritize internal organs over translucent shell
-      const curLayer = stateRef.current.layer;
-      const candidates = pickables.filter((m) => {
-        let obj: THREE.Object3D | null = m;
-        while (obj) {
-          if (!obj.visible) return false;
-          obj = obj.parent;
-        }
-        if (curLayer !== 'external' && m.parent === externalGroup) return false;
-        return true;
-      });
-
-      const hits = raycaster.intersectObjects(candidates, false);
-      if (hits.length > 0) {
-        const partId = hits[0].object.userData.partId;
-        if (typeof partId === 'string') {
-          onSelectRef.current(partId);
-        }
+    // Hover (mouse only): the part's name follows the pointer, so children can explore by looking.
+    let hoverFrame = 0;
+    const onPointerMove = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse' || e.buttons) {
+        hoverTip.style.opacity = '0';
+        return;
       }
+      cancelAnimationFrame(hoverFrame);
+      hoverFrame = requestAnimationFrame(() => {
+        const partId = pickAt(e.clientX, e.clientY);
+        const name = partId ? labelsRef.current.labels?.[partId] : undefined;
+        renderer.domElement.style.cursor = partId ? 'pointer' : 'grab';
+        if (!name) {
+          hoverTip.style.opacity = '0';
+          return;
+        }
+        const rect = host.getBoundingClientRect();
+        hoverTip.textContent = name;
+        hoverTip.style.left = `${e.clientX - rect.left + 14}px`;
+        hoverTip.style.top = `${e.clientY - rect.top - 10}px`;
+        hoverTip.style.opacity = '1';
+      });
+    };
+    const onPointerLeave = () => {
+      hoverTip.style.opacity = '0';
     };
 
     renderer.domElement.addEventListener('pointerdown', onPointerDown);
     renderer.domElement.addEventListener('pointerup', onPointerUp);
+    renderer.domElement.addEventListener('pointermove', onPointerMove);
+    renderer.domElement.addEventListener('pointerleave', onPointerLeave);
 
     // --- RENDER & ANIMATION LOOP (software-GL safe) ---
     let animPhase = 0;
@@ -995,8 +1123,14 @@ export const HumanAnatomy3D: React.FC<HumanAnatomy3DProps> = ({
         animPhase = (stateRef.current.stepIndex / 4) * 5.2 + 0.35;
       }
 
+      if (controls.autoRotate) {
+        if (mayRotate()) keepRunning = true;
+        else controls.autoRotate = false;
+      }
+
       applyAnimationFrame(animPhase);
       renderer.render(scene, camera);
+      placeLabels();
 
       if (keepRunning) {
         pendingRender = true;
@@ -1028,6 +1162,7 @@ export const HumanAnatomy3D: React.FC<HumanAnatomy3DProps> = ({
 
     apiRef.current = {
       applyProps: () => {
+        controls.autoRotate = mayRotate();
         applyLayerAndSelection();
         requestRender();
       },
@@ -1049,6 +1184,11 @@ export const HumanAnatomy3D: React.FC<HumanAnatomy3DProps> = ({
       controls.dispose();
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
       renderer.domElement.removeEventListener('pointerup', onPointerUp);
+      renderer.domElement.removeEventListener('pointermove', onPointerMove);
+      renderer.domElement.removeEventListener('pointerleave', onPointerLeave);
+      cancelAnimationFrame(hoverFrame);
+      labelLayer.remove();
+      hoverTip.remove();
       scene.traverse((obj) => {
         const mesh = obj as THREE.Mesh;
         if (mesh.geometry) mesh.geometry.dispose();
@@ -1070,7 +1210,7 @@ export const HumanAnatomy3D: React.FC<HumanAnatomy3DProps> = ({
   // Sync reactive props to Three.js scene
   useEffect(() => {
     apiRef.current?.applyProps();
-  }, [layer, selectedPartId, animationMode, playing, speed, stepIndex, armFlex]);
+  }, [layer, selectedPartId, animationMode, playing, speed, stepIndex, armFlex, labels, labelMode, autoRotate]);
 
   useEffect(() => {
     if (cameraCommand.seq > 0) {

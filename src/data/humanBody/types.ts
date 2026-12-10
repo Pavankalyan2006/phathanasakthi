@@ -17,6 +17,7 @@ export type AnatomyLayer =
   | 'circulatory'
   | 'respiratory'
   | 'digestive'
+  | 'urinary'
   | 'organs';
 
 export type CameraView = 'front' | 'back' | 'left' | 'right';
@@ -228,6 +229,7 @@ export const ANATOMY_LAYERS: AnatomyLayer[] = [
   'circulatory',
   'respiratory',
   'digestive',
+  'urinary',
   'organs',
 ];
 

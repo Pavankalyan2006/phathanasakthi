@@ -965,10 +965,24 @@ lazy). Opened from the "Learn Human Body" tile on the student home and the easy 
   native-speaker review has happened. Admins can change the status per section in the admin panel
   (`/api/admin/human-body/content`, audited in `humanBodyContentAudit`). Never mark it reviewed without a real review.
 - **3D model** (`three/HumanAnatomy3D.tsx`, plain three.js, lazy): a body built in code from simple shapes with
-  8 layers (external, skeleton, muscular, nervous, circulatory, respiratory, digestive, organs), front/back/side
+  9 layers (external, skeleton, muscular, nervous, circulatory, respiratory, digestive, urinary, organs), front/back/side
   cameras, zoom/reset, raycast selection and animations (heartbeat, breathing, digestion, muscle, nerve
   signal, joints) with play/pause/replay/restart/slow/step. **Not** an artist-made or licensed anatomical model.
   `HumanAnatomy2D.tsx` is the drawn fallback (no WebGL, or the 2D choice).
+  Name labels pinned on the model (`labels` + `labelMode` off / chosen part / all, HTML placed every frame; on
+  the outside layer names on the far side are hidden, on inside layers the see-through skin is neither labelled
+  nor pickable: `userData.external`), the part's name follows a mouse pointer, and `autoRotate` (landing only)
+  turns the body for 20 s on a real GPU (never under software GL or reduced motion: it kept SwiftShader busy).
+- **Landing** (`explorer.ts`, tested): "Explore the Amazing Human Body" with the child's first name, class and
+  language, progress, a live 3D body to spin and tap (a tap opens that part in its section; "look inside" chips
+  switch layer), and 11 topics A-K (`EXPLORER_TOPICS`: the 6 sections plus Muscles, Brain, Heart, Respiratory,
+  Digestive, which open a section already turned to their part, layer and animation). `RECOMMENDED` marks
+  "For your class" per band and sorts those first; nothing is hidden.
+- **Find it on the body** (`FindOnModelGame.tsx`, `buildFindRounds`): 6 parts per game from the band's pools
+  (Class 1-2 outside parts only … Class 9-10 organs, bones, muscles), said aloud; a wrong tap names what was
+  tapped, two misses light the right part, zoom buttons. 4+ of 6 on the first try records activity
+  `find3d:<band>` (no stars). Works on the drawing too (`isFound`: teeth count for mouth).
+- Narration uses `kidSpeech` (Sarvam's voices, device voice offline), not the browser's speechSynthesis.
 - **Quizzes** (`quizzes.ts` + `quizGenerated.ts`): 10 questions per attempt per section. 72 hand-written
   questions (only the child's band and the band just below, never above) plus questions made from the content
   itself, no AI: each item's explanation for the child's band becomes "Which … is this about?" with the name
@@ -984,7 +998,8 @@ lazy). Opened from the "Learn Human Body" tile on the student home and the easy 
   (`/api/teacher/human-body/:grade`, own school), admins manage content status; a student token gets 403 on
   both (checked 10 Dec).
 - Tested on 10 Dec in Chromium against the real Firestore: Class 1 and 5 desktop, Class 10 Pixel 7, all six
-  sections, layers, quiz with a model question, server score = browser score, Telugu quiz. Test attempts were
+  sections, the landing (Class 5 desktop 3D, Class 1 Pixel 7 drawing), a full find game (6/6, activity saved),
+  hover names, labels, the urinary layer, layers, quiz with a model question, server score = browser score, Telugu quiz. Test attempts were
   deleted afterwards. Not tested in the browser: the teacher/admin panels.
 
 ## Teacher Handbook and TLM library (1 Nov)

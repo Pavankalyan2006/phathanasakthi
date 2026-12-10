@@ -295,3 +295,44 @@ test('Quiz: 10 questions for every class, never above the class, different each 
   const hard = QUIZ_BANKS.organs.find((q) => q.minBand === 'c9_10');
   if (hard) assert.ok(!buildQuizFor('organs', 1, 0).some((q) => q.id === hard.id));
 });
+
+test('Explorer: eleven topics, each opening a real section/item, with a class plan for every band', async () => {
+  const { EXPLORER_TOPICS, RECOMMENDED, topicsFor, buildFindRounds, FIND_ROUNDS, isFound, EXPLORER_TEXT, fill } = await import('./explorer');
+  assert.equal(EXPLORER_TOPICS.length, 11);
+  assert.equal(new Set(EXPLORER_TOPICS.map((t) => t.id)).size, 11);
+  const allIds = new Set([
+    ...EXTERNAL_BODY_PARTS.map((p) => p.id),
+    ...INTERNAL_ORGANS.map((o) => o.id),
+    ...SKELETON_MUSCLE_ITEMS.map((s) => s.id),
+    ...BODY_SYSTEMS.map((s) => s.id),
+  ]);
+  for (const t of EXPLORER_TOPICS) {
+    assert.ok(SECTION_IDS.includes(t.section), t.id);
+    if (t.itemId) assert.ok(allIds.has(t.itemId), `${t.id}: ${t.itemId}`);
+    for (const lang of LANGS) assert.ok(t.title[lang].trim() && t.blurb[lang].trim(), `${t.id} ${lang}`);
+  }
+  for (const band of BODY_BANDS) assert.ok(RECOMMENDED[band].length >= 3, band);
+  // Class 1 starts with the outside of the body and the senses; Class 10 with systems.
+  assert.ok(topicsFor(1).find((t) => t.id === 'senses')!.recommended);
+  assert.ok(!topicsFor(1).find((t) => t.id === 'brain')!.recommended);
+  assert.ok(topicsFor(10).find((t) => t.id === 'systems')!.recommended);
+  for (const key of Object.keys(EXPLORER_TEXT) as Array<keyof typeof EXPLORER_TEXT>) {
+    for (const lang of LANGS) assert.ok(EXPLORER_TEXT[key][lang].trim(), `${key} ${lang}`);
+  }
+  assert.equal(fill(EXPLORER_TEXT.findPrompt.English, { name: 'Heart' }), 'Tap the Heart');
+
+  for (let classNum = 1; classNum <= 10; classNum++) {
+    const a = buildFindRounds(classNum, 0);
+    const b = buildFindRounds(classNum, 1);
+    assert.equal(a.length, FIND_ROUNDS, `class ${classNum}`);
+    assert.equal(new Set(a.map((r) => r.id)).size, FIND_ROUNDS);
+    assert.ok(a.map((r) => r.id).join() !== b.map((r) => r.id).join(), `class ${classNum}: same game twice`);
+    for (const r of a) {
+      assert.ok(allIds.has(r.id));
+      assert.ok(isFound(r.id, r.id));
+      if (classNum <= 2) assert.equal(r.layer, 'external', 'Class 1-2 finds outside parts only');
+    }
+  }
+  assert.ok(!isFound('heart', 'lungs'));
+  assert.ok(isFound('mouth', 'teeth') && !isFound('teeth', 'mouth'));
+});

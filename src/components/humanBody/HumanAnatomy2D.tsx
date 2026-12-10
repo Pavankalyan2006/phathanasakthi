@@ -287,7 +287,7 @@ export const HumanAnatomy2D: React.FC<Props> = ({
         )}
 
         {/* --- URINARY ORGANS --- */}
-        {layer === 'organs' && (
+        {(layer === 'organs' || layer === 'urinary') && (
           <g>
             <ellipse cx="136" cy="204" rx="7" ry="11" fill="#9f1239" stroke={strokeFor('kidneys', '#4c0519')} strokeWidth={strokeWFor('kidneys', 1.6)} {...regionProps('kidneys', 'Kidneys')} />
             <ellipse cx="184" cy="204" rx="7" ry="11" fill="#9f1239" stroke={strokeFor('kidneys', '#4c0519')} strokeWidth={strokeWFor('kidneys', 1.6)} {...regionProps('kidneys', 'Kidneys')} />
