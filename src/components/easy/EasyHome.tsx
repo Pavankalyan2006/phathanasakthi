@@ -8,8 +8,9 @@ import { TeacherMessagesCard } from '../TeacherMessagesCard';
 import { LanguageSwitch, MitraSays, SayButton, useVoiceGuide } from './EasyBits';
 import { et } from '../../data/exercises/exerciseStrings';
 import { BodySafetyButton } from '../bodySafety/ShieldHeartIcon';
-import { GeographyButton } from '../geography/GlobeIcon';
-import { HumanBodyButton, HumanBodyIcon } from '../humanBody/HumanBodyIcon';
+import { GlobeIcon } from '../geography/GlobeIcon';
+import { gs } from '../../data/geography/strings';
+import { HumanBodyIcon } from '../humanBody/HumanBodyIcon';
 import { hb } from '../../data/humanBody/strings';
 
 // The student home in easy mode, for children who can't read yet: big
@@ -79,8 +80,6 @@ export const EasyHome: React.FC<{
             <span className="text-2xl leading-none">🔥</span>
             <span className="text-base font-black leading-tight">{student.streakDays || 0}</span>
           </button>
-          {onOpenHumanBody && <HumanBodyButton id="btn-human-body-easy" lang={lang} variant="easy" onClick={() => { soundEffects.playWordPop(); onOpenHumanBody(); }} />}
-          {onOpenGeography && <GeographyButton student={student} variant="easy" onOpen={() => { soundEffects.playWordPop(); onOpenGeography(); }} />}
           {onOpenBodySafety && <BodySafetyButton student={student} variant="easy" onOpen={() => { soundEffects.playWordPop(); onOpenBodySafety(); }} />}
         </header>
 
@@ -146,19 +145,40 @@ export const EasyHome: React.FC<{
               <SayButton text={`${et(lang, 'exercises')}. ${et(lang, 'exercisesSay')}`} lang={lang} className="absolute right-2 top-2" />
             </div>
           )}
-          {onOpenHumanBody && (
-            <div className="relative">
-              <button
-                type="button"
-                id="easy-human-body"
-                title={hb(lang, 'tooltip')}
-                onClick={() => open(hb(lang, 'pageTitle'), onOpenHumanBody)}
-                className="easy-subject card-3d flex min-h-[150px] w-full flex-col items-center justify-center gap-2 rounded-[28px] bg-gradient-to-br from-sky-200 to-teal-300 p-3 shadow-md active:scale-[0.97]"
-              >
-                <HumanBodyIcon size={58} />
-                <span className="text-center text-lg font-black leading-tight text-stone-900">{hb(lang, 'tooltip')}</span>
-              </button>
-              <SayButton text={`${hb(lang, 'pageTitle')}. ${hb(lang, 'pageSubtitle')}`} lang={lang} className="absolute right-2 top-2" />
+          {(onOpenHumanBody || onOpenGeography) && (
+            <div className="col-span-2 grid grid-cols-1 gap-3 min-[340px]:grid-cols-2 sm:col-span-3 sm:grid-cols-3">
+              {onOpenHumanBody && (
+                <div className="relative">
+                  <button
+                    type="button"
+                    id="easy-human-body"
+                    data-testid="human-body-launcher"
+                    title={hb(lang, 'tooltip')}
+                    onClick={() => open(hb(lang, 'tooltip'), onOpenHumanBody)}
+                    className="easy-subject card-3d flex min-h-[150px] w-full flex-col items-center justify-center gap-2 rounded-[28px] bg-gradient-to-br from-sky-200 to-teal-300 p-3 shadow-md active:scale-[0.97]"
+                  >
+                    <HumanBodyIcon size={58} />
+                    <span className="text-center text-lg font-black leading-tight text-stone-900">{hb(lang, 'tooltip')}</span>
+                  </button>
+                  <SayButton text={`${hb(lang, 'tooltip')}. ${hb(lang, 'pageSubtitle')}`} lang={lang} className="absolute right-2 top-2" />
+                </div>
+              )}
+              {onOpenGeography && (
+                <div className="relative">
+                  <button
+                    type="button"
+                    id="easy-geography"
+                    data-testid="explore-maps-launcher"
+                    title={gs(lang, 'tooltip')}
+                    onClick={() => open(gs(lang, 'tooltip'), onOpenGeography)}
+                    className="easy-subject geo-dashboard-icon card-3d flex min-h-[150px] w-full flex-col items-center justify-center gap-2 rounded-[28px] bg-gradient-to-br from-blue-200 to-indigo-300 p-3 shadow-md active:scale-[0.97]"
+                  >
+                    <GlobeIcon className="h-[58px] w-[58px] drop-shadow-sm" />
+                    <span className="text-center text-lg font-black leading-tight text-stone-900">{gs(lang, 'tooltip')}</span>
+                  </button>
+                  <SayButton text={`${gs(lang, 'tooltip')}. ${gs(lang, 'subtitle')}`} lang={lang} className="absolute right-2 top-2" />
+                </div>
+              )}
             </div>
           )}
         </div>
