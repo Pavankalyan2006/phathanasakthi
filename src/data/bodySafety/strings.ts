@@ -143,6 +143,11 @@ export const BS_STRINGS = {
   stepQuiz: L('Quiz challenge', 'క్విజ్ సవాలు', 'क्विज़ चुनौती'),
   braveTitle: L('You are brave!', 'నువ్వు ధైర్యవంతురాలివి!', 'तुम बहादुर हो!'),
   braveText: L('Keep learning!', 'నేర్చుకుంటూ ఉండు!', 'सीखती रहो!'),
+  mode3d: L('3D', 'త్రీడీ', 'थ्री-डी'),
+  modeDrawing: L('Drawing', 'బొమ్మ', 'चित्र'),
+  modeLabel: L('How to show the body', 'శరీరాన్ని ఎలా చూపించాలి', 'शरीर कैसे दिखाएँ'),
+  dragHint: L('Drag to turn her around. Touch to learn.', 'తిప్పడానికి లాగు. నేర్చుకోవడానికి తాకు.', 'घुमाने के लिए खींचो। सीखने के लिए छुओ।'),
+  loading3d: L('Getting the model ready…', 'నమూనా సిద్ధమవుతోంది…', 'मॉडल तैयार हो रहा है…'),
   reviewNotice: L(
     'Teachers: this content still needs review by a child-safeguarding professional and fluent Telugu/Hindi educators before classroom use.',
     'టీచర్లకు: తరగతిలో వాడే ముందు ఈ విషయాన్ని బాలల రక్షణ నిపుణులు, తెలుగు/హిందీ బాగా వచ్చిన ఉపాధ్యాయులు సమీక్షించాలి.',

@@ -78,7 +78,7 @@ export function bodyGeometry(m: ClassModel): Geometry {
 }
 
 /** Half the width of the torso or skirt at height y (0 outside them). */
-function trunkHalfWidth(g: Geometry, y: number): number {
+export function trunkHalfWidth(g: Geometry, y: number): number {
   if (y < g.shoulderY || y > g.hem) return 0;
   if (y <= g.hipY) return g.shoulderW + (g.hipW - g.shoulderW) * ((y - g.shoulderY) / (g.hipY - g.shoulderY));
   return g.hipW + g.hipW * (g.skirtFlare - 1) * ((y - g.hipY) / Math.max(1, g.hem - g.hipY));
@@ -167,3 +167,36 @@ export function regionZones(m: ClassModel, view: View, id: RegionId): { zones: Z
       return { zones: [band(g.privateBottom, g.footY + 6, g.hipW * g.skirtFlare + 2)], center: { x: g.cx - g.hipW * 0.55, y: (g.kneeY + g.footY) / 2 } };
   }
 }
+
+/* ------------------------------------------------------------- 3D bands --- */
+
+/**
+ * The 3D girl's trunk is cut into horizontal bands, each split into a front
+ * and a back half, so a touch on a piece names its part directly and only
+ * that piece lights up. Heights are the drawing's (y grows downwards), so the
+ * flat drawing and the 3D model agree on where every part is.
+ */
+export interface TrunkBand {
+  y1: number;
+  y2: number;
+  front: RegionId;
+  back: RegionId;
+  /** Which outfit colour covers the band. */
+  cloth: 'top' | 'bottom';
+}
+
+export function trunkBands(m: ClassModel): TrunkBand[] {
+  const g = bodyGeometry(m);
+  // Frock, pinafore, kurta and kameez cover the hips with the top garment; a school skirt with the bottom one.
+  const hipCloth: TrunkBand['cloth'] = m.outfit === 'uniform_skirt' ? 'bottom' : 'top';
+  const bands: TrunkBand[] = [
+    { y1: g.shoulderY, y2: g.chestBottom, front: 'chest', back: 'back', cloth: 'top' },
+    { y1: g.chestBottom, y2: g.privateTop, front: 'tummy', back: 'back', cloth: 'top' },
+    { y1: g.privateTop, y2: g.privateBottom, front: 'private_front', back: 'bottom', cloth: hipCloth },
+  ];
+  if (g.hem > g.privateBottom + 1) bands.push({ y1: g.privateBottom, y2: g.hem, front: 'legs_feet', back: 'legs_feet', cloth: hipCloth });
+  return bands;
+}
+
+/** Whether the outfit has trousers (legs in the bottom colour) rather than bare legs under a skirt. */
+export const hasTrousers = (m: ClassModel) => m.outfit === 'kurta_pyjama' || m.outfit === 'salwar_dupatta';

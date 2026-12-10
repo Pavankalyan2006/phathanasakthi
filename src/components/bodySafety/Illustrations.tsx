@@ -1,5 +1,5 @@
 import React from 'react';
-import { useReducedMotion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 
 // Small pictures drawn in code (no image files): a girl hugging a heart for the
 // "Remember" card, a girl waving beside the quiz, the stars of "You are brave",
@@ -106,3 +106,60 @@ export const BraveStar: React.FC<{ className?: string }> = ({ className = 'h-16 
     <circle cx="43" cy="35" r="2.4" fill="#fb7185" opacity="0.5" />
   </svg>
 );
+
+/** A short burst of confetti (nothing under reduced motion). */
+export const Confetti: React.FC<{ count?: number }> = ({ count = 36 }) => {
+  const reduce = useReducedMotion();
+  const pieces = React.useMemo(
+    () =>
+      Array.from({ length: count }, (_, i) => ({
+        left: (i * 37) % 100,
+        delay: (i % 9) * 0.06,
+        dur: 1.4 + ((i * 13) % 10) / 10,
+        color: ['#f472b6', '#a78bfa', '#facc15', '#34d399', '#60a5fa'][i % 5],
+        rot: (i * 47) % 360,
+        size: 6 + (i % 4) * 2,
+      })),
+    [count]
+  );
+  if (reduce) return null;
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+      {pieces.map((p, i) => (
+        <motion.span
+          key={i}
+          className="absolute top-0 block rounded-sm"
+          style={{ left: `${p.left}%`, width: p.size, height: p.size * 0.6, background: p.color }}
+          initial={{ y: -20, rotate: p.rot, opacity: 1 }}
+          animate={{ y: 420, rotate: p.rot + 540, opacity: 0 }}
+          transition={{ duration: p.dur, delay: p.delay, ease: 'easeIn' }}
+        />
+      ))}
+    </div>
+  );
+};
+
+/** A count-up number (shows the final value at once under reduced motion). */
+export const CountUp: React.FC<{ to: number; id?: string; className?: string }> = ({ to, id, className }) => {
+  const reduce = useReducedMotion();
+  const [n, setN] = React.useState(reduce ? to : 0);
+  React.useEffect(() => {
+    if (reduce) {
+      setN(to);
+      return;
+    }
+    let i = 0;
+    setN(0);
+    const timer = window.setInterval(() => {
+      i += 1;
+      setN(i);
+      if (i >= to) window.clearInterval(timer);
+    }, 90);
+    return () => window.clearInterval(timer);
+  }, [to, reduce]);
+  return (
+    <span id={id} className={className}>
+      {n}
+    </span>
+  );
+};

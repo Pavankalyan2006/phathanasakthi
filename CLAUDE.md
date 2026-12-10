@@ -863,7 +863,21 @@ A body-safety and help-seeking lesson for girls' profiles, Class 1-10, at `/stud
   part is touched. Phones get a short answer under the picture with "Read more" (no auto-scroll, so
   the picture stays under the finger). Keyboard: focus the picture and use the arrow keys (top to
   bottom); a list of the parts is in the page for screen readers and appears only while it has focus.
-  **Not** a 3D or artist-made model.
+  This flat drawing is the fallback and the "✏️ Drawing" choice.
+- **3D girl** (`three/BodyModel3D.tsx`, plain three.js, lazy chunk; default when WebGL exists,
+  choice kept in `ps_bs_model`): built in code from toon-shaded shapes in each class's outfit, hair,
+  colours and the drawing's own proportions (`bodyGeometry`, trunk 0.86 slimmer). The trunk is cut
+  into bands with front and back halves (`trunkBands`, unit tested), so every piece carries its part
+  and a touch names it directly (raycast; a press that moves > 8 px is a drag, not a touch); the
+  touched part is tinted violet, outlined (inverted hull) and pulses, with a ripple where the finger
+  landed. Drag sideways to turn her all the way round (OrbitControls, no pan, limited tilt/zoom;
+  `touch-action: pan-y` so a vertical swipe still scrolls the page), Front/Back glide the camera,
+  the side facing the child updates the buttons; she turns round once to say hello, breathes,
+  sways and blinks (all off under reduced motion). Arrow keys work on the 3D area too. The model
+  column is sticky and top-aligned: centred, it jumped ~300 px down when the long panel opened.
+  Test hooks on `#bs-model-3d`: `data-selected`, `data-view`, `data-turning`, `__bsProject(id)`
+  (screen point of a part). **Not** an artist-made model. Motion: panel cards stagger in, quiz
+  questions slide in, ⭐ on a right answer, confetti (7+) and a count-up score, animated progress ring.
 - **Page layout** (as the owner's mock-up, 7 Dec): desktop (xl) four columns — Teacher Asha in a
   speech bubble + "Your class" (the five bands, the child's own highlighted; others are shown, not
   selectable) | the girl on a glowing round stage in a drawn room with Front/Back pills | "Selected
@@ -892,6 +906,53 @@ A body-safety and help-seeking lesson for girls' profiles, Class 1-10, at `/stud
 - **Needs before classroom use:** review by a child-safeguarding professional and native
   Telugu/Hindi educators; no teacher view of this progress exists yet. Tested on 7 Dec in Chromium
   (desktop + Pixel 7) against the real Firestore with Class 1, 5 and 10 girls and a Class 1 boy.
+
+## Explore the World (geography, Dec 2026)
+
+A world and India maps module for every student, Class 1-10, at `/geography` (home), `/geography/world`
+and `/geography/india` (route `geography`, `GeographyPage.tsx`, lazy chunk). A globe button
+(`GeographyButton` in `src/components/geography/GlobeIcon.tsx`, tooltip "Explore Maps") sits beside
+⭐/🔥 and the body-safety shield on the easy home and the normal home (desktop + mobile).
+- **Data is real, not drawn** (`scripts/geo/buildGeoData.mjs` → `public/geo/`, ~830 KB + 238 flags):
+  Natural Earth 5.2 `ne_10m_admin_0_countries_ind` (India's official point of view, public domain;
+  248 features incl. dependencies), DataMeet Admin2 India states/UTs (CC BY 4.0; 36 regions incl.
+  Telangana, Ladakh and the merged Dadra and Nagar Haveli and Daman and Diu), Census 2011 district totals
+  summed per state/UT (Telangana = its 10 districts, Ladakh = Leh + Kargil; the script throws unless the
+  sum is the official 1,210,854,977), World Bank SP.POP.TOTL via datahub (PDDL; latest year per
+  country, labelled international estimate), world-countries 5.1 (ODbL: capital, area, languages,
+  currency, borders), Natural Earth rivers / physical regions / marine areas / populated places,
+  flag-icons (MIT). Re-run the script with the source files (README in the script) to update. A Natural
+  Earth feature that is a small part of a country on the map (Ashmore and Cartier Is. → AUS) gets no
+  facts — it once inherited Australia's population — and abbreviated names ("Antigua and Barb.") use
+  `NAME_EN`. State areas are measured from the boundaries (`geoArea`, kind `map_measurement`),
+  neighbours from shared borders (`topojson.neighbors`).
+- **Every figure says what it is** (`FigureKind`): census / government estimate / international
+  estimate / educational approximation / map measurement / reference, with source and year, shown as a
+  badge in the panel. Nothing is invented; a missing value shows "No data".
+- **Content** (`src/data/geography/`, unit tested in `geography.test.ts`): 28 states + 8 UTs with
+  names and capitals in English/Telugu/Hindi (other details English), 7 continents, 5 oceans, notes for
+  24 countries, Telugu country names from `Intl.DisplayNames`, Hindi from Natural Earth. Five bands
+  (Class 1-2, 3-4, 5-6, 7-8, 9-10; `bands.ts`) each with their own objectives, words, lessons, which
+  fields a panel shows (population from Class 7) and quiz plan.
+- **Maps** (`src/components/geography/`): 3D globe (`three/Globe3D.tsx`, plain three.js: country
+  texture painted with d3 equirectangular, graticule, sun position for day/night, atmosphere, marker,
+  OrbitControls, raycast → lon/lat → `countryAt`; pauses off screen; `onUnavailable` → 2D), 2D world
+  (`WorldMap2D.tsx`, d3 Natural Earth projection, tiny countries as dots), India (`IndiaMap.tsx`, Mercator;
+  rivers, ranges, cities, neighbours, density layers). The mode switch keeps the selection. Search by
+  country/capital/state/city, country and state lists (keyboard / screen readers), compare two
+  countries or two states (numbers from Class 7), 🔊 reads a panel in the screen language.
+- **Quizzes** (`quiz.ts`, `GeoQuiz.tsx`): World and India, 10 questions per attempt from the band's
+  plan (map identification, capitals, continents, oceans, neighbours, direction, flags, rivers, state
+  capitals, coast, regions, Census population/area/density…), seeded, different on retake, explanation +
+  review.
+- **Progress** (`server/geographyRoutes.ts`): `GET /api/student/geography`,
+  `POST /api/student/geography/explore {items:[{kind,id}]}` (ids checked, ≤20 per call; batched from the
+  browser), `POST /api/student/geography/quiz {map, score}` → `geographyProgress/{studentId}` (explored
+  ids, lessons, attempts/last/best per map; reset when the class changes); 5 stars once per map for 7+/10.
+  The quiz score is reported by the browser (low stakes, as elsewhere). Never asks for location.
+- **Not done / needs review:** no 3D relief of India; world capitals, curated details and Natural
+  Earth physical names are English only; Telugu/Hindi texts need native review; World Bank figures are
+  estimates for 2025 and Census 2011 is old (no newer census) — both are labelled.
 
 ## Teacher Handbook and TLM library (1 Nov)
 

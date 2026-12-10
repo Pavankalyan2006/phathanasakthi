@@ -8,6 +8,7 @@ import { TeacherMessagesCard } from '../TeacherMessagesCard';
 import { LanguageSwitch, MitraSays, SayButton, useVoiceGuide } from './EasyBits';
 import { et } from '../../data/exercises/exerciseStrings';
 import { BodySafetyButton } from '../bodySafety/ShieldHeartIcon';
+import { GeographyButton } from '../geography/GlobeIcon';
 
 // The student home in easy mode, for children who can't read yet: big
 // pictures, one word each in the child's language, and Shakthi Mitra saying
@@ -34,7 +35,8 @@ export const EasyHome: React.FC<{
   onSelectStory: (story: Story) => void;
   onOpenLab?: (chapterId: string) => void;
   onOpenBodySafety?: () => void;
-}> = ({ student, subjects, onOpenSubject, onOpenDictionary, onOpenExercises, onOpenRewardChest, onSelectStory, onOpenLab, onOpenBodySafety }) => {
+  onOpenGeography?: () => void;
+}> = ({ student, subjects, onOpenSubject, onOpenDictionary, onOpenExercises, onOpenRewardChest, onSelectStory, onOpenLab, onOpenBodySafety, onOpenGeography }) => {
   const lang = uiLangOf(student);
   const firstName = String(student.name || '').split(/\s+/)[0];
   const greeting = t(lang, 'hello', { name: firstName });
@@ -74,6 +76,7 @@ export const EasyHome: React.FC<{
             <span className="text-2xl leading-none">🔥</span>
             <span className="text-base font-black leading-tight">{student.streakDays || 0}</span>
           </button>
+          {onOpenGeography && <GeographyButton student={student} variant="easy" onOpen={() => { soundEffects.playWordPop(); onOpenGeography(); }} />}
           {onOpenBodySafety && <BodySafetyButton student={student} variant="easy" onOpen={() => { soundEffects.playWordPop(); onOpenBodySafety(); }} />}
         </header>
 

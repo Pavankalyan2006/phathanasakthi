@@ -38,6 +38,7 @@ import { VoiceSetupPage } from './components/Pages/VoiceSetupPage';
 import { WordDictionaryPage } from './components/Pages/WordDictionaryPage';
 import ExercisesPage from './components/exercises/ExercisesPage';
 import BodySafetyPage from './components/bodySafety/BodySafetyPage';
+const GeographyPage = React.lazy(() => import('./components/geography/GeographyPage'));
 
 import {
   markQuizBonus,
@@ -185,6 +186,9 @@ export default function App() {
         path = window.location.pathname.startsWith('/exercises') ? window.location.pathname : '/exercises';
       } else if (target === 'body_safety') {
         path = '/student/body-safety';
+      } else if (target === 'geography') {
+        // Sub-pages (/geography/world, /geography/india) are kept by GeographyPage itself.
+        path = window.location.pathname.startsWith('/geography') ? window.location.pathname : '/geography';
       } else if (target === 'student_profile') {
         path = '/profile';
       } else if (target === 'reader') {
@@ -238,6 +242,10 @@ export default function App() {
       // Before the general /student routes.
       if (path.startsWith('/student/body-safety')) {
         setCurrentRoute('body_safety');
+        return;
+      }
+      if (path.startsWith('/geography')) {
+        setCurrentRoute('geography');
         return;
       }
 
@@ -789,6 +797,7 @@ export default function App() {
               onOpenDictionary={() => navigateTo('dictionary')}
               onOpenExercises={() => navigateTo('exercises')}
               onOpenBodySafety={() => navigateTo('body_safety')}
+              onOpenGeography={() => navigateTo('geography')}
               onOpenLab={handleOpenLab}
               stories={stories}
               student={currentStudent}
@@ -916,6 +925,16 @@ export default function App() {
             onBack={() => navigateTo('student_library')}
             onStudentChanged={refreshStudentState}
           />
+        )}
+
+        {currentRoute === 'geography' && (
+          <React.Suspense fallback={<div className="flex h-64 items-center justify-center font-black text-sky-700">🌍 …</div>}>
+            <GeographyPage
+              student={currentStudent}
+              onBack={() => navigateTo('student_library')}
+              onStudentChanged={refreshStudentState}
+            />
+          </React.Suspense>
         )}
 
         {currentRoute === 'body_safety' && (
