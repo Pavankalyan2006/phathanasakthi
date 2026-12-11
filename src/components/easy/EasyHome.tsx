@@ -1,3 +1,5 @@
+import { ds } from '../../data/diary/strings';
+import { DiaryIcon } from '../diary/diaryBits';
 import React from 'react';
 import { motion } from 'motion/react';
 import { Story, Student } from '../../types';
@@ -40,7 +42,8 @@ export const EasyHome: React.FC<{
   onOpenBodySafety?: () => void;
   onOpenGeography?: () => void;
   onOpenHumanBody?: () => void;
-}> = ({ student, subjects, onOpenSubject, onOpenDictionary, onOpenExercises, onOpenRewardChest, onSelectStory, onOpenLab, onOpenBodySafety, onOpenGeography, onOpenHumanBody }) => {
+  onOpenDiary?: () => void;
+}> = ({ student, subjects, onOpenSubject, onOpenDictionary, onOpenExercises, onOpenRewardChest, onSelectStory, onOpenLab, onOpenBodySafety, onOpenGeography, onOpenHumanBody, onOpenDiary }) => {
   const lang = uiLangOf(student);
   const firstName = String(student.name || '').split(/\s+/)[0];
   const greeting = t(lang, 'hello', { name: firstName });
@@ -145,10 +148,10 @@ export const EasyHome: React.FC<{
               <SayButton text={`${et(lang, 'exercises')}. ${et(lang, 'exercisesSay')}`} lang={lang} className="absolute right-2 top-2" />
             </div>
           )}
-          {(onOpenHumanBody || onOpenGeography) && (
+          {(onOpenHumanBody || onOpenGeography || onOpenDiary) && (
             <div className="col-span-2 grid grid-cols-1 gap-3 min-[340px]:grid-cols-2 sm:col-span-3 sm:grid-cols-3">
               {onOpenHumanBody && (
-                <div className="relative">
+                <div className="relative min-[340px]:col-span-2 sm:col-span-1">
                   <button
                     type="button"
                     id="easy-human-body"
@@ -177,6 +180,23 @@ export const EasyHome: React.FC<{
                     <span className="text-center text-lg font-black leading-tight text-stone-900">{gs(lang, 'tooltip')}</span>
                   </button>
                   <SayButton text={`${gs(lang, 'tooltip')}. ${gs(lang, 'subtitle')}`} lang={lang} className="absolute right-2 top-2" />
+                </div>
+              )}
+              {onOpenDiary && (
+                <div className="relative">
+                  <button
+                    type="button"
+                    id="easy-diary"
+                    data-testid="diary-launcher"
+                    title={ds(lang, 'cardTitle')}
+                    aria-label={`${ds(lang, 'cardTitle')}: ${ds(lang, 'cardSay')}`}
+                    onClick={() => open(ds(lang, 'cardTitle'), onOpenDiary)}
+                    className="easy-subject card-3d flex min-h-[150px] w-full flex-col items-center justify-center gap-2 rounded-[28px] bg-gradient-to-br from-amber-200 to-orange-300 p-3 shadow-md active:scale-[0.97]"
+                  >
+                    <DiaryIcon className="h-[58px] w-[58px] drop-shadow-sm" />
+                    <span className="text-center text-lg font-black leading-tight text-stone-900">{ds(lang, 'cardTitle')}</span>
+                  </button>
+                  <SayButton text={`${ds(lang, 'cardTitle')}. ${ds(lang, 'cardSay')}`} lang={lang} className="absolute right-2 top-2" />
                 </div>
               )}
             </div>

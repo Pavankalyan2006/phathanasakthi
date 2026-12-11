@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { BarChart3, BookOpen, ClipboardList, Dumbbell, GraduationCap, HeartPulse, Layers, Loader2, RefreshCw, School, Users } from 'lucide-react';
+import { AdminDiaryStats, TeacherDiaryPanel } from '../TeacherDashboard/TeacherDiaryPanel';
+import { ALL_GRADES } from '../../data/grades';
+import { BarChart3, BookOpen, ClipboardList, Dumbbell, GraduationCap, HeartPulse, Layers, Loader2, NotebookPen, RefreshCw, School, Users } from 'lucide-react';
 import { backendApi, SchoolOverview } from '../../services/backendApi';
 import { soundEffects } from '../../services/soundEffects';
 import { ClassDashboard, ClassView } from '../TeacherDashboard/ClassDashboard';
@@ -21,7 +23,7 @@ interface SchoolAdminPageProps {
   onNavigate: (route: string) => void;
 }
 
-type AdminTab = 'overview' | 'registers' | 'classes' | 'teachers' | 'students' | 'books' | 'exercises' | 'human_body';
+type AdminTab = 'overview' | 'registers' | 'classes' | 'teachers' | 'students' | 'books' | 'diary' | 'exercises' | 'human_body';
 const TABS: { id: AdminTab; label: string; icon: React.FC<{ className?: string }> }[] = [
   { id: 'overview', label: 'School overview', icon: BarChart3 },
   { id: 'registers', label: 'Registers & FLN', icon: ClipboardList },
@@ -29,6 +31,7 @@ const TABS: { id: AdminTab; label: string; icon: React.FC<{ className?: string }
   { id: 'teachers', label: 'Teachers', icon: GraduationCap },
   { id: 'students', label: 'Students & roll numbers', icon: Users },
   { id: 'books', label: 'Published books', icon: BookOpen },
+  { id: 'diary', label: 'School Diary', icon: NotebookPen },
   { id: 'exercises', label: 'Exercises (Yoga & Karate)', icon: Dumbbell },
   { id: 'human_body', label: 'Human Body Explorer', icon: HeartPulse },
 ];
@@ -299,6 +302,12 @@ export const SchoolAdminPage: React.FC<SchoolAdminPageProps> = () => {
           ))}
         {tab === 'students' && <RosterPanel grade={grade} onSelectGrade={setGrade} />}
         {tab === 'books' && <PublishedBooksPanel refreshKey={0} />}
+        {tab === 'diary' && (
+          <div className="space-y-6">
+            <AdminDiaryStats />
+            <TeacherDiaryPanel grade={grade} grades={ALL_GRADES} onSelectGrade={setGrade} headmaster />
+          </div>
+        )}
         {tab === 'exercises' && (
           <div className="space-y-6">
             <SchoolExercisesPanel

@@ -1,3 +1,5 @@
+import { ds } from '../../data/diary/strings';
+import { DiaryIcon } from '../diary/diaryBits';
 import React, { useEffect, useMemo, useState } from 'react';
 import { backendApi } from '../../services/backendApi';
 import { hubSubjectForReading } from '../../services/publishedReadingToStory';
@@ -104,6 +106,7 @@ interface StudentLibraryPageProps {
   onOpenBodySafety?: () => void;
   onOpenGeography?: () => void;
   onOpenHumanBody?: () => void;
+  onOpenDiary?: () => void;
 }
 
 
@@ -147,6 +150,7 @@ export const StudentLibraryPage: React.FC<
   onOpenBodySafety,
   onOpenGeography,
   onOpenHumanBody,
+  onOpenDiary,
 }) => {
   // Subjects for this child's class, plus any subject a teacher has
   // published a book for in this class.
@@ -254,6 +258,7 @@ export const StudentLibraryPage: React.FC<
         onOpenBodySafety={onOpenBodySafety}
         onOpenGeography={onOpenGeography}
         onOpenHumanBody={onOpenHumanBody}
+        onOpenDiary={onOpenDiary}
       />
     );
   }
@@ -1703,9 +1708,8 @@ export const StudentLibraryPage: React.FC<
                 </motion.button>
               )}
 
-              {(onOpenHumanBody || onOpenGeography) && (
-                <div className="mt-4 grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:gap-4">
-                  {onOpenHumanBody && (
+              {onOpenHumanBody && (
+                <div className="mt-4">
                     <motion.button
                       id="btn-open-human-body"
                       data-testid="human-body-launcher"
@@ -1727,8 +1731,11 @@ export const StudentLibraryPage: React.FC<
                         <span className="block text-xs font-semibold text-stone-600 line-clamp-2">{hb(uiLang, 'pageSubtitle')}</span>
                       </span>
                     </motion.button>
-                  )}
+                </div>
+              )}
 
+              {(onOpenGeography || onOpenDiary) && (
+                <div className="mt-4 grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:gap-4" data-testid="maps-diary-row">
                   {onOpenGeography && (
                     <motion.button
                       id="btn-geography"
@@ -1749,6 +1756,30 @@ export const StudentLibraryPage: React.FC<
                       <span className="min-w-0 flex-1">
                         <span className="block text-base font-black text-stone-900">{gs(uiLang, 'tooltip')}</span>
                         <span className="block text-xs font-semibold text-stone-600 line-clamp-2">{gs(uiLang, 'subtitle')}</span>
+                      </span>
+                    </motion.button>
+                  )}
+                  {onOpenDiary && (
+                    <motion.button
+                      id="btn-diary"
+                      data-testid="diary-launcher"
+                      type="button"
+                      title={ds(uiLang, 'cardTitle')}
+                      aria-label={`${ds(uiLang, 'cardTitle')}: ${ds(uiLang, 'cardSay')}`}
+                      onClick={() => {
+                        soundEffects.playWordPop();
+                        onOpenDiary();
+                      }}
+                      whileHover={{ y: -4 }}
+                      whileTap={{ scale: 0.98 }}
+                      className="card-3d flex h-full w-full items-center gap-3.5 rounded-3xl border-2 border-amber-200 bg-gradient-to-br from-amber-50 via-white to-orange-50 p-4 text-left"
+                    >
+                      <span aria-hidden="true" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white shadow">
+                        <DiaryIcon className="h-10 w-10" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-base font-black text-stone-900">{ds(uiLang, 'cardTitle')}</span>
+                        <span className="block text-xs font-semibold text-stone-600 line-clamp-2">{ds(uiLang, 'cardSay')}</span>
                       </span>
                     </motion.button>
                   )}
