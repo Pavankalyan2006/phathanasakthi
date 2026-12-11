@@ -227,7 +227,7 @@ router.get("/teacher/human-body/:grade", ...staffGuard, async (req: Authenticate
 
     const role = req.appUser?.role;
     if (role === "faculty") {
-      const allowed = await gradesForUser(req.appUser!);
+      const allowed = await gradesForUser(req);
       if (!allowed.includes(grade)) {
         return res.status(403).json({ error: "You are not assigned to this class." });
       }

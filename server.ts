@@ -22,6 +22,7 @@ import exerciseRouter from "./server/exerciseRoutes";
 import bodySafetyRouter from "./server/bodySafetyRoutes";
 import geographyRouter from "./server/geographyRoutes";
 import humanBodyRouter from "./server/humanBodyRoutes";
+import diaryRouter from "./server/diaryRoutes";
 import dictionaryRouter from "./server/dictionary";
 import { createTutorRouter } from "./server/tutorRoutes";
 import { createFlnRouter } from "./server/flnRoutes";
@@ -138,6 +139,7 @@ app.use(securityHeaders);
 const largeJson = express.json({ limit: "100mb" });
 const audioJson = express.json({ limit: "15mb" });
 const smallJson = express.json({ limit: "1mb" });
+const diaryJson = express.json({ limit: "3mb" });
 app.use((req, res, next) => {
   const p = req.path;
   if (
@@ -149,6 +151,8 @@ app.use((req, res, next) => {
     return largeJson(req, res, next);
   }
   if (p.startsWith("/api/speech/")) return audioJson(req, res, next);
+  // Diary file uploads: one file of at most 2 MB, sent as base64 (~2.7 MB of JSON).
+  if (/^\/api\/(student|teacher)\/diary\/.+\/(files|attachments)$/.test(p)) return diaryJson(req, res, next);
   return smallJson(req, res, next);
 });
 app.use(express.urlencoded({ limit: "1mb", extended: true }));
@@ -175,6 +179,7 @@ app.use("/api", exerciseRouter);
 app.use("/api", bodySafetyRouter);
 app.use("/api", geographyRouter);
 app.use("/api", humanBodyRouter);
+app.use("/api", diaryRouter);
 app.use("/api", createClassPlanRouter((prompt, options) => generateWithOllama(prompt, options as TextGenerationOptions)));
 app.use("/api", createTeacherAgentRouter((prompt, options) => generateWithOllama(prompt, options as TextGenerationOptions)));
 /* =========================================================

@@ -40,6 +40,7 @@ import ExercisesPage from './components/exercises/ExercisesPage';
 import BodySafetyPage from './components/bodySafety/BodySafetyPage';
 const GeographyPage = React.lazy(() => import('./components/geography/GeographyPage'));
 const HumanBodyPage = React.lazy(() => import('./components/humanBody/HumanBodyPage'));
+const DiaryPage = React.lazy(() => import('./components/diary/DiaryPage'));
 
 import {
   markQuizBonus,
@@ -192,6 +193,8 @@ export default function App() {
         path = window.location.pathname.startsWith('/geography') ? window.location.pathname : '/geography';
       } else if (target === 'human_body') {
         path = window.location.pathname.startsWith('/human-body') ? window.location.pathname : '/human-body';
+      } else if (target === 'diary') {
+        path = '/diary';
       } else if (target === 'student_profile') {
         path = '/profile';
       } else if (target === 'reader') {
@@ -253,6 +256,10 @@ export default function App() {
       }
       if (path.startsWith('/human-body')) {
         setCurrentRoute('human_body');
+        return;
+      }
+      if (path === '/diary' || path.startsWith('/diary/')) {
+        setCurrentRoute('diary');
         return;
       }
 
@@ -806,6 +813,7 @@ export default function App() {
               onOpenBodySafety={() => navigateTo('body_safety')}
               onOpenGeography={() => navigateTo('geography')}
               onOpenHumanBody={() => navigateTo('human_body')}
+              onOpenDiary={() => navigateTo('diary')}
               onOpenLab={handleOpenLab}
               stories={stories}
               student={currentStudent}
@@ -959,6 +967,12 @@ export default function App() {
               onOpenBodySafety={() => navigateTo('body_safety')}
               onStarsUpdated={() => refreshStudentState()}
             />
+          </React.Suspense>
+        )}
+
+        {currentRoute === 'diary' && (
+          <React.Suspense fallback={<div className="flex h-64 items-center justify-center font-black text-amber-700">Diary…</div>}>
+            <DiaryPage student={currentStudent} onBack={() => navigateTo('student_library')} onStudentChanged={refreshStudentState} />
           </React.Suspense>
         )}
 
