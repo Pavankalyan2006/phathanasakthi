@@ -17,6 +17,7 @@ export type AnatomyLayer =
   | 'circulatory'
   | 'respiratory'
   | 'digestive'
+  | 'urinary'
   | 'organs';
 
 export type CameraView = 'front' | 'back' | 'left' | 'right';
@@ -173,6 +174,11 @@ export interface QuizQuestion {
   options: LocalizedText[];
   correctIndex: number;
   explanation: LocalizedText;
+  /** Show the body model with targetPartId lit up (on the 3D body). */
+  showModel?: boolean;
+  cameraView?: CameraView;
+  /** Made from the section's own banded explanations (quizGenerated.ts), not hand-written. */
+  generated?: boolean;
 }
 
 export interface QuizAttemptRecord {
@@ -223,6 +229,7 @@ export const ANATOMY_LAYERS: AnatomyLayer[] = [
   'circulatory',
   'respiratory',
   'digestive',
+  'urinary',
   'organs',
 ];
 

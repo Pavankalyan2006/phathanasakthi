@@ -954,6 +954,82 @@ and `/geography/india` (route `geography`, `GeographyPage.tsx`, lazy chunk). A g
   Earth physical names are English only; Telugu/Hindi texts need native review; World Bank figures are
   estimates for 2025 and Census 2011 is old (no newer census) — both are labelled.
 
+## Human Body Explorer (Dec 2026)
+
+Interactive anatomy for every student, Class 1-10, at `/human-body` (route `human_body`, `HumanBodyPage.tsx`,
+lazy). Opened from the "Learn Human Body" tile on the student home and the easy home (`human-body-launcher`).
+- **Content is code** (`src/data/humanBody/`, unit tested in `humanBody.test.ts`): 23 external parts, 10 organs,
+  11 bone/muscle/joint groups, 7 systems, 5 senses, 9 health topics, each explained per class band (1-2 … 9-10,
+  `BandedText`) in English/Telugu/Hindi. Every item's `meta.status` is `needs_review` and its reviewer "Not
+  reviewed yet": the text was written for the app, following NCERT/SCERT topics, and no teacher, doctor or
+  native-speaker review has happened. Admins can change the status per section in the admin panel
+  (`/api/admin/human-body/content`, audited in `humanBodyContentAudit`). Never mark it reviewed without a real review.
+- **3D only, no 2D mode** (owner's instruction, 11 Dec): `HumanAnatomy2D.tsx`, the 3D/2D switch and every drawn
+  fallback were removed. Without WebGL 2, or when the model cannot load or the GPU context is lost, the viewer shows
+  "3D viewing is not available…" (or the load error) with **Try again** (`model-error`, `model-retry`), never a drawing.
+- **The model is a real anatomical GLB** (`public/anatomy/anatomy-body.glb`, 8.5 MB, meshopt-compressed, loaded once
+  per page with a progress bar): from the npm package `open-anatomy-3d` 0.1.0 (code MIT; models CC BY 4.0, from
+  BodyParts3D © The Database Center for Life Science, DBCLS). It is an adult **male** body; the meshes `reproductive`
+  and `prostate` were removed with gltf-transform before it was added. Credit is shown under the viewer
+  (`ANATOMY_ATTRIBUTION`) and in `public/anatomy/LICENSE-MODELS.md`. Metres, Y up, faces +Z, its left is +X.
+  **Mesh map** (`src/data/humanBody/anatomyModel.ts`, tested in `anatomyModel.test.ts` against the GLB itself): the
+  126 meshes by group, `LAYER_MESHES` (main/context meshes per layer), `ITEM_MESHES` (every lesson item → meshes,
+  skin regions `skin:<region>` or joint markers), about 45 extra **structure cards** (`STRUCTURES`, 3 languages:
+  clavicle, scapula, patella, muscles, cerebellum, trachea, bronchi, spleen, ureters, aorta…) for meshes no lesson
+  item covers; a tap on one opens its card (`s:<id>`). The model has no peripheral nerves or urethra and only a
+  3.5 cm spinal cord, so the viewer **adds simplified tubes** (`ADDED_MESHES`: spinal cord, arm/leg nerves, urethra)
+  and says so. Outside parts are regions of the one skin mesh: `skinRegionAt` gives every vertex a region
+  (head, eyes, ears, … toes, by measured positions) passed to the shader as a `flat` attribute.
+- **Child-safe skin:** the genital area of the skin mesh is flattened in code (`prepareTemplate`) and the hips are
+  covered by painted swim shorts drawn as one flat, unlit colour (world height 0.705-0.965), so nothing shows
+  through; shorts are not pickable. Checked in screenshots at desktop and phone size.
+- **Viewer** (`three/HumanAnatomy3D.tsx`): 9 layers (external, skeleton, muscular, nervous, circulatory — arteries
+  red flowing out of the heart, veins blue flowing back — respiratory, digestive, urinary, organs); main/context/
+  ghost/hidden per mesh; front/back/left/right cameras with eased moves, zoom, pan, reset, "focus" on the chosen
+  part; raycast picking on real meshes (a press that moves > 8 px is a drag); selected parts tint and pulse;
+  isolate (only the chosen part + a ghost skin); joint markers on the skeleton/muscle layers; animations
+  (heartbeat lub-dub + blood flow, breathing lungs + diaphragm, digestion bolus mouth → colon, nerve signals,
+  elbow flex with biceps bulge, knee bend) with play/pause/replay/restart/slow/step. Name labels (off / chosen /
+  all; far-side ones hidden by a raycast against the skin), mouse hover names, render-on-demand and paused off
+  screen; autoRotate only on a real GPU. Test hooks on the host: `data-ready`, `__hbProject(id)` (a screen
+  point where a tap really picks that part), `__hbInfo()`.
+- **Workspace** (`HumanBodyPage.tsx`): left "Body layers" panel (main layer, eye toggles to add layers, "Show only
+  the chosen part", "Back to the complete body", label mode), centre viewer with zoom/focus/reset buttons and the
+  camera/animation deck, right structure card + lesson card. On phones the three stack (viewer first).
+- **Landing** (`explorer.ts`, tested): "Explore the Amazing Human Body" with the child's first name, class and
+  language, progress, a live 3D body to spin and tap (a tap opens that part in its section; "look inside" chips
+  switch layer), and 11 topics A-K (`EXPLORER_TOPICS`: the 6 sections plus Muscles, Brain, Heart, Respiratory,
+  Digestive, which open a section already turned to their part, layer and animation). `RECOMMENDED` marks
+  "For your class" per band and sorts those first; nothing is hidden.
+- **Find it on the body** (`FindOnModelGame.tsx`, `buildFindRounds`): 6 parts per game from the band's pools
+  (Class 1-2 outside parts only … Class 9-10 organs, bones, muscles), said aloud; a wrong tap names what was
+  tapped, two misses light the right part, zoom buttons. 4+ of 6 on the first try records activity
+  `find3d:<band>` (no stars). `isFound`: teeth and mouth count for each other.
+- Narration uses `kidSpeech` (Sarvam's voices, device voice offline), not the browser's speechSynthesis.
+- **Quizzes** (`quizzes.ts` + `quizGenerated.ts`): 10 questions per attempt per section. 72 hand-written
+  questions (only the child's band and the band just below, never above) plus questions made from the content
+  itself, no AI: each item's explanation for the child's band becomes "Which … is this about?" with the name
+  masked in all three languages (`maskName`; a name still visible drops the question) and wrong options from the
+  same section whose names are not in the text and are not a neighbour (`CONFUSABLE`: hands/fingers, hygiene/
+  handwashing…), plus "which part is glowing on the model?" questions that show the 3D body
+  with the part lit up on the 3D body (`showModel`). `buildQuizFor(category, classNum, attempt)` is seeded: the browser sends
+  `attempt` and the server rebuilds the same quiz and scores it (class from the signed-in student). Each retake
+  is a different quiz; Class 1 and Class 10 share only model questions (tested).
+- **Progress** (`server/humanBodyRoutes.ts`, `progress.ts`): `humanBodyProgress/{studentId}` — sections visited,
+  items studied, activities, quizzes (attempts, best, history). Opening the model gives nothing; finishing a
+  section lesson gives 2 stars once, passing a quiz (6+/10) 5 stars once per section. Teachers see their classes
+  (`/api/teacher/human-body/:grade`, own school), admins manage content status; a student token gets 403 on
+  both (checked 10 Dec).
+- Tested on 10 Dec in Chromium against the real Firestore: Class 1 and 5 desktop, Class 10 Pixel 7, all six
+  sections, the landing (Class 5 desktop 3D, Class 1 Pixel 7 drawing), a full find game (6/6, activity saved),
+  hover names, labels, the urinary layer, layers, quiz with a model question, server score = browser score, Telugu quiz. Test attempts were
+  deleted afterwards. Not tested in the browser: the teacher/admin panels.
+- GLB viewer tested on 11 Dec in Chromium (SwiftShader) against the real Firestore: Class 5 desktop (hero tap,
+  eyes/ears/nose/hands/feet/shoulders/abdomen taps, labels, kneecap/skull/thymus/liver taps, every layer, isolate,
+  focus, animations, find game), Class 1 Pixel 7 (tap on hands), WebGL turned off (message + Try again, no
+  drawing). Known gaps: thin vessels (arteries) are hard to tap; no hips/thighs lesson items (the shorts cover
+  the hips); male body only; not artist-rigged; content still needs review.
+
 ## Teacher Handbook and TLM library (1 Nov)
 
 - **TLM library** (teacher tab "TLM & materials" opens on 📚 TLM library; printables are the second

@@ -4,11 +4,11 @@
 import { CONTENT_VERSION, type ContentMeta, type HealthTopic, type SenseModule } from './types';
 
 const META: ContentMeta = {
-  source: 'NCERT EVS & Science (Classes 1–10) / WHO School Health Guidelines',
-  reviewer: 'Pathana Shakthi Science & Health Education Board',
-  reviewDate: '2026-04-01',
+  source: 'Written for this app to follow NCERT EVS & Science (Classes 1–10) and WHO School Health Guidelines topics; not yet checked against the textbooks',
+  reviewer: 'Not reviewed yet',
+  reviewDate: '',
   version: CONTENT_VERSION,
-  status: 'approved',
+  status: 'needs_review',
 };
 
 export const FIVE_SENSES: SenseModule[] = [

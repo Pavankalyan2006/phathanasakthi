@@ -3,11 +3,11 @@
 import { CONTENT_VERSION, type ContentMeta, type InternalOrgan } from './types';
 
 const META: ContentMeta = {
-  source: 'NCERT Science (Classes 3–10) / SCERT Telangana Biology',
-  reviewer: 'Pathana Shakthi Science Curriculum Board',
-  reviewDate: '2026-04-01',
+  source: 'Written for this app to follow NCERT Science (Classes 3–10) and SCERT Telangana Biology topics; not yet checked against the textbooks',
+  reviewer: 'Not reviewed yet',
+  reviewDate: '',
   version: CONTENT_VERSION,
-  status: 'approved',
+  status: 'needs_review',
 };
 
 export const INTERNAL_ORGANS: InternalOrgan[] = [
@@ -559,7 +559,7 @@ export const INTERNAL_ORGANS: InternalOrgan[] = [
       },
     },
     relatedSystems: ['urinary', 'circulatory'],
-    layer: 'organs',
+    layer: 'urinary',
     animationMode: 'heartbeat',
     animationSteps: [
       {
@@ -929,7 +929,7 @@ export const INTERNAL_ORGANS: InternalOrgan[] = [
       },
     },
     relatedSystems: ['urinary', 'nervous'],
-    layer: 'organs',
+    layer: 'urinary',
     animationMode: 'idle',
     animationSteps: [
       {

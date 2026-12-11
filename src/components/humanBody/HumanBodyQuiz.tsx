@@ -3,7 +3,7 @@
 // Prevents duplicate submissions, shows explanations for every question, displays final score & full review,
 // and lets students retry without erasing earlier quiz history.
 
-import React, { useMemo, useState } from 'react';
+import React, { Suspense, lazy, useMemo, useState } from 'react';
 import {
   CheckCircle2,
   XCircle,
@@ -24,6 +24,45 @@ import {
 import { buildQuizFor, scoreHumanBodyQuiz } from '../../data/humanBody/quizzes';
 import { QUIZ_PASS_SCORE } from '../../data/humanBody/progress';
 
+const HumanAnatomy3D = lazy(() => import('./three/HumanAnatomy3D'));
+
+/** Frame the glowing part (run once the model has loaded; each question mounts a new viewer). */
+const FOCUS_PART = { type: 'focus' as const, seq: 0 };
+const noop = () => {};
+
+/**
+ * The body with the asked-about part lit up, for "which part is glowing?" questions. Hidden from screen
+ * readers; the question's visualDescription says where the part is.
+ */
+const QuizModel: React.FC<{ question: QuizQuestion; lang: UiLang }> = ({ question, lang }) => {
+  const layer = question.targetLayer ?? 'external';
+  const view = question.cameraView ?? 'front';
+  return (
+    <div
+      aria-hidden="true"
+      data-testid="quiz-model"
+      data-part={question.targetPartId}
+      className="mb-4 h-72 overflow-hidden rounded-2xl border border-sky-100 bg-gradient-to-b from-sky-50 to-white sm:h-80"
+    >
+      <Suspense fallback={<div className="flex h-full items-center justify-center text-sm font-bold text-slate-500">{hb(lang, 'loading3d')}</div>}>
+        <HumanAnatomy3D
+          layer={layer}
+          selectedPartId={question.targetPartId ?? null}
+          onSelectPart={noop}
+          cameraView={view}
+          cameraCommand={FOCUS_PART}
+          animationMode="idle"
+          playing={false}
+          speed={1}
+          stepIndex={0}
+          restartToken={0}
+          lang={lang}
+        />
+      </Suspense>
+    </div>
+  );
+};
+
 interface HumanBodyQuizProps {
   category: SectionId;
   categoryTitle: string;
@@ -33,6 +72,7 @@ interface HumanBodyQuizProps {
   onComplete: (result: {
     category: SectionId;
     classNum: number;
+    attempt: number;
     score: number;
     total: number;
     answers: Record<string, number>;
@@ -50,10 +90,10 @@ export const HumanBodyQuiz: React.FC<HumanBodyQuizProps> = ({
   onComplete,
   onClose,
 }) => {
-  const [attemptSeed, setAttemptSeed] = useState(0);
+  // A different quiz on every retake (also after closing and reopening); the server rebuilds it from this number.
+  const [attemptSeed, setAttemptSeed] = useState(() => Math.floor(Math.random() * 1_000_000));
   const questions = useMemo<QuizQuestion[]>(
-    () => buildQuizFor(category, classNum),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    () => buildQuizFor(category, classNum, attemptSeed),
     [category, classNum, attemptSeed]
   );
 
@@ -94,6 +134,7 @@ export const HumanBodyQuiz: React.FC<HumanBodyQuizProps> = ({
       const res = await onComplete({
         category,
         classNum,
+        attempt: attemptSeed,
         score: scored.score,
         total: scored.total,
         answers,
@@ -109,7 +150,7 @@ export const HumanBodyQuiz: React.FC<HumanBodyQuizProps> = ({
   };
 
   const handleRetry = () => {
-    setAttemptSeed((n) => n + 1);
+    setAttemptSeed((n) => (n + 1) % 1_000_000);
     setCurrentIdx(0);
     setAnswers({});
     setCheckedMap({});
@@ -269,8 +310,10 @@ export const HumanBodyQuiz: React.FC<HumanBodyQuizProps> = ({
         </div>
       )}
 
+      {currentQ.showModel && currentQ.targetPartId && <QuizModel key={currentQ.id} question={currentQ} lang={lang} />}
+
       {/* Question prompt */}
-      <p className="mb-4 text-base font-bold leading-snug text-slate-900 sm:text-lg">
+      <p className="mb-4 whitespace-pre-line text-base font-bold leading-snug text-slate-900 sm:text-lg">
         {tx(currentQ.prompt, lang)}
       </p>
 

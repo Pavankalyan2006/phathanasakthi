@@ -3,11 +3,11 @@
 import { CONTENT_VERSION, type ContentMeta, type SkeletonMuscleItem } from './types';
 
 const META: ContentMeta = {
-  source: 'NCERT Science (Classes 5–10) / SCERT Telangana Science',
-  reviewer: 'Pathana Shakthi Science Curriculum Board',
-  reviewDate: '2026-04-01',
+  source: 'Written for this app to follow NCERT Science (Classes 5–10) and SCERT Telangana Science topics; not yet checked against the textbooks',
+  reviewer: 'Not reviewed yet',
+  reviewDate: '',
   version: CONTENT_VERSION,
-  status: 'approved',
+  status: 'needs_review',
 };
 
 export const SKELETON_MUSCLE_ITEMS: SkeletonMuscleItem[] = [
