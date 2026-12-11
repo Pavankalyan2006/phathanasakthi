@@ -14,10 +14,11 @@ import { RosterPanel } from '../TeacherDashboard/RosterPanel';
 import { LearnPlayProgressPanel } from '../TeacherDashboard/LearnPlayProgressPanel';
 import { ExercisesPanel } from '../TeacherDashboard/ExercisesPanel';
 import { TeacherDiaryPanel } from '../TeacherDashboard/TeacherDiaryPanel';
+import SpaceCreativePanel from '../TeacherDashboard/SpaceCreativePanel';
 import { HumanBodyTeacherPanel } from '../TeacherDashboard/HumanBodyTeacherPanel';
 import { soundEffects } from '../../services/soundEffects';
 import { backendApi } from '../../services/backendApi';
-import { BarChart3, BookMarked, BookOpen, CalendarDays, ClipboardList, Dumbbell, Gamepad2, HeartPulse, Map as MapIcon, NotebookPen, Printer, Sparkles, Upload, Users } from 'lucide-react';
+import { BarChart3, BookMarked, BookOpen, CalendarDays, ClipboardList, Dumbbell, Gamepad2, HeartPulse, Map as MapIcon, NotebookPen, Printer, Rocket, Sparkles, Upload, Users } from 'lucide-react';
 import { TlmPanel } from '../TeacherDashboard/TlmPanel';
 import { RegistersPanel } from '../TeacherDashboard/RegistersPanel';
 import { CurriculumPanel } from '../TeacherDashboard/CurriculumPanel';
@@ -27,7 +28,7 @@ import { MitraAgentLauncher } from '../TeacherDashboard/MitraAgent';
 import { ClassView } from '../TeacherDashboard/ClassDashboard';
 import { TEACHER_OPEN_EVENT, TeacherScreen } from '../../services/teacherAgent';
 
-type TeacherTab = 'today' | 'class' | 'curriculum' | 'registers' | 'students' | 'books' | 'tlm' | 'handbook' | 'learnplay' | 'diary' | 'exercises' | 'human_body';
+type TeacherTab = 'today' | 'class' | 'curriculum' | 'registers' | 'students' | 'books' | 'tlm' | 'handbook' | 'learnplay' | 'diary' | 'exercises' | 'human_body' | 'space_creative';
 const TEACHER_TABS: { id: TeacherTab; label: string; icon: React.FC<{ className?: string }> }[] = [
   { id: 'today', label: 'Today', icon: CalendarDays },
   { id: 'class', label: 'Class dashboard', icon: BarChart3 },
@@ -41,6 +42,7 @@ const TEACHER_TABS: { id: TeacherTab; label: string; icon: React.FC<{ className?
   { id: 'learnplay', label: 'Learn & Play progress', icon: Gamepad2 },
   { id: 'exercises', label: 'Exercises (Yoga & Karate)', icon: Dumbbell },
   { id: 'human_body', label: 'Human Body Explorer', icon: HeartPulse },
+  { id: 'space_creative', label: 'Space & Creative', icon: Rocket },
 ];
 
 interface FacultyPortalPageProps {
@@ -237,6 +239,7 @@ export const FacultyPortalPage: React.FC<FacultyPortalPageProps> = ({
         {tab === 'class' && <ClassDashboard viewRequest={classView} selectedClass={selectedClass} onSelectClass={(g) => setSelectedClass(g as GradeLevel)} />}
         {tab === 'students' && <RosterPanel grade={selectedClass} onSelectGrade={(g) => setSelectedClass(g as GradeLevel)} />}
         {tab === 'books' && <PublishedBooksPanel refreshKey={booksRefreshKey} />}
+        {tab === 'space_creative' && <SpaceCreativePanel grade={selectedClass} grades={myClasses} onSelectGrade={(g) => setSelectedClass(g as GradeLevel)} />}
         {tab === 'diary' && <TeacherDiaryPanel grade={selectedClass} grades={myClasses} onSelectGrade={(g) => setSelectedClass(g as GradeLevel)} />}
         {tab === 'curriculum' && <CurriculumPanel grade={selectedClass} onSelectGrade={(g) => setSelectedClass(g as GradeLevel)} />}
         {tab === 'registers' && <RegistersPanel grade={selectedClass} onSelectGrade={(g) => setSelectedClass(g as GradeLevel)} />}

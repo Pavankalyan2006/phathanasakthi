@@ -1,4 +1,7 @@
 import { ds } from '../../data/diary/strings';
+import { st } from '../../data/space/strings';
+import { ct } from '../../data/creative/strings';
+import { PaletteIcon, PlanetIcon } from '../space/SpaceIcon';
 import { DiaryIcon } from '../diary/diaryBits';
 import React from 'react';
 import { motion } from 'motion/react';
@@ -43,7 +46,9 @@ export const EasyHome: React.FC<{
   onOpenGeography?: () => void;
   onOpenHumanBody?: () => void;
   onOpenDiary?: () => void;
-}> = ({ student, subjects, onOpenSubject, onOpenDictionary, onOpenExercises, onOpenRewardChest, onSelectStory, onOpenLab, onOpenBodySafety, onOpenGeography, onOpenHumanBody, onOpenDiary }) => {
+  onOpenSpace?: () => void;
+  onOpenCreative?: () => void;
+}> = ({ student, subjects, onOpenSubject, onOpenDictionary, onOpenExercises, onOpenRewardChest, onSelectStory, onOpenLab, onOpenBodySafety, onOpenGeography, onOpenHumanBody, onOpenDiary, onOpenSpace, onOpenCreative }) => {
   const lang = uiLangOf(student);
   const firstName = String(student.name || '').split(/\s+/)[0];
   const greeting = t(lang, 'hello', { name: firstName });
@@ -197,6 +202,44 @@ export const EasyHome: React.FC<{
                     <span className="text-center text-lg font-black leading-tight text-stone-900">{ds(lang, 'cardTitle')}</span>
                   </button>
                   <SayButton text={`${ds(lang, 'cardTitle')}. ${ds(lang, 'cardSay')}`} lang={lang} className="absolute right-2 top-2" />
+                </div>
+              )}
+            </div>
+          )}
+          {(onOpenSpace || onOpenCreative) && (
+            <div className="col-span-2 grid grid-cols-1 gap-3 min-[340px]:grid-cols-2 sm:col-span-3" data-testid="space-creative-row">
+              {onOpenSpace && (
+                <div className="relative">
+                  <button
+                    type="button"
+                    id="easy-space"
+                    data-testid="space-launcher"
+                    title={st(lang, 'title')}
+                    aria-label={`${st(lang, 'title')}: ${st(lang, 'cardText')}`}
+                    onClick={() => open(st(lang, 'title'), onOpenSpace)}
+                    className="easy-subject card-3d flex min-h-[150px] w-full flex-col items-center justify-center gap-2 rounded-[28px] bg-gradient-to-br from-indigo-200 to-violet-300 p-3 shadow-md active:scale-[0.97]"
+                  >
+                    <PlanetIcon className="h-[58px] w-[58px] drop-shadow-sm" />
+                    <span className="text-center text-lg font-black leading-tight text-stone-900">{st(lang, 'title')}</span>
+                  </button>
+                  <SayButton text={`${st(lang, 'title')}. ${st(lang, 'cardText')}`} lang={lang} className="absolute right-2 top-2" />
+                </div>
+              )}
+              {onOpenCreative && (
+                <div className="relative">
+                  <button
+                    type="button"
+                    id="easy-creative"
+                    data-testid="creative-launcher"
+                    title={ct(lang, 'title')}
+                    aria-label={`${ct(lang, 'title')}: ${ct(lang, 'cardText')}`}
+                    onClick={() => open(ct(lang, 'title'), onOpenCreative)}
+                    className="easy-subject card-3d flex min-h-[150px] w-full flex-col items-center justify-center gap-2 rounded-[28px] bg-gradient-to-br from-pink-200 to-amber-200 p-3 shadow-md active:scale-[0.97]"
+                  >
+                    <PaletteIcon className="h-[58px] w-[58px] drop-shadow-sm" />
+                    <span className="text-center text-lg font-black leading-tight text-stone-900">{ct(lang, 'title')}</span>
+                  </button>
+                  <SayButton text={`${ct(lang, 'title')}. ${ct(lang, 'cardText')}`} lang={lang} className="absolute right-2 top-2" />
                 </div>
               )}
             </div>

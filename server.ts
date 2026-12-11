@@ -22,7 +22,9 @@ import exerciseRouter from "./server/exerciseRoutes";
 import bodySafetyRouter from "./server/bodySafetyRoutes";
 import geographyRouter from "./server/geographyRoutes";
 import humanBodyRouter from "./server/humanBodyRoutes";
+import spaceRouter from "./server/spaceRoutes";
 import diaryRouter from "./server/diaryRoutes";
+import { createCreativeRouter } from "./server/creativeRoutes";
 import dictionaryRouter from "./server/dictionary";
 import { createTutorRouter } from "./server/tutorRoutes";
 import { createFlnRouter } from "./server/flnRoutes";
@@ -180,6 +182,8 @@ app.use("/api", bodySafetyRouter);
 app.use("/api", geographyRouter);
 app.use("/api", humanBodyRouter);
 app.use("/api", diaryRouter);
+app.use("/api", createCreativeRouter((prompt, options) => generateWithOllama(prompt, options as TextGenerationOptions)));
+app.use("/api", spaceRouter);
 app.use("/api", createClassPlanRouter((prompt, options) => generateWithOllama(prompt, options as TextGenerationOptions)));
 app.use("/api", createTeacherAgentRouter((prompt, options) => generateWithOllama(prompt, options as TextGenerationOptions)));
 /* =========================================================
