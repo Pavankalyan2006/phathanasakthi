@@ -32,7 +32,7 @@ const S = {
   ovEvents: ['Upcoming events', 'రాబోయే కార్యక్రమాలు', 'आने वाले कार्यक्रम'],
   ovJournal: ['My diary entries', 'నా డైరీ రాతలు', 'मेरी डायरी की बातें'],
   ovGoals: ['Active goals', 'కొనసాగుతున్న లక్ష్యాలు', 'चल रहे लक्ष्य'],
-  ovStreak: ['Days in a row', 'వరుస రోజులు', 'लगातार दिन'],
+  ovStreak: ['day streak', 'వరుస రోజులు', 'लगातार दिन'],
   upcoming: ['Coming up', 'రాబోయేవి', 'आगे क्या है'],
   recent: ['Recent entries', 'ఇటీవలి నమోదులు', 'हाल की बातें'],
   quickActions: ['Quick actions', 'త్వరిత పనులు', 'जल्दी के काम'],
