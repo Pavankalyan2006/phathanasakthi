@@ -43,11 +43,15 @@ export const DiaryCalendar: React.FC<{ lang: UiLang; today: string; onOpen: (ite
     return [cursor, addDays(cursor, 60)];
   }, [mode, cursor, grid]);
 
+  const latest = React.useRef(0);
   const load = useCallback(async () => {
+    const ticket = ++latest.current;
     setLoading(true);
     setError(null);
     try {
-      setItems((await studentDiary.calendar(range[0], range[1])).items);
+      const r = await studentDiary.calendar(range[0], range[1]);
+      if (ticket !== latest.current) return; // moving months quickly: only the last answer counts
+      setItems(r.items);
     } catch (e) {
       setError(e instanceof DiaryError ? e.code : 'errServer');
     } finally {

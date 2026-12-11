@@ -42,12 +42,15 @@ export const SchoolDiary: React.FC<{ lang: UiLang; openId?: string | null; onOpe
     return () => window.clearTimeout(searchTimer.current);
   }, [query]);
 
+  const latest = useRef(0);
   const load = useCallback(
     async (offset: number) => {
+      const ticket = ++latest.current;
       setLoading(true);
       setError(null);
       try {
         const r = await studentDiary.feed({ category, q: debouncedQuery, from, to, offset, limit: PAGE });
+        if (ticket !== latest.current) return; // a newer filter's answer wins
         setTotal(r.total);
         setRows((prev) => (offset === 0 ? r.entries : [...prev, ...r.entries]));
       } catch (e) {

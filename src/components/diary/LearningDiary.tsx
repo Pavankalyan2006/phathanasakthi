@@ -418,12 +418,15 @@ const History: React.FC<{ lang: UiLang; onOpen: (e: PersonalEntry) => void }> = 
     timer.current = window.setTimeout(() => setDebounced(q.trim()), 350);
     return () => window.clearTimeout(timer.current);
   }, [q]);
+  const latest = useRef(0);
   const load = useCallback(
     async (offset: number) => {
+      const ticket = ++latest.current;
       setLoading(true);
       setError(null);
       try {
         const r = await studentDiary.journal({ q: debounced, subject, from, to, offset, limit: 20 });
+        if (ticket !== latest.current) return;
         setTotal(r.total);
         setSubjects(r.subjects);
         setRows((prev) => (offset === 0 ? r.entries : [...prev, ...r.entries]));

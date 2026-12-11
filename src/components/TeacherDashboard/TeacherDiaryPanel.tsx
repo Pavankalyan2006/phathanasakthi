@@ -138,14 +138,21 @@ const Home: React.FC<{ grade: string; headmaster?: boolean; onNew: () => void; o
   const [status, setStatus] = useState('');
   const [category, setCategory] = useState('');
   const [error, setError] = useState<string | null>(null);
+  // Only the latest request may fill the screen: switching class quickly must never show
+  // an earlier class's answer under the new class's name.
+  const latest = React.useRef(0);
   const load = useCallback(async () => {
+    const ticket = ++latest.current;
     setError(null);
+    setRows(null);
+    setOverview(null);
     try {
       const [o, l] = await Promise.all([teacherDiary.overview(grade), teacherDiary.entries({ grade, status, category })]);
+      if (ticket !== latest.current) return;
       setOverview(o);
       setRows(l.entries);
     } catch (e) {
-      setError(staffError(errorOf(e).code));
+      if (ticket === latest.current) setError(staffError(errorOf(e).code));
     }
   }, [grade, status, category]);
   useEffect(() => {
