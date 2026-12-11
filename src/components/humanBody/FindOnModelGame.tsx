@@ -1,4 +1,4 @@
-// "Find it on the body": the child hears a part's name and taps it on the 3D body (or the drawing).
+// "Find it on the body": the child hears a part's name and taps it on the 3D anatomy model.
 // A wrong tap names what was tapped (that is learning too); two wrong taps light the right part up.
 
 import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
@@ -7,18 +7,16 @@ import type { UiLang } from '../../data/uiStrings';
 import { tx } from '../../data/humanBody';
 import { buildFindRounds, EXPLORER_TEXT as T, fill, findRound, isFound } from '../../data/humanBody/explorer';
 import { kidSpeech } from '../../services/speechSynthesis';
-import { HumanAnatomy2D } from './HumanAnatomy2D';
 
 const HumanAnatomy3D = lazy(() => import('./three/HumanAnatomy3D'));
 
 export const FindOnModelGame: React.FC<{
   classNum: number;
   lang: UiLang;
-  use3D: boolean;
   labels: Record<string, string>;
   onFinish: (firstTry: number, total: number) => void;
   onClose: () => void;
-}> = ({ classNum, lang, use3D: want3D, labels, onFinish, onClose }) => {
+}> = ({ classNum, lang, labels, onFinish, onClose }) => {
   const [game, setGame] = useState(() => Math.floor(Math.random() * 100000));
   const rounds = useMemo(() => buildFindRounds(classNum, game), [classNum, game]);
   const [idx, setIdx] = useState(0);
@@ -26,7 +24,6 @@ export const FindOnModelGame: React.FC<{
   const [found, setFound] = useState(false);
   const [firstTry, setFirstTry] = useState(0);
   const [message, setMessage] = useState<{ tone: 'ok' | 'no' | 'hint'; text: string } | null>(null);
-  const [use3D, setUse3D] = useState(want3D);
   const [finished, setFinished] = useState(false);
   const [cameraCommand, setCameraCommand] = useState<{ type: 'view' | 'zoomIn' | 'zoomOut' | 'reset'; seq: number }>({ type: 'view', seq: 0 });
   const zoom = (type: 'zoomIn' | 'zoomOut') => setCameraCommand((c) => ({ type, seq: c.seq + 1 }));
@@ -123,8 +120,7 @@ export const FindOnModelGame: React.FC<{
             </div>
 
             <div className="relative h-[420px] overflow-hidden rounded-2xl border border-slate-200 sm:h-[480px]">
-              {use3D ? (
-                <Suspense fallback={<div className="flex h-full items-center justify-center text-sm font-bold text-slate-500">…</div>}>
+              <Suspense fallback={<div className="flex h-full items-center justify-center text-sm font-bold text-slate-500">…</div>}>
                   <HumanAnatomy3D
                     layer={round.layer}
                     selectedPartId={highlight}
@@ -138,7 +134,7 @@ export const FindOnModelGame: React.FC<{
                     restartToken={0}
                     labels={found ? labels : undefined}
                     labelMode={found ? 'selected' : 'off'}
-                    onUnavailable={() => setUse3D(false)}
+                    lang={lang}
                   />
                   <div className="absolute right-2 top-2 flex flex-col gap-1.5">
                     <button type="button" aria-label="Zoom in" onClick={() => zoom('zoomIn')} className="rounded-xl bg-white/95 p-2.5 text-slate-700 shadow ring-1 ring-slate-200 hover:bg-sky-50">
@@ -149,17 +145,6 @@ export const FindOnModelGame: React.FC<{
                     </button>
                   </div>
                 </Suspense>
-              ) : (
-                <HumanAnatomy2D
-                  layer={round.layer}
-                  selectedPartId={highlight}
-                  onSelectPart={onTap}
-                  cameraView={round.view}
-                  animationMode="idle"
-                  playing={false}
-                  lang={lang}
-                />
-              )}
             </div>
 
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2" aria-live="polite">

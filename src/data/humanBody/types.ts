@@ -174,7 +174,7 @@ export interface QuizQuestion {
   options: LocalizedText[];
   correctIndex: number;
   explanation: LocalizedText;
-  /** Show the body model with targetPartId lit up (3D, or the drawing without WebGL). */
+  /** Show the body model with targetPartId lit up (on the 3D body). */
   showModel?: boolean;
   cameraView?: CameraView;
   /** Made from the section's own banded explanations (quizGenerated.ts), not hand-written. */

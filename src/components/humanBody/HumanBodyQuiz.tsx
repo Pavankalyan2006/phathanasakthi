@@ -23,28 +23,18 @@ import {
 } from '../../data/humanBody';
 import { buildQuizFor, scoreHumanBodyQuiz } from '../../data/humanBody/quizzes';
 import { QUIZ_PASS_SCORE } from '../../data/humanBody/progress';
-import { HumanAnatomy2D } from './HumanAnatomy2D';
 
 const HumanAnatomy3D = lazy(() => import('./three/HumanAnatomy3D'));
 
-function hasWebGL(): boolean {
-  try {
-    const c = document.createElement('canvas');
-    return Boolean(c.getContext('webgl2') || c.getContext('webgl'));
-  } catch {
-    return false;
-  }
-}
-
-const NO_CAMERA_COMMAND = { type: 'reset' as const, seq: 0 };
+/** Frame the glowing part (run once the model has loaded; each question mounts a new viewer). */
+const FOCUS_PART = { type: 'focus' as const, seq: 0 };
 const noop = () => {};
 
 /**
  * The body with the asked-about part lit up, for "which part is glowing?" questions. Hidden from screen
- * readers (the drawing's regions carry their names); the question's visualDescription says where the part is.
+ * readers; the question's visualDescription says where the part is.
  */
 const QuizModel: React.FC<{ question: QuizQuestion; lang: UiLang }> = ({ question, lang }) => {
-  const [use3D, setUse3D] = useState(() => hasWebGL());
   const layer = question.targetLayer ?? 'external';
   const view = question.cameraView ?? 'front';
   return (
@@ -52,37 +42,23 @@ const QuizModel: React.FC<{ question: QuizQuestion; lang: UiLang }> = ({ questio
       aria-hidden="true"
       data-testid="quiz-model"
       data-part={question.targetPartId}
-      className="mb-4 h-64 overflow-hidden rounded-2xl border border-sky-100 bg-gradient-to-b from-sky-50 to-white sm:h-72"
+      className="mb-4 h-72 overflow-hidden rounded-2xl border border-sky-100 bg-gradient-to-b from-sky-50 to-white sm:h-80"
     >
-      {use3D ? (
-        <Suspense fallback={<div className="flex h-full items-center justify-center text-sm font-bold text-slate-500">{hb(lang, 'loading3d')}</div>}>
-          <HumanAnatomy3D
-            layer={layer}
-            selectedPartId={question.targetPartId ?? null}
-            onSelectPart={noop}
-            cameraView={view}
-            cameraCommand={NO_CAMERA_COMMAND}
-            animationMode="idle"
-            playing={false}
-            speed={1}
-            stepIndex={0}
-            restartToken={0}
-            onUnavailable={() => setUse3D(false)}
-          />
-        </Suspense>
-      ) : (
-        <div className="pointer-events-none h-full">
-          <HumanAnatomy2D
-            layer={layer}
-            selectedPartId={question.targetPartId ?? null}
-            onSelectPart={noop}
-            cameraView={view}
-            animationMode="idle"
-            playing={false}
-            lang={lang}
-          />
-        </div>
-      )}
+      <Suspense fallback={<div className="flex h-full items-center justify-center text-sm font-bold text-slate-500">{hb(lang, 'loading3d')}</div>}>
+        <HumanAnatomy3D
+          layer={layer}
+          selectedPartId={question.targetPartId ?? null}
+          onSelectPart={noop}
+          cameraView={view}
+          cameraCommand={FOCUS_PART}
+          animationMode="idle"
+          playing={false}
+          speed={1}
+          stepIndex={0}
+          restartToken={0}
+          lang={lang}
+        />
+      </Suspense>
     </div>
   );
 };

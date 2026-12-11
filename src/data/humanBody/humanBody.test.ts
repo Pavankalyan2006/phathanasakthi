@@ -334,5 +334,7 @@ test('Explorer: eleven topics, each opening a real section/item, with a class pl
     }
   }
   assert.ok(!isFound('heart', 'lungs'));
-  assert.ok(isFound('mouth', 'teeth') && !isFound('teeth', 'mouth'));
+  // On the 3D model the teeth sit inside a closed mouth: each counts for the other.
+  assert.ok(isFound('mouth', 'teeth') && isFound('teeth', 'mouth'));
+  assert.ok(!isFound('teeth', 'nose'));
 });

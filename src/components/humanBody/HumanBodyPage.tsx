@@ -1,5 +1,5 @@
 // Pathana Shakthi — Human Body Explorer (Classes 1–10).
-// Complete interactive 3D/2D human anatomy module: 6 learning cards, 8 switchable layers,
+// Complete interactive 3D human anatomy module (one real 3D model, no 2D mode): 6 learning cards, 9 layers,
 // 23 external parts, 10 internal organs, skeleton & muscles, 7 body systems, 5 senses,
 // 9 health topics, 6 ten-question multilingual quizzes, audio narration with captions,
 // and offline-resilient progress/star sync.
@@ -13,6 +13,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Compass,
+  Eye,
+  EyeOff,
   Info,
   Layers,
   Pause,
@@ -79,7 +81,7 @@ import {
   readCachedHumanBodyProgress,
   writeCachedHumanBodyProgress,
 } from '../../services/humanBodyApi';
-import { HumanAnatomy2D } from './HumanAnatomy2D';
+import { ANATOMY_ATTRIBUTION, STRUCTURES, getStructure } from '../../data/humanBody/anatomyModel';
 import { HumanBodyQuiz } from './HumanBodyQuiz';
 import {
   HealthHabitChecklist,
@@ -91,28 +93,19 @@ import { HumanBodyIcon } from './HumanBodyIcon';
 
 const HumanAnatomy3D = lazy(() => import('./three/HumanAnatomy3D'));
 
-const MODE_STORAGE_KEY = 'ps_hb_view_mode';
+const HERO_CAMERA = { type: 'view' as const, seq: 0 };
 
-function detectWebGL(): boolean {
-  try {
-    const c = document.createElement('canvas');
-    return Boolean(c.getContext('webgl2') || c.getContext('webgl'));
-  } catch {
-    return false;
-  }
-}
+/** The part of the body each health topic is about, lit up on the model. */
+const HEALTH_PART: Record<string, string> = {
+  hygiene: 'skin', handwashing: 'hands', dental: 'teeth', nutrition: 'digestive', exercise: 'muscular',
+  sleep: 'brain', hydration: 'kidneys', posture: 'spine', prevention: 'skin',
+};
 
-function getInitialViewMode(): '3d' | '2d' {
-  try {
-    const saved = localStorage.getItem(MODE_STORAGE_KEY);
-    if (saved === '2d' || saved === '3d') {
-      return saved === '3d' && !detectWebGL() ? '2d' : saved;
-    }
-  } catch {
-    /* ignore */
-  }
-  return detectWebGL() ? '3d' : '2d';
-}
+/** The colour of each layer's dot in the layer manager (matches the model's colours). */
+const LAYER_DOT: Record<AnatomyLayer, string> = {
+  external: '#cf9672', skeleton: '#d6cbb0', muscular: '#c25a4c', nervous: '#f2c94c', circulatory: '#d63a3a',
+  respiratory: '#ee9a9a', digestive: '#e3a27c', urinary: '#e7c37c', organs: '#8e3b2f',
+};
 
 /* Custom rich 3D-styled SVG previews for the 6 Home Cards */
 const SectionPreviewArt: React.FC<{ kind: SectionId }> = ({ kind }) => {
@@ -287,25 +280,17 @@ export const HumanBodyPage: React.FC<HumanBodyPageProps> = ({
   const [labelMode, setLabelMode] = useState<'off' | 'selected' | 'all'>('selected');
   const [heroLayer, setHeroLayer] = useState<AnatomyLayer>('external');
 
-  // 3D vs 2D viewer state
-  const [viewMode, setViewMode] = useState<'3d' | '2d'>(getInitialViewMode);
-  const [webglFailed, setWebglFailed] = useState(false);
-
-  const toggleViewMode = (mode: '3d' | '2d') => {
-    setViewMode(mode);
-    try {
-      localStorage.setItem(MODE_STORAGE_KEY, mode);
-    } catch {
-      /* ignore */
-    }
-  };
-
-  // 3D/2D Anatomical state — switching layers preserves selectedPartId
+  // 3D anatomy state — switching layers preserves selectedPartId
   const [layer, setLayer] = useState<AnatomyLayer>('external');
+  // Further layers shown together with the main one, and "show only the selected part".
+  const [extraLayers, setExtraLayers] = useState<AnatomyLayer[]>([]);
+  const [isolate, setIsolate] = useState(false);
+  // A structure with no lesson of its own (e.g. the kneecap, the aorta), picked on the model.
+  const [structureId, setStructureId] = useState<string | null>(null);
   const [selectedPartId, setSelectedPartId] = useState<string>('head');
   const [cameraView, setCameraView] = useState<CameraView>('front');
   const [cameraCommand, setCameraCommand] = useState<{
-    type: 'view' | 'zoomIn' | 'zoomOut' | 'reset';
+    type: 'view' | 'zoomIn' | 'zoomOut' | 'reset' | 'focus';
     seq: number;
   }>({ type: 'view', seq: 0 });
 
@@ -418,6 +403,9 @@ export const HumanBodyPage: React.FC<HumanBodyPageProps> = ({
     setCaptionText(null);
     setQuizCategory(null);
     setFindOpen(false);
+    setStructureId(null);
+    setIsolate(false);
+    setExtraLayers([]);
     setActiveSection(sec);
     const card = SECTION_CARDS.find((c) => c.id === sec);
     if (card) {
@@ -450,8 +438,14 @@ export const HumanBodyPage: React.FC<HumanBodyPageProps> = ({
     }
   };
 
-  // Clicking on the 3D/2D model updates selection smoothly across sections
+  // Clicking on the 3D model updates selection smoothly across sections
   const handleModelSelect = (partId: string) => {
+    if (partId.startsWith('s:')) {
+      // A structure with its own small card (the lesson underneath stays where it was).
+      setStructureId(partId.slice(2));
+      return;
+    }
+    setStructureId(null);
     setSelectedPartId(partId);
     if (activeSection === 'external' && EXTERNAL_BODY_PARTS.some((p) => p.id === partId)) return;
     if (activeSection === 'organs' && INTERNAL_ORGANS.some((o) => o.id === partId)) return;
@@ -543,7 +537,7 @@ export const HumanBodyPage: React.FC<HumanBodyPageProps> = ({
     return { starsAdded: localRes.starsAwarded };
   };
 
-  const triggerCamera = (type: 'view' | 'zoomIn' | 'zoomOut' | 'reset', view?: CameraView) => {
+  const triggerCamera = (type: 'view' | 'zoomIn' | 'zoomOut' | 'reset' | 'focus', view?: CameraView) => {
     if (view) setCameraView(view);
     if (type === 'reset') setCameraView('front');
     setCameraCommand((prev) => ({ type, seq: prev.seq + 1 }));
@@ -557,15 +551,16 @@ export const HumanBodyPage: React.FC<HumanBodyPageProps> = ({
   const selectedSense = FIVE_SENSES.find((s) => s.id === selectedPartId) || FIVE_SENSES[0];
   const selectedHealth = HEALTH_TOPICS.find((h) => h.id === selectedPartId) || HEALTH_TOPICS[0];
 
-  // Which partId to highlight on the 3D/2D model for the active section
+  // Which partId to highlight on the 3D model for the active section
   const modelHighlightId = useMemo(() => {
+    if (structureId) return `s:${structureId}`;
     if (activeSection === 'external') return selectedExternal.id;
     if (activeSection === 'organs') return selectedOrgan.id;
     if (activeSection === 'skeleton') return selectedSkel.id;
-    if (activeSection === 'systems') return selectedSystem.organIds[0] || 'heart';
+    if (activeSection === 'systems') return selectedSystem.id;
     if (activeSection === 'senses') return selectedSense.organPartId;
-    return 'chest';
-  }, [activeSection, selectedExternal.id, selectedOrgan.id, selectedSkel.id, selectedSystem, selectedSense.organPartId]);
+    return HEALTH_PART[selectedHealth.id] ?? 'skin';
+  }, [structureId, activeSection, selectedExternal.id, selectedOrgan.id, selectedSkel.id, selectedSystem, selectedSense.organPartId, selectedHealth.id]);
 
   // Synchronized animation step captions
   const currentAnimationSteps = useMemo(() => {
@@ -596,10 +591,50 @@ export const HumanBodyPage: React.FC<HumanBodyPageProps> = ({
     for (const p of EXTERNAL_BODY_PARTS) names[p.id] = tx(p.name, lang);
     for (const o of INTERNAL_ORGANS) names[o.id] = tx(o.name, lang);
     for (const s of SKELETON_MUSCLE_ITEMS) names[s.id] = tx(s.name, lang);
+    for (const st of STRUCTURES) names[`s:${st.id}`] = tx(st.name, lang);
     return names;
   }, [lang]);
 
   const topics = useMemo(() => topicsFor(classNum), [classNum]);
+
+  const selectedStructure = structureId ? getStructure(structureId) : undefined;
+  const structureCard = selectedStructure ? (
+    <div className="rounded-3xl border-2 border-violet-200 bg-white p-5 shadow-sm" data-testid="structure-card" data-structure={selectedStructure.id}>
+      <p className="text-[11px] font-extrabold uppercase tracking-wider text-violet-600">
+        {XT.structure[lang]} · {LAYER_LABELS[selectedStructure.layer][lang]}
+      </p>
+      <h3 className="mt-1 text-xl font-black text-slate-900">{tx(selectedStructure.name, lang)}</h3>
+      <p className="mt-2 text-sm font-semibold leading-relaxed text-slate-700">{tx(selectedStructure.about, lang)}</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => speakExplanation(`${tx(selectedStructure.name, lang)}. ${tx(selectedStructure.about, lang)}`)}
+          className="inline-flex items-center gap-1.5 rounded-xl bg-violet-600 px-3 py-1.5 text-xs font-extrabold text-white hover:bg-violet-700"
+        >
+          <Volume2 className="h-3.5 w-3.5" /> {hb(lang, 'listen')}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setLayer(selectedStructure.layer);
+            triggerCamera('focus');
+          }}
+          className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+        >
+          {XT.focusPart[lang]}
+        </button>
+        <button
+          type="button"
+          data-testid="structure-close"
+          onClick={() => setStructureId(null)}
+          className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+        >
+          {XT.backToLesson[lang]}
+        </button>
+      </div>
+      <p className="mt-3 text-[11px] font-medium text-slate-400">{XT.structureNote[lang]} {hb(lang, 'reviewedSource')}</p>
+    </div>
+  ) : null;
 
   const openTopic = (t: ExplorerTopic) => openSection(t.section, t.itemId, { layer: t.layer, anim: t.anim });
 
@@ -681,37 +716,6 @@ export const HumanBodyPage: React.FC<HumanBodyPageProps> = ({
               {tx(BAND_META[band].label, lang)} · {tx(BAND_META[band].levelName, lang)}
             </span>
 
-            {/* 3D / 2D Switcher */}
-            <div className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-0.5 text-xs font-bold">
-              <button
-                type="button"
-                disabled={webglFailed}
-                onClick={() => toggleViewMode('3d')}
-                data-testid="toggle-3d-btn"
-                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 transition ${
-                  viewMode === '3d' && !webglFailed
-                    ? 'bg-white text-sky-700 shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900 disabled:opacity-40'
-                }`}
-              >
-                <Box className="h-3.5 w-3.5" />
-                {hb(lang, 'mode3d')}
-              </button>
-              <button
-                type="button"
-                onClick={() => toggleViewMode('2d')}
-                data-testid="toggle-2d-btn"
-                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 transition ${
-                  viewMode === '2d' || webglFailed
-                    ? 'bg-white text-sky-700 shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <Layers className="h-3.5 w-3.5" />
-                {hb(lang, 'mode2d')}
-              </button>
-            </div>
-
             <LanguageSwitch lang={lang} onChange={changeLang} />
           </div>
         </div>
@@ -790,7 +794,6 @@ export const HumanBodyPage: React.FC<HumanBodyPageProps> = ({
           <FindOnModelGame
             classNum={classNum}
             lang={lang}
-            use3D={viewMode === '3d' && !webglFailed}
             labels={partNames}
             onFinish={finishFindGame}
             onClose={() => setFindOpen(false)}
@@ -853,39 +856,24 @@ export const HumanBodyPage: React.FC<HumanBodyPageProps> = ({
 
               <div className="flex min-w-0 flex-col gap-2">
                 <div className="relative h-[340px] overflow-hidden rounded-2xl border border-slate-200 bg-white sm:h-[400px]" data-testid="hero-model">
-                  {viewMode === '3d' && !webglFailed ? (
-                    <Suspense fallback={<div className="flex h-full items-center justify-center text-sm font-bold text-slate-500">{hb(lang, 'loading3d')}</div>}>
-                      <HumanAnatomy3D
-                        layer={heroLayer}
-                        selectedPartId={null}
-                        onSelectPart={openPartFromHero}
-                        cameraView="front"
-                        cameraCommand={{ type: 'view', seq: 0 }}
-                        animationMode={heroLayer === 'organs' ? 'heartbeat' : 'idle'}
-                        playing
-                        speed={1}
-                        stepIndex={0}
-                        restartToken={0}
-                        labels={partNames}
-                        labelMode="off"
-                        autoRotate
-                        onUnavailable={() => {
-                          setWebglFailed(true);
-                          setViewMode('2d');
-                        }}
-                      />
-                    </Suspense>
-                  ) : (
-                    <HumanAnatomy2D
+                  <Suspense fallback={<div className="flex h-full items-center justify-center text-sm font-bold text-slate-500">{hb(lang, 'loading3d')}</div>}>
+                    <HumanAnatomy3D
                       layer={heroLayer}
                       selectedPartId={null}
                       onSelectPart={openPartFromHero}
                       cameraView="front"
-                      animationMode="idle"
-                      playing={false}
+                      cameraCommand={HERO_CAMERA}
+                      animationMode={heroLayer === 'organs' ? 'heartbeat' : 'idle'}
+                      playing
+                      speed={1}
+                      stepIndex={0}
+                      restartToken={0}
+                      labels={partNames}
+                      labelMode="off"
+                      autoRotate
                       lang={lang}
                     />
-                  )}
+                  </Suspense>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="text-xs font-extrabold text-slate-600">{XT.peek[lang]}</span>
@@ -1054,109 +1042,60 @@ export const HumanBodyPage: React.FC<HumanBodyPageProps> = ({
               })}
             </nav>
 
-            {/* Two-Zone Sandbox Grid: Stage (Left 7 cols) + Inspection & Index (Right 5 cols) */}
-            <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-              {/* LEFT: 3D/2D ANATOMY STAGE + CONTROLS */}
-              <section className="space-y-3 lg:col-span-7">
-                {/* Stage Card */}
+            {/* Three zones: layer manager (left) · the 3D body (centre) · what is selected (right).
+                On phones: the body first, then the layers, then the details. */}
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[220px_minmax(0,1fr)_380px]">
+              {/* CENTRE: THE 3D BODY + CAMERA + ANIMATION */}
+              <section className="min-w-0 space-y-3 lg:col-start-1 lg:row-start-1 xl:col-start-2" aria-label={hb(lang, 'cameraLabel')}>
                 <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white p-2 shadow-sm">
-                  {(viewMode === '2d' || webglFailed) && (
-                    <div className="mb-2 rounded-xl bg-sky-50 px-3 py-1.5 text-xs font-semibold text-sky-900">
-                      {hb(lang, 'webglFallbackNotice')}
-                    </div>
-                  )}
-
-                  <div className="h-[400px] w-full sm:h-[460px]">
-                    {viewMode === '3d' && !webglFailed ? (
-                      <Suspense
-                        fallback={
-                          <div className="flex h-full w-full items-center justify-center rounded-2xl bg-slate-50 text-sm font-bold text-slate-500">
-                            {hb(lang, 'loading3d')}
-                          </div>
-                        }
-                      >
-                        <HumanAnatomy3D
-                          layer={layer}
-                          selectedPartId={modelHighlightId}
-                          onSelectPart={handleModelSelect}
-                          cameraView={cameraView}
-                          cameraCommand={cameraCommand}
-                          animationMode={animationMode}
-                          playing={playing}
-                          speed={speed}
-                          stepIndex={stepIndex}
-                          restartToken={restartToken}
-                          armFlex={armFlex}
-                          labels={partNames}
-                          labelMode={labelMode}
-                          onUnavailable={() => {
-                            setWebglFailed(true);
-                            setViewMode('2d');
-                          }}
-                        />
-                      </Suspense>
-                    ) : (
-                      <HumanAnatomy2D
+                  <div className="relative h-[62vh] min-h-[420px] w-full max-h-[760px]">
+                    <Suspense
+                      fallback={
+                        <div className="flex h-full w-full items-center justify-center rounded-2xl bg-slate-50 text-sm font-bold text-slate-500">
+                          {hb(lang, 'loading3d')}
+                        </div>
+                      }
+                    >
+                      <HumanAnatomy3D
                         layer={layer}
+                        extraLayers={extraLayers}
+                        isolate={isolate}
                         selectedPartId={modelHighlightId}
                         onSelectPart={handleModelSelect}
                         cameraView={cameraView}
+                        cameraCommand={cameraCommand}
                         animationMode={animationMode}
                         playing={playing}
-                        lang={lang}
+                        speed={speed}
+                        stepIndex={stepIndex}
+                        stepCount={currentAnimationSteps.length}
+                        restartToken={restartToken}
                         armFlex={armFlex}
+                        labels={partNames}
+                        labelMode={labelMode}
+                        lang={lang}
                       />
-                    )}
+                    </Suspense>
+                    {/* Quick camera buttons on the model (thumb-sized on phones) */}
+                    <div className="absolute right-3 top-3 flex flex-col gap-1.5">
+                      <button type="button" onClick={() => triggerCamera('zoomIn')} aria-label={hb(lang, 'zoomIn')} title={hb(lang, 'zoomIn')} data-testid="stage-zoom-in" className="rounded-xl bg-white/95 p-2.5 text-slate-700 shadow ring-1 ring-slate-200 hover:bg-sky-50">
+                        <ZoomIn className="h-5 w-5" />
+                      </button>
+                      <button type="button" onClick={() => triggerCamera('zoomOut')} aria-label={hb(lang, 'zoomOut')} title={hb(lang, 'zoomOut')} data-testid="stage-zoom-out" className="rounded-xl bg-white/95 p-2.5 text-slate-700 shadow ring-1 ring-slate-200 hover:bg-sky-50">
+                        <ZoomOut className="h-5 w-5" />
+                      </button>
+                      <button type="button" onClick={() => triggerCamera('focus')} aria-label={XT.focusPart[lang]} title={XT.focusPart[lang]} data-testid="stage-focus" className="rounded-xl bg-white/95 p-2.5 text-slate-700 shadow ring-1 ring-slate-200 hover:bg-sky-50">
+                        <Eye className="h-5 w-5" />
+                      </button>
+                      <button type="button" onClick={() => triggerCamera('reset', 'front')} aria-label={hb(lang, 'resetCamera')} title={hb(lang, 'resetCamera')} data-testid="stage-reset" className="rounded-xl bg-white/95 p-2.5 text-slate-700 shadow ring-1 ring-slate-200 hover:bg-sky-50">
+                        <RotateCcw className="h-5 w-5" />
+                      </button>
+                    </div>
+                    <p className="pointer-events-none absolute bottom-2 left-3 right-3 text-[10px] font-semibold text-slate-400">{XT.modelHint[lang]}</p>
                   </div>
                 </div>
 
-                {/* Compact Control Deck (Layers, Camera, Animation) — NEVER overlaps canvas */}
                 <div className="space-y-3 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm">
-                  {/* 9 anatomical layers (the selection is kept when switching) */}
-                  <div>
-                    <p className="mb-1.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
-                      {hb(lang, 'layersLabel')}
-                    </p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {ANATOMY_LAYERS.map((l) => (
-                        <button
-                          key={l}
-                          type="button"
-                          onClick={() => setLayer(l)}
-                          data-testid={`layer-btn-${l}`}
-                          className={`rounded-lg px-2.5 py-1.5 text-xs font-bold transition ${
-                            layer === l
-                              ? 'bg-sky-600 text-white shadow-sm'
-                              : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
-                          }`}
-                        >
-                          {LAYER_LABELS[l][lang]}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Name labels pinned on the 3D model */}
-                  {viewMode === '3d' && !webglFailed && (
-                    <div className="flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-3">
-                      <span className="mr-1 text-[11px] font-extrabold uppercase text-slate-500">{XT.showLabels[lang]}:</span>
-                      {(['off', 'selected', 'all'] as const).map((m) => (
-                        <button
-                          key={m}
-                          type="button"
-                          aria-pressed={labelMode === m}
-                          data-testid={`labels-${m}`}
-                          onClick={() => setLabelMode(m)}
-                          className={`rounded-lg px-2.5 py-1.5 text-xs font-bold transition ${
-                            labelMode === m ? 'bg-violet-600 text-white shadow-sm' : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
-                          }`}
-                        >
-                          {m === 'off' ? XT.labelsOff[lang] : m === 'selected' ? XT.labelsSelected[lang] : XT.labelsAll[lang]}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-
                   {/* Camera Views + Zoom + Reset */}
                   <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -1336,8 +1275,95 @@ export const HumanBodyPage: React.FC<HumanBodyPageProps> = ({
                 </div>
               </section>
 
-              {/* RIGHT: INSPECTION PANEL + ACCESSIBLE TEXT INDEX */}
-              <section className="space-y-4 lg:col-span-5">
+              {/* LEFT: LAYER MANAGER */}
+              <aside className="space-y-3 rounded-3xl border border-slate-200 bg-white p-3 shadow-sm lg:col-start-1 lg:row-start-2 xl:col-start-1 xl:row-start-1 xl:self-start" data-testid="layer-manager">
+                <p className="px-1 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">{hb(lang, 'layersLabel')}</p>
+                <ul className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-1">
+                  {ANATOMY_LAYERS.map((l) => {
+                    const main = layer === l;
+                    const extra = extraLayers.includes(l);
+                    return (
+                      <li key={l} className={`flex items-center gap-1 rounded-xl border ${main ? 'border-sky-500 bg-sky-50' : 'border-slate-200 bg-white'}`}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setLayer(l);
+                            setExtraLayers((xs) => xs.filter((x) => x !== l));
+                          }}
+                          data-testid={`layer-btn-${l}`}
+                          aria-pressed={main}
+                          className={`min-w-0 flex-1 truncate px-2.5 py-2 text-left text-xs font-extrabold ${main ? 'text-sky-800' : 'text-slate-700'}`}
+                        >
+                          <span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full align-middle" style={{ background: LAYER_DOT[l] }} aria-hidden="true" />
+                          {LAYER_LABELS[l][lang]}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={main}
+                          onClick={() => setExtraLayers((xs) => (xs.includes(l) ? xs.filter((x) => x !== l) : [...xs, l]))}
+                          aria-pressed={main || extra}
+                          aria-label={`${XT.alsoShow[lang]}: ${LAYER_LABELS[l][lang]}`}
+                          title={XT.alsoShow[lang]}
+                          data-testid={`layer-eye-${l}`}
+                          className={`mr-1 rounded-lg p-1.5 ${main || extra ? 'text-sky-700' : 'text-slate-300 hover:text-slate-500'} disabled:cursor-default`}
+                        >
+                          {main || extra ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <div className="space-y-1.5 border-t border-slate-100 pt-3">
+                  <button
+                    type="button"
+                    aria-pressed={isolate}
+                    data-testid="isolate-btn"
+                    onClick={() => {
+                      setIsolate((v) => !v);
+                      triggerCamera('focus');
+                    }}
+                    className={`w-full rounded-xl px-3 py-2 text-xs font-extrabold ${isolate ? 'bg-violet-600 text-white' : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'}`}
+                  >
+                    {isolate ? XT.showAll[lang] : XT.isolate[lang]}
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="complete-body-btn"
+                    onClick={() => {
+                      setIsolate(false);
+                      setExtraLayers([]);
+                      setLayer('external');
+                      triggerCamera('reset', 'front');
+                    }}
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-extrabold text-slate-700 hover:bg-slate-50"
+                  >
+                    {XT.completeBody[lang]}
+                  </button>
+                </div>
+                <div className="border-t border-slate-100 pt-3">
+                  <p className="mb-1.5 px-1 text-[11px] font-extrabold uppercase text-slate-500">{XT.showLabels[lang]}</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(['off', 'selected', 'all'] as const).map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        aria-pressed={labelMode === m}
+                        data-testid={`labels-${m}`}
+                        onClick={() => setLabelMode(m)}
+                        className={`rounded-lg px-2.5 py-1.5 text-xs font-bold transition ${
+                          labelMode === m ? 'bg-violet-600 text-white shadow-sm' : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                        }`}
+                      >
+                        {m === 'off' ? XT.labelsOff[lang] : m === 'selected' ? XT.labelsSelected[lang] : XT.labelsAll[lang]}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </aside>
+
+              {/* RIGHT: WHAT IS SELECTED + ACCESSIBLE TEXT INDEX */}
+              <section className="min-w-0 space-y-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 xl:col-start-3 xl:row-span-1">
+                {structureCard}
                 {/* Main Detail Card */}
                 <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm" data-testid="anatomy-detail-card">
                   {/* === EXTERNAL BODY PART DETAIL === */}
@@ -1748,6 +1774,9 @@ export const HumanBodyPage: React.FC<HumanBodyPageProps> = ({
                   {/* Source footnote (honest review status) */}
                   <p className="mt-3 text-[11px] font-medium text-slate-400">
                     {hb(lang, 'reviewedSource')} (v{progress.contentVersion})
+                  </p>
+                  <p className="mt-1 text-[10px] font-medium text-slate-400" data-testid="model-credit">
+                    {XT.modelCredit[lang]}: {ANATOMY_ATTRIBUTION}
                   </p>
                 </div>
 

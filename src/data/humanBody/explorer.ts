@@ -75,7 +75,7 @@ export interface FindRound {
   view: 'front' | 'back';
 }
 
-/** Parts that are one clear shape on both the 3D model and the drawing (skin, overviews and joints are not). */
+/** Parts that are one clear shape on the 3D model (skin, overviews and joints are not). */
 const FIND_EXTERNAL_EASY = ['head', 'hair', 'eyes', 'ears', 'nose', 'mouth', 'neck', 'shoulders', 'arms', 'hands', 'legs', 'knees', 'feet'];
 const FIND_EXTERNAL_MORE = ['elbows', 'wrists', 'fingers', 'chest', 'abdomen', 'back', 'ankles', 'toes', 'teeth'];
 const FIND_ORGANS_EASY = ['brain', 'heart', 'lungs', 'stomach'];
@@ -123,6 +123,8 @@ export function buildFindRounds(classNum: number | null | undefined, game = 0): 
 /** Parts drawn on top of the asked part that belong to it: the teeth are in the mouth, the hair on the head. */
 const SAME_PART: Record<string, string[]> = {
   mouth: ['teeth'],
+  // The teeth sit inside a closed mouth on the 3D body: tapping the mouth finds them.
+  teeth: ['mouth'],
   head: ['hair', 'eyes', 'ears', 'nose', 'mouth', 'teeth'],
 };
 export function isFound(target: string, tapped: string): boolean {
@@ -175,6 +177,16 @@ export const EXPLORER_TEXT = {
   labelsOff: L('Off', 'వద్దు', 'बंद'),
   labelsSelected: L('Chosen part', 'ఎంచుకున్నది', 'चुना अंग'),
   labelsAll: L('All', 'అన్నీ', 'सभी'),
+  alsoShow: L('Also show this layer', 'ఈ పొరను కూడా చూపించు', 'यह परत भी दिखाएँ'),
+  isolate: L('Show only the chosen part', 'ఎంచుకున్న భాగం మాత్రమే చూపించు', 'केवल चुना अंग दिखाएँ'),
+  showAll: L('Show the whole body again', 'మళ్లీ శరీరమంతా చూపించు', 'फिर से पूरा शरीर दिखाएँ'),
+  completeBody: L('Back to the complete body', 'పూర్తి శరీరానికి తిరిగి', 'पूरे शरीर पर वापस'),
+  focusPart: L('Look closely at the chosen part', 'ఎంచుకున్న భాగాన్ని దగ్గరగా చూడు', 'चुने अंग को पास से देखें'),
+  modelHint: L('Drag to turn · pinch or scroll to zoom · two fingers or right-drag to move · tap a part', 'తిప్పడానికి లాగండి · జూమ్‌కు చిటికెడు/స్క్రోల్ · కదిలించడానికి రెండు వేళ్లు · భాగాన్ని తాకండి', 'घुमाने के लिए खींचें · ज़ूम के लिए चुटकी/स्क्रॉल · हिलाने के लिए दो उँगलियाँ · किसी अंग को छुएँ'),
+  structure: L('Part of the body', 'శరీర భాగం', 'शरीर का भाग'),
+  structureNote: L('Tap other parts on the model to learn their names.', 'పేర్లు తెలుసుకోవడానికి నమూనాలో ఇతర భాగాలను తాకండి.', 'नाम जानने के लिए मॉडल पर दूसरे भाग छुएँ।'),
+  backToLesson: L('Back to the lesson', 'పాఠానికి తిరిగి', 'पाठ पर वापस'),
+  modelCredit: L('3D anatomy model', '3D శరీర నిర్మాణ నమూనా', '3D शरीर रचना मॉडल'),
 };
 
 export function fill(text: string, vars: Record<string, string | number>): string {

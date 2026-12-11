@@ -12,9 +12,6 @@ type StringKey =
   | 'explore'
   | 'searchPlaceholder'
   | 'searchNoMatch'
-  | 'mode3d'
-  | 'mode2d'
-  | 'webglFallbackNotice'
   | 'classFallbackNotice'
   | 'medicalDisclaimer'
   | 'layersLabel'
@@ -106,13 +103,6 @@ const STRINGS: Record<StringKey, Record<UiLang, string>> = {
     English: 'No matching body part or topic found.',
     Telugu: 'సరిపోయే అవయవం లేదా అంశం కనబడలేదు.',
     Hindi: 'कोई मिलता-जुलता अंग या विषय नहीं मिला।',
-  },
-  mode3d: { English: '3D Model', Telugu: '3D నమూనా', Hindi: '3D मॉडल' },
-  mode2d: { English: '2D Diagram', Telugu: '2D చిత్రం', Hindi: '2D चित्र' },
-  webglFallbackNotice: {
-    English: 'Showing the accessible 2D anatomical diagram. Every lesson and quiz works completely here.',
-    Telugu: 'సులభమైన 2D శరీర చిత్రం చూపబడుతోంది. అన్ని పాఠాలు మరియు క్విజ్‌లు ఇక్కడ పూర్తిగా పనిచేస్తాయి.',
-    Hindi: 'सुगम 2D शरीर चित्र दिखाया जा रहा है। सभी पाठ और क्विज़ यहाँ पूरी तरह काम करते हैं।',
   },
   classFallbackNotice: {
     English: 'Class not set on profile — showing Class 1–2 foundational level. Ask your teacher to update your class.',
