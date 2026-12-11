@@ -25,7 +25,8 @@ const ColouringEditor = lazy(() => import('./ColouringEditor'));
 const PatternEditor = lazy(() => import('./PatternEditor'));
 
 type Section = 'home' | ProjectKind | 'challenges' | 'projects' | 'gallery' | 'achievements';
-type Route = { section: Section } | { edit: ProjectKind; id: string | null; pattern?: PatternStart; challenge?: string | null };
+// `key` keeps the open editor mounted when a new project gets its id after the first save.
+type Route = { section: Section } | { edit: ProjectKind; id: string | null; pattern?: PatternStart; challenge?: string | null; key?: string };
 const SECTION_KEYS: Record<Exclude<Section, 'home'>, CreativeStringKey> = {
   drawing: 's_drawing', painting: 's_painting', story: 's_story', poem: 's_poem', poster: 's_poster', colouring: 's_colouring', pattern: 's_pattern',
   challenges: 's_challenges', projects: 's_projects', gallery: 's_gallery', achievements: 's_achievements',
@@ -87,15 +88,16 @@ const CreativeStudioPage: React.FC<{ student: Student; onBack: () => void; onStu
   if ('edit' in route) {
     const common = { student, lang: L, projectId: route.id, challengeId: route.challenge || null, onStudentChanged,
       onBack: () => go({ section: route.edit === 'drawing' || route.edit === 'painting' || route.edit === 'story' || route.edit === 'poem' || route.edit === 'poster' || route.edit === 'colouring' || route.edit === 'pattern' ? 'projects' : 'home' }),
-      onSaved: (id: string) => { if (!route.id) go({ ...route, id, pattern: undefined }, true); } };
+      onSaved: (id: string) => { if (!route.id) go({ ...route, id, pattern: undefined, key: route.key || 'new' }, true); } };
+    const editorKey = route.key || route.id || 'new';
     return (
       <div className="min-h-screen bg-gradient-to-b from-violet-50 to-white" data-testid="creative-page">
         <Suspense fallback={<div className="p-10 text-center text-slate-500">{ct(L, 'loading')}</div>}>
-          {(route.edit === 'drawing' || route.edit === 'painting') && <DrawingEditor key={route.id || 'new'} {...common} kind={route.edit} />}
-          {(route.edit === 'story' || route.edit === 'poem') && <WritingEditor key={route.id || 'new'} {...common} kind={route.edit} />}
-          {route.edit === 'poster' && <PosterEditor key={route.id || 'new'} {...common} />}
-          {route.edit === 'colouring' && <ColouringEditor key={route.id || 'new'} {...common} />}
-          {route.edit === 'pattern' && <PatternEditor key={route.id || 'new'} {...common} start={route.pattern} />}
+          {(route.edit === 'drawing' || route.edit === 'painting') && <DrawingEditor key={editorKey} {...common} kind={route.edit} />}
+          {(route.edit === 'story' || route.edit === 'poem') && <WritingEditor key={editorKey} {...common} kind={route.edit} />}
+          {route.edit === 'poster' && <PosterEditor key={editorKey} {...common} />}
+          {route.edit === 'colouring' && <ColouringEditor key={editorKey} {...common} />}
+          {route.edit === 'pattern' && <PatternEditor key={editorKey} {...common} start={route.pattern} />}
         </Suspense>
       </div>
     );

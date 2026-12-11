@@ -78,7 +78,7 @@ export const CanvasBoard: React.FC<{
       return;
     }
     if (pointers.current.size > 2) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
     const p = toDoc(e);
     if (tool === 'pan') { panStart.current = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y }; return; }
     if (tool === 'fill') { commit({ t: 'fill', c: colour, x: Math.max(0, Math.min(doc.w, Math.round(p.x))), y: Math.max(0, Math.min(doc.h, Math.round(p.y))) }); return; }
@@ -149,7 +149,7 @@ export const CanvasBoard: React.FC<{
 
   return (
     <div className="grid gap-3 lg:grid-cols-[auto_1fr_16rem]">
-      <div role="toolbar" aria-label="Tools" className="flex flex-wrap gap-1 rounded-2xl bg-slate-50 p-2 lg:w-[6.5rem] lg:flex-col lg:flex-nowrap lg:content-start" data-testid="tools">
+      <div role="toolbar" aria-label="Tools" className="max-lg:order-2 flex flex-wrap gap-1 rounded-2xl bg-slate-50 p-2 lg:w-[6.5rem] lg:flex-col lg:flex-nowrap lg:content-start" data-testid="tools">
         <div className="flex flex-wrap gap-1 lg:grid lg:grid-cols-2">
           {toolList.map((t) => (
             <button key={t} onClick={() => setTool(t)} className={btn(tool === t)} aria-pressed={tool === t} title={toolLabel(t)} aria-label={toolLabel(t)} data-testid={`tool-${t}`}>{TOOL_ICONS[t]}</button>
@@ -166,7 +166,7 @@ export const CanvasBoard: React.FC<{
         </div>
       </div>
 
-      <div className="relative overflow-hidden rounded-2xl border-2 border-slate-200 bg-slate-200" style={{ touchAction: 'none' }}>
+      <div className="relative max-lg:order-1 overflow-hidden rounded-2xl border-2 border-slate-200 bg-slate-200" style={{ touchAction: 'none' }}>
         <div style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`, transformOrigin: 'center center', transition: live.current ? 'none' : 'transform 120ms' }}>
           <canvas ref={setCanvas} width={doc.w} height={doc.h} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
             className={`block h-auto w-full bg-white ${tool === 'pan' ? 'cursor-grab' : 'cursor-crosshair'}`} style={{ touchAction: 'none', aspectRatio: `${doc.w} / ${doc.h}` }}
@@ -182,7 +182,7 @@ export const CanvasBoard: React.FC<{
         {allowSymmetry && sym.mode !== 'none' && <div aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center"><div className="h-full w-px bg-violet-400/40" />{sym.mode === 'rotate' && <div className="absolute h-px w-full bg-violet-400/40" />}</div>}
       </div>
 
-      <aside className="flex flex-col gap-3 rounded-2xl bg-slate-50 p-3">
+      <aside className="max-lg:order-3 flex flex-col gap-3 rounded-2xl bg-slate-50 p-3">
         <div>
           <div className="mb-1 text-sm font-bold text-slate-700">{ct(L, 'colours')}</div>
           <div className="grid grid-cols-7 gap-1.5" role="radiogroup" aria-label={ct(L, 'colours')}>

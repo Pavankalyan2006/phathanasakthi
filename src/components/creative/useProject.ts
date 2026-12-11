@@ -25,6 +25,7 @@ export function useProject<D>(opts: { student: Student; kind: ProjectKind; proje
   const version = useRef(0);
   const draftKey = useRef(opts.projectId || `new-${kind}-${Date.now().toString(36)}`);
   const challengeId = useRef(opts.challengeId || null);
+  const createdId = useRef<string | null>(null);
   const latest = useRef({ doc, title, category });
   latest.current = { doc, title, category };
 
@@ -36,6 +37,7 @@ export function useProject<D>(opts: { student: Student; kind: ProjectKind; proje
   // load: server copy, unless this device holds newer unsaved work
   useEffect(() => {
     let off = false;
+    if (opts.projectId && opts.projectId === createdId.current) return; // just created here: already up to date
     if (!opts.projectId) {
       const unfinished = localDrafts.list(student.id).find((d) => !d.projectId && d.kind === kind && Date.now() - d.savedAt < 3 * 86_400_000);
       if (unfinished) {
@@ -98,7 +100,7 @@ export function useProject<D>(opts: { student: Student; kind: ProjectKind; proje
       const r = projectId ? await creativeApi.update(projectId, { ...body, baseVersion: version.current }) : await creativeApi.create(body);
       version.current = r.version;
       localDrafts.drop(student.id, draftKey.current);
-      if (!projectId) { draftKey.current = r.project.id; setProjectId(r.project.id); }
+      if (!projectId) { createdId.current = r.project.id; draftKey.current = r.project.id; setProjectId(r.project.id); }
       setStatus(r.project.status);
       setState('saved');
       if (r.notMeaningful) setMessage('notMeaningful');

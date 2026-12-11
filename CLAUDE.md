@@ -1030,6 +1030,63 @@ lazy). Opened from the "Learn Human Body" tile on the student home and the easy 
   drawing). Known gaps: thin vessels (arteries) are hard to tap; no hips/thighs lesson items (the shorts cover
   the hips); male body only; not artist-rigged; content still needs review.
 
+## Space & Universe Explorer (Dec 2026)
+
+Classes 1-10 at `/space`, `/space/<section>`, `/space/planets/<id>` (route `space`, `SpacePage.tsx`, lazy).
+Home card "SPACE & UNIVERSE EXPLORER" (`space-launcher`) in the `space-creative-row` under Maps/Diary, also on
+the easy home.
+- **Content is code** (`src/data/space/`, unit tested in `space.test.ts`): 8 planets with NASA fact-sheet
+  values (moon counts NASA Apr 2025, Jupiter/Saturn note the 2026 Minor Planet Center counts), lessons per topic
+  with banded text (Class 1-2 … 9-10, 3 languages) and a one-question check, 17 missions + 8 astronauts each
+  with `status` and `statusAsOf` (Artemis II launched 1 Apr 2026; Gaganyaan G1 "not flown yet", target 2027 —
+  re-check both before release), `Certainty` labels (observed / model / artist's view / uncertain), sources
+  in `SOURCES`. The Sun safety lesson says never to look at the Sun; nothing suggests viewing it.
+- **3D** (`components/space/three/`, plain three.js, lazy): `SolarSystem3D` (educational scale, labelled;
+  real period ratios; pick/focus/reset/pause/speed/orbits/labels) and `Body3D` (planet, Earth with clouds,
+  Sun surface/flares/layers). No WebGL → `space-3d-error` message + a labelled text alternative (`<details>`),
+  never a silent picture. Sims in `SpaceSims.tsx` (moon phases, seasons for Hyderabad, satellites, weight,
+  light time, star life cycle).
+- **Quizzes** (`quiz.ts`): 8 topics + a 5-question daily challenge, 10 questions of 8 kinds, seeded by
+  topic/band/attempt so `server/spaceRoutes.ts` rebuilds and scores them. Stars: 1 per lesson check (once),
+  5 per topic pass ≥6/10 (once), 3 for the daily ≥3/5 (once a day). Opening a page gives nothing.
+- **Server** (`server/spaceRoutes.ts`): `spaceProgress/{studentId}`, `spaceCurriculum/{school}_{grade}`
+  (recommended topics + ≤40 assigned lessons, `cleanConfig`); `GET /api/student/space`, `POST …/viewed|lesson|quiz`;
+  staff `GET /api/class/:grade/space`, `PUT …/space/config` (own school, faculty own classes).
+
+## Creative Studio (Dec 2026)
+
+Classes 1-10 at `/creative`, `/creative/<section>`, `/creative/<kind>/<id|new>` (route `creative`,
+`components/creative/CreativeStudioPage.tsx`, editors lazy). Home card "CREATIVE STUDIO" (`creative-launcher`).
+- **Editors** (all store an editable JSON document, validated by `src/data/creative/*`, unit tested in
+  `creative.test.ts`): Drawing/Painting (`CanvasBoard.tsx`, Canvas 2D, an operation list `CanvasDoc` replayed by
+  `canvasRender.ts`: pencil/brush/marker/crayon/watercolour/eraser, line/rect/circle/triangle, flood fill, text,
+  mirror/mandala symmetry, undo/redo, zoom/pinch/pan, Pointer Events incl. stylus pressure, PNG download, print;
+  painting's colour mixer says screen colours are not paint), Story/Poem (`WritingEditor.tsx`: categories,
+  word/character counts in any script, read aloud, preview, print/.txt), Poster (`PosterEditor.tsx`: 10 original
+  templates, text/shape/emoji layers, drag/resize/rotate/order, OFL fonts), Colouring (13 original pages from
+  simple shapes, tap a region), Shapes & Patterns (repeat tiles or drawn mirror/mandala).
+- **Saving** (`useProject.ts`): every change is kept on the device (`ps_creative_<student>_<key>`) until the
+  server confirms; "brought back" after a reload or crash; `baseVersion` → 409 on a conflict; leaving with
+  unsaved work asks first.
+- **Privacy:** projects are private to their owner (`creativeProjects/{uuid}`, `ownerId` from the token; another
+  child's id answers 404). Staff see only projects the child shares (`sharedWithTeacher`, off by default) and the
+  copy a child submits to a class challenge (`creativeSubmissions/{challenge}_{student}`, kept if the project is
+  deleted). "Need an idea?" hints (`POST /api/student/creative/ideas`, 8/min) send only the kind, the topic words
+  and the class — never the writing — and are shown beside the text, never inserted (text fallback without AI).
+- **Stars:** 2 for finishing real work (`meaningful`: e.g. 5 canvas steps, 30 story words), once per project and
+  for at most 3 projects a day (`FINISH_PER_DAY`, templates make a finished poster easy); 5 per class challenge
+  submitted (once). Kept in `creativeRewards/{studentId}`.
+- **Challenges:** built-in daily/weekly/monthly (`builtInChallenges`, India day), teacher challenges per class and
+  section with deadline (late flagged), resubmission, feedback and reviewed flag.
+- **Server** (`server/creativeRoutes.ts`, `createCreativeRouter(generate)`): student CRUD/duplicate/share,
+  `…/challenges`, `…/challenges/:id/submit`, `…/summary`; staff `GET /api/class/:grade/creative`,
+  challenges POST/PUT/DELETE, `…/submissions`, PATCH a submission, `…/shared`.
+- **Teacher/headmaster:** tab "Space & Creative" (`SpaceCreativePanel.tsx`).
+- Tested on 11 Dec against the real Firestore: 66 API checks (ownership/IDOR, other class, version conflict,
+  star limits, submissions, feedback) and 46 browser checks (desktop, Pixel 7 touch, no-WebGL); test data removed
+  and stars restored afterwards. **Needs:** native review of Telugu/Hindi text, teacher review of the space
+  content, re-checking mission status before release; drafts/files live in Firestore (no Cloud Storage).
+
 ## Diary (Dec 2026)
 
 A school diary from teachers plus a private learning diary for every student, Class 1-10, at `/diary`

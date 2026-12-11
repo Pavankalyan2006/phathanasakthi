@@ -57,7 +57,7 @@ const PosterEditor: React.FC<{ student: Student; lang: UiLang; projectId: string
   };
   const pt = (e: React.PointerEvent) => { const r = svgRef.current!.getBoundingClientRect(); return { x: ((e.clientX - r.left) / r.width) * d.w, y: ((e.clientY - r.top) / r.height) * d.h }; };
   const startDrag = (e: React.PointerEvent, l: Layer, mode: 'move' | 'size') => {
-    e.stopPropagation(); (e.target as Element).setPointerCapture?.(e.pointerId); setSel(l.id);
+    e.stopPropagation(); try { (e.target as Element).setPointerCapture?.(e.pointerId); } catch { /* ignore */ } setSel(l.id);
     const q = pt(e); drag.current = { id: l.id, mode, sx: q.x, sy: q.y, ox: l.x, oy: l.y, ow: l.w, oh: l.h };
   };
   const onMove = (e: React.PointerEvent) => {
@@ -164,7 +164,7 @@ const PosterEditor: React.FC<{ student: Student; lang: UiLang; projectId: string
               </div>
               <label className="text-xs font-semibold">{ct(L, 'rotate')}: {layer.rot}°<input type="range" min={-180} max={180} value={layer.rot} onChange={(e) => update(layer.id, { rot: Number(e.target.value) })} className="w-full accent-violet-600" /></label>
               {layer.type === 'text' && <>
-                <textarea value={layer.text} maxLength={300} onChange={(e) => update(layer.id, { text: e.target.value })} rows={3} className="rounded-lg border-2 border-slate-200 p-2" aria-label={ct(L, 'typeText')} data-testid="layer-text" />
+                <textarea value={layer.text} maxLength={300} onChange={(e) => update(layer.id, { text: e.target.value })} rows={3} className="rounded-lg border-2 border-slate-200 p-2" aria-label={ct(L, 'typeText')} data-testid="layer-text-input" />
                 <div className="flex items-center gap-2">
                   <input type="color" value={layer.color} onChange={(e) => update(layer.id, { color: e.target.value })} className="h-9 w-12" aria-label={ct(L, 'colours')} />
                   <select value={layer.font} onChange={(e) => update(layer.id, { font: e.target.value as any })} className="h-9 flex-1 rounded-lg border" aria-label={ct(L, 'font')}>

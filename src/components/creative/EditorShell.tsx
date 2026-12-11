@@ -51,7 +51,7 @@ export const EditorShell: React.FC<{
           <button onClick={p.onFinish} disabled={busy} className="btn-3d flex h-11 items-center gap-1 rounded-2xl bg-violet-600 px-4 font-bold text-white hover:bg-violet-700 disabled:opacity-50" data-testid="finish"><Check size={18} />{ct(L, 'finish')}</button>
         </div>
       </header>
-      <div role="status" aria-live="polite" className="min-h-[1.25rem] px-2 text-sm font-semibold">
+      <div role="status" aria-live="polite" className="min-h-[1.25rem] px-2 text-sm font-semibold" data-testid="save-state">
         {stateText && <span className={p.state === 'error' ? 'text-rose-600' : p.state === 'local' ? 'text-amber-700' : 'text-slate-500'}>{p.state === 'local' && <CloudOff size={14} className="mr-1 inline" />}{stateText} {p.state === 'error' && p.message ? `(${p.message})` : ''}</span>}
         {p.message === 'restored' && p.state === 'dirty' && <span className="text-amber-700">↺ {L === 'Telugu' ? 'ఈ పరికరంలో సేవ్ చేయని పని తిరిగి తెచ్చాం.' : L === 'Hindi' ? 'इस डिवाइस पर बिना सेव किया काम वापस लाया गया।' : 'Unsaved work from this device was brought back.'}</span>}
         {p.message === 'notMeaningful' && <span className="ml-2 text-amber-700">{L === 'Telugu' ? 'డ్రాఫ్ట్‌గా సేవ్ అయింది — పూర్తి చేయడానికి ఇంకొంచెం జోడించు.' : L === 'Hindi' ? 'ड्राफ़्ट के रूप में सेव हुआ — पूरा करने के लिए थोड़ा और जोड़ो।' : 'Saved as a draft — add a little more to finish it.'}</span>}

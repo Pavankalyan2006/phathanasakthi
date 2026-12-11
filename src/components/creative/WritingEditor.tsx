@@ -74,7 +74,7 @@ const WritingEditor: React.FC<{ student: Student; lang: UiLang; kind: 'story' | 
         <section className="rounded-3xl border-2 border-amber-100 bg-[#fffdf7] p-4 shadow-sm">
           <div className="mb-3 flex flex-wrap items-center gap-2">
             <button onClick={() => setPreview(!preview)} className="flex h-10 items-center gap-1 rounded-xl bg-white px-3 font-bold text-slate-700 shadow-sm" data-testid="toggle-preview">{preview ? <><Pencil size={16} />{ct(L, 'edit')}</> : <><Eye size={16} />{ct(L, 'preview')}</>}</button>
-            <button onClick={readAloud} className="flex h-10 items-center gap-1 rounded-xl bg-white px-3 font-bold text-slate-700 shadow-sm" aria-pressed={speaking}><Volume2 size={16} />{speaking ? '■' : '🔊'}</button>
+            <button onClick={readAloud} className="flex h-10 items-center gap-1 rounded-xl bg-white px-3 font-bold text-slate-700 shadow-sm" aria-pressed={speaking}>{speaking ? <span aria-hidden>■</span> : <Volume2 size={16} />}<span className="sr-only">{speaking ? 'Stop' : 'Listen'}</span></button>
             <span className="ml-auto text-sm font-semibold text-slate-500" data-testid="word-count">{words} {ct(L, 'words')} · {countChars(text)} {ct(L, 'chars')}{isStory ? ` · ${readingMinutes(words)} ${ct(L, 'readTime')}` : ` · ${parts.filter((x) => x.trim()).length} ✎`}</span>
           </div>
           {preview ? (

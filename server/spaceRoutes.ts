@@ -4,7 +4,7 @@
 // The student id and class always come from the signed-in account, never from the body.
 // Lesson checks and quizzes are scored here (quizzes are rebuilt from topic/class/attempt).
 import { Router, Response } from "express";
-import { cleanConfig, planFor } from "../src/data/space/curriculum";
+import { cleanConfig, lessonById, planFor } from "../src/data/space/curriculum";
 import { addRecent, completeLesson, currentProgress, indiaDay, recordQuiz, summary, type SpaceProgress } from "../src/data/space/progress";
 import { QUIZ_TOPICS, scoreQuiz, type QuizTopic } from "../src/data/space/quiz";
 import { bandOf, classNumOf, TOPIC_IDS } from "../src/data/space/types";
@@ -86,6 +86,7 @@ router.post("/student/space/lesson", ...student, async (req: AuthenticatedReques
     const lessonId = String(req.body?.lessonId || "");
     const answer = Number(req.body?.answer);
     if (!lessonId || !Number.isInteger(answer)) return res.status(400).json({ error: "Lesson and answer are required." });
+    if (!lessonById(lessonId)) return res.status(404).json({ error: "Lesson not found." });
     const who = await signedInStudent(req);
     if ("error" in who) return res.status(who.status).json({ error: who.error });
     const { db } = getFirebaseAdmin();
