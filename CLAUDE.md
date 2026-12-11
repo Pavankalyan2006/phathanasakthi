@@ -1030,6 +1030,47 @@ lazy). Opened from the "Learn Human Body" tile on the student home and the easy 
   drawing). Known gaps: thin vessels (arteries) are hard to tap; no hips/thighs lesson items (the shorts cover
   the hips); male body only; not artist-rigged; content still needs review.
 
+## Diary (Dec 2026)
+
+A school diary from teachers plus a private learning diary for every student, Class 1-10, at `/diary`
+(route `diary`, `src/components/diary/DiaryPage.tsx`, lazy). Home: the Diary card (notebook icon,
+`diary-launcher`) sits right of Explore Maps in one row (`maps-diary-row`; Human Body moved to its own
+row above); on the easy home it follows Maps in the same grid.
+- **Shared logic** (`src/data/diary/`, unit tested in `diary.test.ts`): 10 categories (homework,
+  classwork, assignment, project, reading = tasks; announcement, notice; exam, event, holiday = dated),
+  `validateSchoolEntry`, entry states draft → published → archived/cancelled (`ENTRY_TRANSITIONS`;
+  cancelled is final), `entryVisibleTo` (published/cancelled, same school, class, section or "all",
+  publish day reached), submission modes none/self/text/file/text_or_file, `submissionBlock`,
+  `taskStatus` (pending, in progress, submitted, late, returned, resubmitted, completed, overdue; a
+  child's own "done" tick is never shown as teacher-checked), `nextSubmission` (versions, history ≤20),
+  `sniffMime` (PDF/JPEG/PNG/WebP by bytes) and `safeFileName`, personal entries, goals
+  (`statusAfterProgress` never completes a goal), calendar items, India time (`indiaDay`). Strings in
+  English/Telugu/Hindi (`strings.ts`, `ds`), reflection prompts per band (`prompts.ts`). Teacher- and
+  child-written text is never translated.
+- **Server** (`server/diaryRoutes.ts`): `diaryEntries`, `diaryReceipts/{entry}_{student}` (viewed,
+  acknowledged, self-done), `diarySubmissions/{entry}_{student}`, `diaryFiles/{id}` + `chunks/` (bytes in
+  Firestore, ≤2 MB, 3 per entry or submission; JSON body limit 3 MB on the upload paths only),
+  `personalDiary`, `learningGoals`. A child's class/section/school come from `students/{id}`; staff from
+  `resolveSchool` + `gradesForUser`; only an entry's author or a headmaster edits it; after publishing,
+  class, category and submission type are fixed. Files are served only by `GET /api/diary/files/:id`
+  (no-store, nosniff, attachment) after the same checks; anything not allowed answers 404 like a missing
+  id. Personal entries and goals have **no staff route**: another child's id answers 404, staff get 403.
+  Headmaster `GET /api/admin/diary/stats` counts school-diary use per class only.
+- **Student UI:** overview cards (real counts), School Diary (filters, search, pages of 15, entry
+  detail, acknowledge, tick done, write/upload with photo shrinking, draft, send, history, feedback),
+  My Learning Diary (today's entry, history with search/subject/date, goals), calendar month/week/day/
+  list with kind filters. Unsaved journal writing is kept per tab in sessionStorage and "Saved" shows
+  only after the server answers.
+- **Teacher/headmaster UI:** tab "School Diary" (`TeacherDiaryPanel.tsx`): stats, create/edit with
+  preview, save draft, publish, archive, restore, cancel, attachments, per-child viewed/acknowledged/
+  status, review (mark reviewed / return with feedback). Headmaster tab adds `AdminDiaryStats`.
+- **Not done:** no push/SMS notifications (the app has none; new items show as "new" badges and counts
+  on the Diary page and tab), upload progress is a spinner (fetch has no upload progress), files live in
+  Firestore (no Cloud Storage bucket is configured), Telugu/Hindi strings need native review.
+- Tested on 11 Dec: 85 API checks against the real Firestore (teacher/class scoping, guessed ids, other
+  sections, file downloads, journal privacy, goals, admin stats) and the browser scenarios below; test
+  data deleted with a cleanup script afterwards.
+
 ## Teacher Handbook and TLM library (1 Nov)
 
 - **TLM library** (teacher tab "TLM & materials" opens on 📚 TLM library; printables are the second

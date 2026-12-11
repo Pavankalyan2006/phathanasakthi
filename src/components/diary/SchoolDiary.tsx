@@ -324,8 +324,8 @@ const EntryDetail: React.FC<{ lang: UiLang; id: string; onBack: () => void }> = 
   const send = (draft: boolean) =>
     run(draft ? 'draft' : 'send', async () => {
       await studentDiary.submit(entry.id, { text, fileIds: files.map((f) => f.id), draft });
-      setNotice({ tone: 'ok', text: ds(lang, draft ? 'draftSaved' : 'sent') });
       await load();
+      setNotice({ tone: 'ok', text: ds(lang, draft ? 'draftSaved' : 'sent') });
     });
 
   return (
