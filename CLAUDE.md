@@ -1081,7 +1081,7 @@ Classes 1-10 at `/creative`, `/creative/<section>`, `/creative/<kind>/<id|new>` 
 - **Server** (`server/creativeRoutes.ts`, `createCreativeRouter(generate)`): student CRUD/duplicate/share,
   `…/challenges`, `…/challenges/:id/submit`, `…/summary`; staff `GET /api/class/:grade/creative`,
   challenges POST/PUT/DELETE, `…/submissions`, PATCH a submission, `…/shared`.
-- **Teacher/headmaster:** tab "Space & Creative" (`SpaceCreativePanel.tsx`).
+- **Teacher/headmaster:** tab "Space & Creative" (`SpaceCreativePanel.tsx`); the headmaster signs in from the Admin tile and gets the same panel for every class (tested 12 Dec, desktop + phone).
 - Tested on 11 Dec against the real Firestore: 66 API checks (ownership/IDOR, other class, version conflict,
   star limits, submissions, feedback) and 46 browser checks (desktop, Pixel 7 touch, no-WebGL); test data removed
   and stars restored afterwards. **Needs:** native review of Telugu/Hindi text, teacher review of the space
