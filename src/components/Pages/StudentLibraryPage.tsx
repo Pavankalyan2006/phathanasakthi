@@ -1,4 +1,7 @@
 import { ds } from '../../data/diary/strings';
+import { st } from '../../data/space/strings';
+import { ct } from '../../data/creative/strings';
+import { PaletteIcon, PlanetIcon } from '../space/SpaceIcon';
 import { DiaryIcon } from '../diary/diaryBits';
 import React, { useEffect, useMemo, useState } from 'react';
 import { backendApi } from '../../services/backendApi';
@@ -107,6 +110,8 @@ interface StudentLibraryPageProps {
   onOpenGeography?: () => void;
   onOpenHumanBody?: () => void;
   onOpenDiary?: () => void;
+  onOpenSpace?: () => void;
+  onOpenCreative?: () => void;
 }
 
 
@@ -151,6 +156,8 @@ export const StudentLibraryPage: React.FC<
   onOpenGeography,
   onOpenHumanBody,
   onOpenDiary,
+  onOpenSpace,
+  onOpenCreative,
 }) => {
   // Subjects for this child's class, plus any subject a teacher has
   // published a book for in this class.
@@ -259,6 +266,8 @@ export const StudentLibraryPage: React.FC<
         onOpenGeography={onOpenGeography}
         onOpenHumanBody={onOpenHumanBody}
         onOpenDiary={onOpenDiary}
+        onOpenSpace={onOpenSpace}
+        onOpenCreative={onOpenCreative}
       />
     );
   }
@@ -1780,6 +1789,59 @@ export const StudentLibraryPage: React.FC<
                       <span className="min-w-0 flex-1">
                         <span className="block text-base font-black text-stone-900">{ds(uiLang, 'cardTitle')}</span>
                         <span className="block text-xs font-semibold text-stone-600 line-clamp-2">{ds(uiLang, 'cardSay')}</span>
+                      </span>
+                    </motion.button>
+                  )}
+                </div>
+              )}
+
+              {(onOpenSpace || onOpenCreative) && (
+                <div className="mt-4 grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:gap-4" data-testid="space-creative-row">
+                  {onOpenSpace && (
+                    <motion.button
+                      id="btn-space"
+                      data-testid="space-launcher"
+                      type="button"
+                      title={st(uiLang, 'title')}
+                      aria-label={`${st(uiLang, 'title')}: ${st(uiLang, 'cardText')}`}
+                      onClick={() => {
+                        soundEffects.playWordPop();
+                        onOpenSpace();
+                      }}
+                      whileHover={{ y: -4 }}
+                      whileTap={{ scale: 0.98 }}
+                      className="card-3d flex h-full w-full items-center gap-3.5 rounded-3xl border-2 border-indigo-200 bg-gradient-to-br from-indigo-50 via-white to-violet-50 p-4 text-left transition-shadow hover:shadow-lg focus-visible:outline focus-visible:outline-4 focus-visible:outline-violet-300"
+                    >
+                      <span aria-hidden="true" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white shadow">
+                        <PlanetIcon className="h-10 w-10" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-base font-black uppercase tracking-wide text-stone-900">{st(uiLang, 'title')}</span>
+                        <span className="block text-xs font-semibold text-stone-600 line-clamp-2">{st(uiLang, 'cardText')}</span>
+                      </span>
+                    </motion.button>
+                  )}
+                  {onOpenCreative && (
+                    <motion.button
+                      id="btn-creative"
+                      data-testid="creative-launcher"
+                      type="button"
+                      title={ct(uiLang, 'title')}
+                      aria-label={`${ct(uiLang, 'title')}: ${ct(uiLang, 'cardText')}`}
+                      onClick={() => {
+                        soundEffects.playWordPop();
+                        onOpenCreative();
+                      }}
+                      whileHover={{ y: -4 }}
+                      whileTap={{ scale: 0.98 }}
+                      className="card-3d flex h-full w-full items-center gap-3.5 rounded-3xl border-2 border-pink-200 bg-gradient-to-br from-pink-50 via-white to-amber-50 p-4 text-left transition-shadow hover:shadow-lg focus-visible:outline focus-visible:outline-4 focus-visible:outline-violet-300"
+                    >
+                      <span aria-hidden="true" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white shadow">
+                        <PaletteIcon className="h-10 w-10" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-base font-black uppercase tracking-wide text-stone-900">{ct(uiLang, 'title')}</span>
+                        <span className="block text-xs font-semibold text-stone-600 line-clamp-2">{ct(uiLang, 'cardText')}</span>
                       </span>
                     </motion.button>
                   )}

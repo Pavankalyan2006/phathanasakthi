@@ -41,6 +41,8 @@ import BodySafetyPage from './components/bodySafety/BodySafetyPage';
 const GeographyPage = React.lazy(() => import('./components/geography/GeographyPage'));
 const HumanBodyPage = React.lazy(() => import('./components/humanBody/HumanBodyPage'));
 const DiaryPage = React.lazy(() => import('./components/diary/DiaryPage'));
+const SpacePage = React.lazy(() => import('./components/space/SpacePage'));
+const CreativeStudioPage = React.lazy(() => import('./components/creative/CreativeStudioPage'));
 
 import {
   markQuizBonus,
@@ -195,6 +197,11 @@ export default function App() {
         path = window.location.pathname.startsWith('/human-body') ? window.location.pathname : '/human-body';
       } else if (target === 'diary') {
         path = '/diary';
+      } else if (target === 'space') {
+        // Sub-pages (/space/planets/mars, ...) are kept by SpacePage itself.
+        path = window.location.pathname.startsWith('/space') ? window.location.pathname : '/space';
+      } else if (target === 'creative') {
+        path = window.location.pathname.startsWith('/creative') ? window.location.pathname + window.location.search : '/creative';
       } else if (target === 'student_profile') {
         path = '/profile';
       } else if (target === 'reader') {
@@ -260,6 +267,14 @@ export default function App() {
       }
       if (path === '/diary' || path.startsWith('/diary/')) {
         setCurrentRoute('diary');
+        return;
+      }
+      if (path === '/space' || path.startsWith('/space/')) {
+        setCurrentRoute('space');
+        return;
+      }
+      if (path === '/creative' || path.startsWith('/creative/')) {
+        setCurrentRoute('creative');
         return;
       }
 
@@ -814,6 +829,8 @@ export default function App() {
               onOpenGeography={() => navigateTo('geography')}
               onOpenHumanBody={() => navigateTo('human_body')}
               onOpenDiary={() => navigateTo('diary')}
+              onOpenSpace={() => navigateTo('space')}
+              onOpenCreative={() => navigateTo('creative')}
               onOpenLab={handleOpenLab}
               stories={stories}
               student={currentStudent}
@@ -967,6 +984,18 @@ export default function App() {
               onOpenBodySafety={() => navigateTo('body_safety')}
               onStarsUpdated={() => refreshStudentState()}
             />
+          </React.Suspense>
+        )}
+
+        {currentRoute === 'space' && (
+          <React.Suspense fallback={<div className="flex h-64 items-center justify-center font-black text-indigo-700">Space…</div>}>
+            <SpacePage student={currentStudent} onBack={() => navigateTo('student_library')} onStudentChanged={refreshStudentState} />
+          </React.Suspense>
+        )}
+
+        {currentRoute === 'creative' && (
+          <React.Suspense fallback={<div className="flex h-64 items-center justify-center font-black text-violet-700">Creative Studio…</div>}>
+            <CreativeStudioPage student={currentStudent} onBack={() => navigateTo('student_library')} onStudentChanged={refreshStudentState} />
           </React.Suspense>
         )}
 
