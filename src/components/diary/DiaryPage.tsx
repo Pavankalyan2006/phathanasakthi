@@ -131,7 +131,9 @@ const DiaryPage: React.FC<DiaryPageProps> = ({ student, onBack, onStudentChanged
 
       {error && (
         <div role="alert" className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
-          {ds(lang, error === 'errSession' ? 'errSession' : 'loadError')}{' '}
+          {error === 'errSession' || error === 'errOffline' || error === 'errServer'
+            ? ds(lang, error === 'errServer' ? 'loadError' : error)
+            : error}{' '}
           <button type="button" onClick={loadOverview} className="font-bold underline">
             {ds(lang, 'retry')}
           </button>

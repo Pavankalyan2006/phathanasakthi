@@ -14,11 +14,11 @@ const S = (p: StateProfile) => p;
 
 export const INDIA_STATES: StateProfile[] = [
   S({ id: 'andhra-pradesh', kind: 'state', name: L('Andhra Pradesh', 'ఆంధ్రప్రదేశ్', 'आंध्र प्रदेश'), capital: L('Amaravati', 'అమరావతి', 'अमरावती'), capitalCities: ['Amaravati'],
-    formed: '1956 (present boundaries since 2014)', region: 'south', coastal: true, languages: ['Telugu'],
-    rivers: ['Godavari', 'Krishna', 'Penna'], features: ['Eastern Ghats', 'Godavari–Krishna delta', 'Araku Valley'],
-    places: ['Tirumala (Tirupati)', 'Araku Valley', 'Visakhapatnam beaches'], culture: ['Kuchipudi dance', 'Sankranti', 'Ugadi'],
-    history: ['Amaravati Buddhist stupa', 'Lepakshi temple'], economy: ['Rice', 'Chillies (Guntur)', 'Fish and prawn farming', 'Visakhapatnam port'],
-    facts: ['Kuchipudi dance is named after a village in Krishna district.', 'It has one of the longest coastlines of any Indian state, on the Bay of Bengal.'] }),
+    formed: '1956 (26 reorganized districts since 2022)', region: 'south', coastal: true, languages: ['Telugu'],
+    rivers: ['Godavari', 'Krishna', 'Penna', 'Vamsadhara', 'Nagavali'], features: ['Eastern Ghats', 'Godavari–Krishna delta', 'Araku Valley', 'Kolleru & Pulicat Lakes'],
+    places: ['Tirumala (Tirupati)', 'Araku Valley', 'Visakhapatnam beaches', 'Sriharikota (SHAR)', 'Amaravati Stupa'], culture: ['Kuchipudi dance', 'Sankranti & Ugadi', 'Etikoppaka & Kondapalli toys', 'Kalamkari art'],
+    history: ['Amaravati Buddhist stupa', 'Lepakshi temple', 'Gandikota fort'], economy: ['Rice', 'Chillies (Guntur)', 'Aquaculture & horticulture', 'Visakhapatnam & Krishnapatnam ports'],
+    facts: ['Andhra Pradesh has 26 districts grouped across Uttarandhra, Coastal Andhra, and Rayalaseema.', 'Satish Dhawan Space Centre (SHAR) in Sriharikota launches India\'s space rockets from coastal AP.'] }),
   S({ id: 'arunachal-pradesh', kind: 'state', name: L('Arunachal Pradesh', 'అరుణాచల్ ప్రదేశ్', 'अरुणाचल प्रदेश'), capital: L('Itanagar', 'ఇటానగర్', 'ईटानगर'), capitalCities: ['Itanagar'],
     formed: '1987 (state)', region: 'north_east', coastal: false, languages: ['English'],
     rivers: ['Siang (Brahmaputra)', 'Subansiri', 'Lohit', 'Kameng'], features: ['Eastern Himalayas', 'Ziro Valley'],

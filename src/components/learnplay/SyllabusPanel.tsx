@@ -2,7 +2,9 @@ import React, { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ChevronDown } from 'lucide-react';
 import { PublishedReadingSummary, Student } from '../../types';
-import { SYLLABUS_SOURCE, SyllabusChapter, syllabusFor } from '../../data/telanganaSyllabus';
+import { activeSyllabusFor, activeSyllabusSource, type SyllabusBook, type SyllabusChapter } from '../../data/activeSyllabus';
+import type { ApSyllabusBook } from '../../data/apSyllabus';
+import { getActiveStateProfile } from '../../data/stateConfig';
 import { matchByTitle } from '../../data/curriculumMap';
 import { labChapterById } from '../../data/learnPlay';
 import { getLabProgress } from '../../services/learnPlayProgress';
@@ -13,9 +15,9 @@ export function matchReading(chapter: SyllabusChapter, readings: PublishedReadin
   return matchByTitle(chapter.title, readings);
 }
 
-// "Your Telangana syllabus" on a Class 6-10 subject page: the textbook's units
-// and chapters, each linked to its simulation lab and/or the chapter the
-// teacher published, and an "Ask Mitra" button for every chapter.
+// Active state syllabus on a subject page (Classes 1–10 for Andhra Pradesh):
+// textbook units and chapters with verification provenance badges, linked
+// simulation labs, teacher-published readings, and Ask Mitra.
 export const SyllabusPanel: React.FC<{
   subject: string;
   student: Student;
@@ -24,7 +26,9 @@ export const SyllabusPanel: React.FC<{
   onOpenReading: (readingId: string) => void;
   onAskMitra: (chapterTitle: string, book: string) => void;
 }> = ({ subject, student, readings, onOpenLab, onOpenReading, onAskMitra }) => {
-  const books = useMemo(() => syllabusFor(student.grade, subject), [student.grade, subject]);
+  const stateProfile = getActiveStateProfile();
+  const books = useMemo<SyllabusBook[]>(() => activeSyllabusFor(student.grade, subject), [student.grade, subject]);
+  const syllabusSource = useMemo(() => activeSyllabusSource(), [stateProfile.code]);
   const [openUnit, setOpenUnit] = useState<string | null>(null);
   const progress = useMemo(() => getLabProgress(student.id), [student.id, student.stars]);
   if (!books.length) return null;
@@ -36,17 +40,40 @@ export const SyllabusPanel: React.FC<{
         <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
           <div>
             <h2 id="syllabus-heading" className="text-lg font-black text-stone-900 sm:text-xl">
-              🗺️ Your {student.grade} syllabus
+              🗺️ Your {student.grade} {stateProfile.name.replace(/\s*\(Legacy Archive\)/, '')} syllabus
             </h2>
             <p className="text-xs font-semibold text-stone-500">
-              {SYLLABUS_SOURCE} · {totalChapters} chapters · {labCount} with an interactive lab 🎮
+              {syllabusSource} · {totalChapters} chapters · {labCount} with an interactive lab 🎮
             </p>
           </div>
         </div>
         <div className="space-y-3">
-          {books.map((book) => (
+          {books.map((book) => {
+            const apBook = book as Partial<ApSyllabusBook>;
+            return (
             <div key={book.book} className="rounded-2xl border border-sky-100 bg-white">
-              {books.length > 1 && <h3 className="px-4 pt-3 text-sm font-black text-sky-800">📗 {book.book}</h3>}
+              <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-3">
+                {(books.length > 1 || apBook.verificationStatus) && (
+                  <h3 className="text-sm font-black text-sky-800">📗 {book.book}</h3>
+                )}
+                {apBook.verificationStatus && (
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-black ${
+                      apBook.verificationStatus === 'verified_official'
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : apBook.verificationStatus === 'pending_verification'
+                        ? 'bg-amber-100 text-amber-900'
+                        : 'bg-sky-100 text-sky-800'
+                    }`}
+                  >
+                    {apBook.verificationStatus === 'verified_official'
+                      ? 'Official AP Syllabus'
+                      : apBook.verificationStatus === 'pending_verification'
+                      ? 'AP Series · TOC Pending PDF Verification'
+                      : 'Pathana Shakthi Supplementary'}
+                  </span>
+                )}
+              </div>
               {book.units.map((unit, ui) => {
                 const key = `${book.book}|${unit.name}`;
                 const single = book.units.length === 1;
@@ -129,7 +156,8 @@ export const SyllabusPanel: React.FC<{
                 );
               })}
             </div>
-          ))}
+            );
+          })}
         </div>
         <p className="mt-3 text-[11px] font-semibold text-stone-400">
           📘 Read appears when your teacher publishes that chapter from the textbook.

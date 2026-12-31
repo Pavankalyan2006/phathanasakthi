@@ -35,7 +35,7 @@ test('TLMs for a class, a subject, a competency or a few words', () => {
 test('handbook: government ORF norms in the table, sections findable by topic', () => {
   const goals = HANDBOOK.find((s) => s.id === 'fln-goals')!;
   const table = goals.blocks.find((b) => b.kind === 'table') as { kind: 'table'; rows: string[][] };
-  assert.deepEqual(table.rows[1], ['Class 2', '45–60 wcpm', '25 wcpm', 'NIPUN Bharat, Class 2; Tholimettu (Telangana) Telugu goal']);
+  assert.deepEqual(table.rows[1], ['Class 2', '45–60 wcpm', '25 wcpm', 'NIPUN Bharat, Class 2; SCERT AP / NIPUN AP Telugu goal (GO pending verification)']);
   assert.match(table.rows[4][1], /app goal/);
   assert.equal(handbookFind('period steps')[0].id, 'period');
   assert.equal(handbookFind('').length, HANDBOOK.length);

@@ -51,10 +51,12 @@ export const geographyApi = {
   save(studentId: string, p: GeoProgress) { writeJson(KEY(studentId), p); },
 
   async refresh(studentId: string, classNum: number): Promise<GeoProgress> {
+    const local = this.cached(studentId, classNum);
+    const hdrs = await authHeaders();
+    if (!hdrs.Authorization) return local;
     await this.flush(studentId).catch(() => undefined);
     const { progress } = await call<{ progress: GeoProgress }>('/api/student/geography');
     // keep anything explored on this device that has not reached the server yet
-    const local = this.cached(studentId, classNum);
     const merged = addExplored(currentProgress(progress, classNum), [
       ...local.countries.map((id) => ({ kind: 'country' as const, id })),
       ...local.states.map((id) => ({ kind: 'state' as const, id })),
@@ -85,6 +87,8 @@ export const geographyApi = {
   },
 
   async flush(studentId: string) {
+    const hdrs = await authHeaders();
+    if (!hdrs.Authorization) return;
     const q = readJson<{ kind: ExploreKind; id: string }[]>(QUEUE(studentId), []);
     while (q.length) {
       const batch = q.slice(0, 20);

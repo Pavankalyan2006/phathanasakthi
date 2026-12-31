@@ -1,15 +1,23 @@
-// A government primary teacher's records, kept by the app: the daily
-// attendance register, FLN assessment rounds (baseline / midline / endline,
-// pre-filled from what children did in the app, confirmed by the teacher) and
-// period plans that follow the SCERT period steps. Shared by the browser and
-// the server, so it stays pure (unit tested).
+// A government school teacher's records, kept by the app: the daily
+// attendance register, FLN / CBA assessment rounds (baseline / midline /
+// endline, pre-filled from what children did in the app, confirmed by the
+// teacher) and period plans that follow SCERT AP period steps. Shared by the
+// browser and the server, so it stays pure (unit tested).
 //
-// The official Telangana record formats (FLN baseline sheet, primary
-// registers) could not be read when this was written (see
-// curriculum-research/05-teacher-workflow.md); the levels below are the
-// widely used reading/maths level ladders, and every record says it is for
-// the teacher's own records and export.
+// Official AP record layouts and Telugu-specific WCPM circulars are tracked in
+// src/data/apSourceRegistry.ts; the levels below are the widely used
+// reading/maths level ladders aligned with NIPUN AP, and every record says it is
+// for the teacher's own records and export.
 import { orfTargetWpm } from './readingLevels';
+
+export const AP_ASSESSMENT_WINDOWS = [
+  { id: 'baseline', label: 'Baseline / FLN Check', month: 'June–July' },
+  { id: 'fa1', label: 'FA-1', month: 'August (Aug 3–7, 2026)' },
+  { id: 'fa2', label: 'FA-2', month: 'October (Oct 5–8, 2026)' },
+  { id: 'sa1', label: 'SA-1 / CBA-1', month: 'November (Nov 9–20, 2026)' },
+  { id: 'fa3', label: 'FA-3', month: 'January (Jan 4–7, 2027)' },
+  { id: 'sa2', label: 'SA-2 / Endline (Pending verification)', month: 'March–April' },
+] as const;
 
 /* ------------------------------ attendance ------------------------------ */
 

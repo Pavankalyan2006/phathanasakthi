@@ -214,7 +214,7 @@ export const WORKBOOK_SCHEMA = {
 export function buildWorkbookPrompt(reading: ReadingLike): string {
   const language = langOf(reading);
   const text = (reading.paragraphs || []).join("\n").slice(0, 7000);
-  return `You are preparing a one-page-per-section unit workbook for a ${reading.grade || "primary"} child in a Telangana government school, for this textbook chapter (${reading.subject || "school subject"}): "${clean(reading.chapterTitle, 120)}".
+  return `You are preparing a one-page-per-section unit workbook for a ${reading.grade || "primary"} child in an Andhra Pradesh government school, for this textbook chapter (${reading.subject || "school subject"}): "${clean(reading.chapterTitle, 120)}".
 
 Chapter text:
 """

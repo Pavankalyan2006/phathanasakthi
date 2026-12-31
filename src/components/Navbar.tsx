@@ -25,10 +25,9 @@ import {
   LogOut,
   UserPlus,
   LayoutDashboard,
-  BookA,
-  Dumbbell,
   UserRound,
   Info,
+  Sparkles,
 } from 'lucide-react';
 
 interface NavbarProps {
@@ -180,8 +179,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     ...(role === 'student'
       ? [
           { id: 'my-progress', label: 'My progress', route: 'student_profile' as AppViewRoute, icon: UserRound },
-          { id: 'word-dictionary', label: 'Word Dictionary', route: 'dictionary' as AppViewRoute, icon: BookA },
-          { id: 'exercises', label: 'Exercises', route: 'exercises' as AppViewRoute, icon: Dumbbell },
+          { id: 'multimodal-features', label: 'Multimodal Features', route: 'multimodal_features' as AppViewRoute, icon: Sparkles },
           { id: 'voice-setup', label: 'Voice Setup', route: 'voice_setup' as AppViewRoute, icon: Mic },
         ]
       : []),
@@ -560,8 +558,19 @@ export const Navbar: React.FC<NavbarProps> = ({
               const Icon = item.icon;
 
               const isActive =
-                currentRoute ===
-                item.route;
+                item.route === 'multimodal_features'
+                  ? [
+                      'multimodal_features',
+                      'word_dictionary',
+                      'dictionary',
+                      'exercises',
+                      'human_body',
+                      'geography',
+                      'diary',
+                      'space',
+                      'creative',
+                    ].includes(currentRoute)
+                  : currentRoute === item.route;
 
               return (
                 <motion.button

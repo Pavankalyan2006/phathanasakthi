@@ -27,6 +27,7 @@ import WorldMap2D, { FlatMapApi } from './WorldMap2D';
 import IndiaMap, { IndiaLayers } from './IndiaMap';
 import GeoQuiz from './GeoQuiz';
 import { GlobeIcon } from './GlobeIcon';
+import { AP_DISTRICTS, AP_DISTRICT_COUNT, type ApDistrict, type ApRegion } from '../../data/apDistricts';
 
 const Globe3D = lazy(() => import('./three/Globe3D'));
 
@@ -537,9 +538,133 @@ const IndiaExplorer: React.FC<{
           <Sources bundle={bundle} lang={lang} />
         </aside>
       </div>
+      <ApDistrictsExplorer lang={lang} />
       <LessonCards lessons={BAND_INFO[band].lessons.filter((l) => l.map === 'india')} lang={lang} read={progress.lessons} onRead={(id) => explore('lesson', id)} onListen={voice.toggle} />
       <GeoQuiz map="india" band={band} lang={lang} bundle={bundle} onFinish={onQuizDone} />
     </div>
+  );
+};
+
+const REGION_TABS: Array<{ id: 'all' | ApRegion; label: string; te: string }> = [
+  { id: 'all', label: `All (${AP_DISTRICT_COUNT})`, te: `అన్నీ (${AP_DISTRICT_COUNT})` },
+  { id: 'Uttarandhra', label: 'Uttarandhra (6)', te: 'ఉత్తరాంధ్ర (6)' },
+  { id: 'Coastal Andhra', label: 'Coastal Andhra (12)', te: 'కోస్తా ఆంధ్ర (12)' },
+  { id: 'Rayalaseema', label: 'Rayalaseema (8)', te: 'రాయలసీమ (8)' },
+];
+
+const ApDistrictsExplorer: React.FC<{ lang: UiLang }> = ({ lang }) => {
+  const [region, setRegion] = useState<'all' | ApRegion>('all');
+  const [search, setSearch] = useState('');
+  const [selected, setSelected] = useState<ApDistrict>(AP_DISTRICTS.find((d) => d.id === 'ntr') || AP_DISTRICTS[0]);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return AP_DISTRICTS.filter((d) => {
+      if (region !== 'all' && d.region !== region) return false;
+      if (!q) return true;
+      return (
+        d.name.toLowerCase().includes(q) ||
+        d.headquarters.toLowerCase().includes(q) ||
+        d.nativeName.includes(search.trim()) ||
+        d.keyRivers.some((r) => r.toLowerCase().includes(q)) ||
+        d.culturalHighlight.toLowerCase().includes(q)
+      );
+    });
+  }, [region, search]);
+
+  return (
+    <section id="geo-ap-districts" aria-label="Andhra Pradesh 26 Districts Explorer" className="rounded-3xl border-2 border-emerald-200 bg-white p-4 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-base font-black text-emerald-950">
+            🗺️ {lang === 'Telugu' ? 'ఆంధ్రప్రదేశ్ 26 జిల్లాల అన్వేషణ' : `Andhra Pradesh — ${AP_DISTRICT_COUNT} Districts Explorer`}
+          </h2>
+          <p className="text-xs font-semibold text-stone-600">
+            {lang === 'Telugu'
+              ? 'ఉత్తరాంధ్ర, కోస్తా ఆంధ్ర, రాయలసీమ ప్రాంతాల వారీగా జిల్లా కేంద్రం, నదులు మరియు సంస్కృతిని చూడండి.'
+              : 'Explore districts across Uttarandhra, Coastal Andhra & Rayalaseema — headquarters, rivers, schools & heritage.'}
+          </p>
+        </div>
+        <input
+          type="search"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder={lang === 'Telugu' ? 'జిల్లా, నది లేదా కేంద్రం వెతకండి...' : 'Search district, HQ or river...'}
+          aria-label="Search Andhra Pradesh districts"
+          className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-1.5 text-xs font-bold sm:w-64"
+        />
+      </div>
+
+      <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Andhra Pradesh Regions">
+        {REGION_TABS.map((t) => (
+          <Btn key={t.id} active={region === t.id} onClick={() => setRegion(t.id)}>
+            {lang === 'Telugu' ? t.te : t.label}
+          </Btn>
+        ))}
+      </div>
+
+      <div className="mt-3 grid gap-4 lg:grid-cols-12">
+        <div className="grid max-h-64 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2 lg:col-span-7">
+          {filtered.map((d) => {
+            const active = selected.id === d.id;
+            return (
+              <button
+                key={d.id}
+                type="button"
+                onClick={() => setSelected(d)}
+                aria-pressed={active}
+                className={`rounded-xl border px-3 py-2 text-left transition ${
+                  active ? 'border-emerald-600 bg-emerald-50 ring-1 ring-emerald-500' : 'border-stone-200 bg-white hover:border-emerald-300'
+                }`}
+              >
+                <p className="text-xs font-black text-stone-900">
+                  {lang === 'Telugu' ? d.nativeName : d.name}{' '}
+                  <span className="font-semibold text-stone-500">({lang === 'Telugu' ? d.name : d.nativeName})</span>
+                </p>
+                <p className="text-[11px] font-semibold text-stone-600">
+                  {d.region} · HQ: {d.headquarters} {d.coastal ? '🌊' : '⛰️'}
+                </p>
+              </button>
+            );
+          })}
+          {filtered.length === 0 && <p className="p-3 text-xs font-bold text-stone-500">No matching district found.</p>}
+        </div>
+
+        <article className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 lg:col-span-5">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <span className="rounded-full bg-emerald-700 px-2 py-0.5 text-[10px] font-black text-white">{selected.region}</span>
+              <h3 className="mt-1 text-base font-black text-emerald-950">
+                {selected.name} · {selected.nativeName}
+              </h3>
+            </div>
+            <span className="text-xs font-bold text-emerald-800">{selected.coastal ? '🌊 Coastal' : '⛰️ Inland'}</span>
+          </div>
+          <dl className="mt-3 space-y-1.5 text-xs text-stone-700">
+            <div>
+              <dt className="inline font-black text-stone-900">Headquarters: </dt>
+              <dd className="inline font-semibold">{selected.headquarters}</dd>
+            </div>
+            <div>
+              <dt className="inline font-black text-stone-900">Key Rivers: </dt>
+              <dd className="inline font-semibold">{selected.keyRivers.join(', ')}</dd>
+            </div>
+            <div>
+              <dt className="inline font-black text-stone-900">Heritage & Craft: </dt>
+              <dd className="inline font-semibold">{selected.culturalHighlight}</dd>
+            </div>
+            <div>
+              <dt className="inline font-black text-stone-900">School Context: </dt>
+              <dd className="inline font-semibold">{selected.educationalNote}</dd>
+            </div>
+            <div>
+              <dt className="inline font-black text-stone-900">Key Mandals: </dt>
+              <dd className="inline font-semibold">{selected.sampleMandals.join(', ')}</dd>
+            </div>
+          </dl>
+        </article>
+      </div>
+    </section>
   );
 };
 

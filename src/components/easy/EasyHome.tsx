@@ -1,22 +1,13 @@
-import { ds } from '../../data/diary/strings';
-import { st } from '../../data/space/strings';
-import { ct } from '../../data/creative/strings';
-import { PaletteIcon, PlanetIcon } from '../space/SpaceIcon';
-import { DiaryIcon } from '../diary/diaryBits';
 import React from 'react';
 import { motion } from 'motion/react';
+import { Sparkles } from 'lucide-react';
 import { Story, Student } from '../../types';
 import { subjectLabel, t } from '../../data/uiStrings';
 import { kidPrefs, say, uiLangOf } from '../../services/kidPrefs';
 import { soundEffects } from '../../services/soundEffects';
 import { TeacherMessagesCard } from '../TeacherMessagesCard';
 import { LanguageSwitch, MitraSays, SayButton, useVoiceGuide } from './EasyBits';
-import { et } from '../../data/exercises/exerciseStrings';
 import { BodySafetyButton } from '../bodySafety/ShieldHeartIcon';
-import { GlobeIcon } from '../geography/GlobeIcon';
-import { gs } from '../../data/geography/strings';
-import { HumanBodyIcon } from '../humanBody/HumanBodyIcon';
-import { hb } from '../../data/humanBody/strings';
 
 // The student home in easy mode, for children who can't read yet: big
 // pictures, one word each in the child's language, and Shakthi Mitra saying
@@ -37,18 +28,13 @@ export const EasyHome: React.FC<{
   student: Student;
   subjects: string[];
   onOpenSubject?: (subject: string) => void;
+  onOpenMultimodal?: () => void;
   onOpenDictionary?: () => void;
-  onOpenExercises?: () => void;
   onOpenRewardChest: () => void;
   onSelectStory: (story: Story) => void;
   onOpenLab?: (chapterId: string) => void;
   onOpenBodySafety?: () => void;
-  onOpenGeography?: () => void;
-  onOpenHumanBody?: () => void;
-  onOpenDiary?: () => void;
-  onOpenSpace?: () => void;
-  onOpenCreative?: () => void;
-}> = ({ student, subjects, onOpenSubject, onOpenDictionary, onOpenExercises, onOpenRewardChest, onSelectStory, onOpenLab, onOpenBodySafety, onOpenGeography, onOpenHumanBody, onOpenDiary, onOpenSpace, onOpenCreative }) => {
+}> = ({ student, subjects, onOpenSubject, onOpenMultimodal, onOpenDictionary, onOpenRewardChest, onSelectStory, onOpenLab, onOpenBodySafety }) => {
   const lang = uiLangOf(student);
   const firstName = String(student.name || '').split(/\s+/)[0];
   const greeting = t(lang, 'hello', { name: firstName });
@@ -123,125 +109,24 @@ export const EasyHome: React.FC<{
               </motion.div>
             );
           })}
-          <div className="relative">
-            <button
-              type="button"
-              id="easy-words"
-              onClick={() => open(t(lang, 'wordsSay'), onOpenDictionary)}
-              className="easy-subject card-3d flex min-h-[150px] w-full flex-col items-center justify-center gap-2 rounded-[28px] bg-gradient-to-br from-cyan-200 to-sky-300 p-3 shadow-md active:scale-[0.97]"
-            >
-              <span className="text-6xl leading-none" aria-hidden>
-                📖
-              </span>
-              <span className="text-xl font-black text-stone-900">{t(lang, 'words')}</span>
-            </button>
-            <SayButton text={t(lang, 'wordsSay')} lang={lang} className="absolute right-2 top-2" />
-          </div>
-          {onOpenExercises && (
-            <div className="relative">
+          {onOpenMultimodal && (
+            <div className="relative col-span-2 sm:col-span-3">
               <button
                 type="button"
-                id="easy-exercises"
-                onClick={() => open(et(lang, 'exercises'), onOpenExercises)}
-                className="easy-subject card-3d flex min-h-[150px] w-full flex-col items-center justify-center gap-2 rounded-[28px] bg-gradient-to-br from-emerald-200 to-teal-300 p-3 shadow-md active:scale-[0.97]"
+                id="easy-multimodal"
+                data-testid="multimodal-features-launcher"
+                onClick={() => open(t(lang, 'multimodalFeaturesSay'), onOpenMultimodal)}
+                className="easy-subject card-3d flex min-h-[120px] w-full items-center justify-center gap-4 rounded-[28px] bg-gradient-to-br from-amber-200 via-sky-100 to-violet-200 p-4 shadow-md active:scale-[0.97]"
               >
-                <span className="text-6xl leading-none" aria-hidden>
-                  🧘
+                <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow">
+                  <Sparkles className="h-9 w-9" />
                 </span>
-                <span className="text-xl font-black text-stone-900">{et(lang, 'exercises')}</span>
+                <span className="min-w-0 text-left">
+                  <span className="block text-xl font-black text-stone-900 sm:text-2xl">{t(lang, 'multimodalFeatures')}</span>
+                  <span className="block text-xs font-bold text-stone-700 sm:text-sm">{t(lang, 'multimodalFeaturesSay')}</span>
+                </span>
               </button>
-              <SayButton text={`${et(lang, 'exercises')}. ${et(lang, 'exercisesSay')}`} lang={lang} className="absolute right-2 top-2" />
-            </div>
-          )}
-          {(onOpenHumanBody || onOpenGeography || onOpenDiary) && (
-            <div className="col-span-2 grid grid-cols-1 gap-3 min-[340px]:grid-cols-2 sm:col-span-3 sm:grid-cols-3">
-              {onOpenHumanBody && (
-                <div className="relative min-[340px]:col-span-2 sm:col-span-1">
-                  <button
-                    type="button"
-                    id="easy-human-body"
-                    data-testid="human-body-launcher"
-                    title={hb(lang, 'tooltip')}
-                    onClick={() => open(hb(lang, 'tooltip'), onOpenHumanBody)}
-                    className="easy-subject card-3d flex min-h-[150px] w-full flex-col items-center justify-center gap-2 rounded-[28px] bg-gradient-to-br from-sky-200 to-teal-300 p-3 shadow-md active:scale-[0.97]"
-                  >
-                    <HumanBodyIcon size={58} />
-                    <span className="text-center text-lg font-black leading-tight text-stone-900">{hb(lang, 'tooltip')}</span>
-                  </button>
-                  <SayButton text={`${hb(lang, 'tooltip')}. ${hb(lang, 'pageSubtitle')}`} lang={lang} className="absolute right-2 top-2" />
-                </div>
-              )}
-              {onOpenGeography && (
-                <div className="relative">
-                  <button
-                    type="button"
-                    id="easy-geography"
-                    data-testid="explore-maps-launcher"
-                    title={gs(lang, 'tooltip')}
-                    onClick={() => open(gs(lang, 'tooltip'), onOpenGeography)}
-                    className="easy-subject geo-dashboard-icon card-3d flex min-h-[150px] w-full flex-col items-center justify-center gap-2 rounded-[28px] bg-gradient-to-br from-blue-200 to-indigo-300 p-3 shadow-md active:scale-[0.97]"
-                  >
-                    <GlobeIcon className="h-[58px] w-[58px] drop-shadow-sm" />
-                    <span className="text-center text-lg font-black leading-tight text-stone-900">{gs(lang, 'tooltip')}</span>
-                  </button>
-                  <SayButton text={`${gs(lang, 'tooltip')}. ${gs(lang, 'subtitle')}`} lang={lang} className="absolute right-2 top-2" />
-                </div>
-              )}
-              {onOpenDiary && (
-                <div className="relative">
-                  <button
-                    type="button"
-                    id="easy-diary"
-                    data-testid="diary-launcher"
-                    title={ds(lang, 'cardTitle')}
-                    aria-label={`${ds(lang, 'cardTitle')}: ${ds(lang, 'cardSay')}`}
-                    onClick={() => open(ds(lang, 'cardTitle'), onOpenDiary)}
-                    className="easy-subject card-3d flex min-h-[150px] w-full flex-col items-center justify-center gap-2 rounded-[28px] bg-gradient-to-br from-amber-200 to-orange-300 p-3 shadow-md active:scale-[0.97]"
-                  >
-                    <DiaryIcon className="h-[58px] w-[58px] drop-shadow-sm" />
-                    <span className="text-center text-lg font-black leading-tight text-stone-900">{ds(lang, 'cardTitle')}</span>
-                  </button>
-                  <SayButton text={`${ds(lang, 'cardTitle')}. ${ds(lang, 'cardSay')}`} lang={lang} className="absolute right-2 top-2" />
-                </div>
-              )}
-            </div>
-          )}
-          {(onOpenSpace || onOpenCreative) && (
-            <div className="col-span-2 grid grid-cols-1 gap-3 min-[340px]:grid-cols-2 sm:col-span-3" data-testid="space-creative-row">
-              {onOpenSpace && (
-                <div className="relative">
-                  <button
-                    type="button"
-                    id="easy-space"
-                    data-testid="space-launcher"
-                    title={st(lang, 'title')}
-                    aria-label={`${st(lang, 'title')}: ${st(lang, 'cardText')}`}
-                    onClick={() => open(st(lang, 'title'), onOpenSpace)}
-                    className="easy-subject card-3d flex min-h-[150px] w-full flex-col items-center justify-center gap-2 rounded-[28px] bg-gradient-to-br from-indigo-200 to-violet-300 p-3 shadow-md active:scale-[0.97]"
-                  >
-                    <PlanetIcon className="h-[58px] w-[58px] drop-shadow-sm" />
-                    <span className="text-center text-lg font-black leading-tight text-stone-900">{st(lang, 'title')}</span>
-                  </button>
-                  <SayButton text={`${st(lang, 'title')}. ${st(lang, 'cardText')}`} lang={lang} className="absolute right-2 top-2" />
-                </div>
-              )}
-              {onOpenCreative && (
-                <div className="relative">
-                  <button
-                    type="button"
-                    id="easy-creative"
-                    data-testid="creative-launcher"
-                    title={ct(lang, 'title')}
-                    aria-label={`${ct(lang, 'title')}: ${ct(lang, 'cardText')}`}
-                    onClick={() => open(ct(lang, 'title'), onOpenCreative)}
-                    className="easy-subject card-3d flex min-h-[150px] w-full flex-col items-center justify-center gap-2 rounded-[28px] bg-gradient-to-br from-pink-200 to-amber-200 p-3 shadow-md active:scale-[0.97]"
-                  >
-                    <PaletteIcon className="h-[58px] w-[58px] drop-shadow-sm" />
-                    <span className="text-center text-lg font-black leading-tight text-stone-900">{ct(lang, 'title')}</span>
-                  </button>
-                  <SayButton text={`${ct(lang, 'title')}. ${ct(lang, 'cardText')}`} lang={lang} className="absolute right-2 top-2" />
-                </div>
-              )}
+              <SayButton text={`${t(lang, 'multimodalFeatures')}. ${t(lang, 'multimodalFeaturesSay')}`} lang={lang} className="absolute right-2 top-2" />
             </div>
           )}
         </div>

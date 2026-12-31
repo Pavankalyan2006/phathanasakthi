@@ -1,5 +1,5 @@
 // The SCERT textbook exercise sections of a chapter's workbook, after the
-// pattern of the Telangana SCERT books' end-of-lesson exercises:
+// pattern of Andhra Pradesh SCERT books' end-of-lesson exercises:
 // Comprehension (answer the questions — the workbook's Q&A — and Match the
 // following), Vocabulary (rhyming words, a mind map, words under heads),
 // Grammar (e.g. naming words), Conventions of writing (capital letters, full
@@ -365,7 +365,7 @@ export const EXERCISES_SCHEMA = {
 export function exercisesPromptLines(reading: ReadingLike): string {
   const maths = isMathsReading(reading);
   const language = exLanguage(reading);
-  return `- exercises: the end-of-lesson exercises of a Telangana SCERT textbook, made from THIS chapter:
+  return `- exercises: the end-of-lesson exercises of an Andhra Pradesh SCERT textbook, made from THIS chapter:
   - match: 3-5 "match the following" pairs (a word, name or idea from the chapter on the left; its meaning, description or answer on the right).
 ${maths ? '' : `  - mindMap: a centre idea from the chapter and 4-6 words connected to it.
   - classify: 2-3 heads and 6-10 words of the chapter, each under exactly one head (e.g. naming / action / describing words, living / non-living, sounds of animals).

@@ -5,8 +5,8 @@
 import 'dotenv/config';
 import { getFirebaseAdmin } from '../server/firebaseAdmin';
 
-const SCHOOL_ID = 'school_telangana_ktr';
-const SCHOOL_NAME = 'Zilla Parishad Primary School, Kothur';
+const SCHOOL_ID = 'school_ap_vijayawada_101';
+const SCHOOL_NAME = 'Zilla Parishad Model High & Primary School, Vijayawada (Pilot)';
 
 type RosterEntry = { roll: number; name: string; avatar: string; gender: 'boy' | 'girl'; id?: string };
 

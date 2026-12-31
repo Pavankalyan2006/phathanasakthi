@@ -25,7 +25,7 @@ const input: RollupInput = {
     { grade: "Class 2", round: "baseline", entries: { a: { reading: "letter", maths: "num1_9" }, b: { reading: "word" }, c: { reading: "paragraph" } } },
     { grade: "Class 2", round: "midline", entries: { a: { reading: "paragraph", maths: "addsub" }, b: { reading: "story" }, c: { reading: "word" }, d: { absent: true }, zz: { reading: "story" } } },
   ],
-  plans: [{ grade: "Class 6", entries: { "syl:mathematics:0:1": { month: "2026-06", taughtOn: "2026-06-20" }, "syl:mathematics:0:2": { month: "2026-08" } } }],
+  plans: [{ grade: "Class 6", entries: { "syl:mathematics-class-6-ap-scert-semester-i-:0:1": { month: "2026-06", taughtOn: "2026-06-20" }, "syl:mathematics-class-6-ap-scert-semester-i-:0:2": { month: "2026-08" } } }],
   readings: [{ id: "r1", grade: "Class 2", bookTitle: "English Reader", chapterTitle: "The Crow", subject: "English", language: "English" }],
 };
 

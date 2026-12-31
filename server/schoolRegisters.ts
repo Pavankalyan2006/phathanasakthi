@@ -5,7 +5,7 @@
 import { READING_LEVELS, MATHS_LEVELS, ROUNDS, absentStreak, levelChange, levelCounts, monthRegister, type AssessmentEntry, type AssessmentRound } from "../src/data/registers";
 import { buildCurriculumMap } from "../src/data/curriculumMap";
 import { labChaptersFor, subjectsForGrade } from "../src/data/learnPlay";
-import { syllabusFor } from "../src/data/telanganaSyllabus";
+import { activeSyllabusFor as syllabusFor } from "../src/data/activeSyllabus";
 import { hubSubjectForReading } from "../src/services/publishedReadingToStory";
 
 export interface RollupInput {

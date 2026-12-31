@@ -43,30 +43,30 @@ export const HANDBOOK: HandbookSection[] = [
   {
     id: 'fln-goals',
     icon: '🎯',
-    title: 'FLN goals and government norms',
-    summary: 'What every child should reach: NIPUN Bharat and Tholimettu, with the reading-speed norms the app measures.',
+    title: 'FLN goals and government norms (Andhra Pradesh)',
+    summary: 'What every child should reach: NIPUN Bharat, Samagra Shiksha AP FLN, and Vidya Pravesh reading-speed norms.',
     blocks: [
       {
         kind: 'p',
-        text: 'NIPUN Bharat (Ministry of Education, July 2021) asks that every child reaches foundational literacy and numeracy by the end of Class 3, by 2026-27. Telangana runs it as Tholimettu (First Step) for Classes 1–5, with model year, unit and period plans from SCERT.',
+        text: 'NIPUN Bharat (Ministry of Education, July 2021) asks that every child reaches foundational literacy and numeracy by the end of Class 3, by 2026-27. Andhra Pradesh implements FLN through Samagra Shiksha AP, Vidya Pravesh (12-week Grade 1 readiness), 75-Day FLN Campaign, and NISHTHA 3.0 with SCERT AP textbooks.',
       },
       { kind: 'table', head: ['Class', 'English / Hindi', 'Telugu', 'Source'], rows: orfRows() },
       {
         kind: 'list',
         items: [
           'ORF = words correct per minute on an unseen, age-appropriate passage, with understanding — the FLN check of every chapter measures exactly this.',
-          'Writing (Tholimettu): Class 1 simple words; Class 2 words with vowel signs (gunintalu / vattulu); Classes 3–5 a paragraph of 4–5 sentences.',
-          'Numeracy components: pre-number concepts, numbers and operations, shapes and space, measurement, data handling.',
+          'Writing milestones: Class 1 simple words (Telugu Thota / Blossoms); Class 2 words with gunintalu / vattulu; Classes 3–5 a short paragraph of 4–5 sentences.',
+          'Numeracy components: pre-number concepts, numbers and operations (Maths Magic 1–5), shapes and space, measurement, data handling.',
         ],
       },
-      { kind: 'note', text: "Tholimettu's Telugu numbers (20 and 25) are lower than NIPUN's Class 2 figure; the app uses Tholimettu for Telugu and NIPUN for English and Hindi." },
+      { kind: 'note', text: "The app uses NIPUN Bharat norms for English/Hindi and provisional Telugu ORF targets (official SCERT AP Telugu ORF circular GO pending PDF verification)." },
     ],
     open: [
       { label: 'FLN checks of my class', screen: 'class_fln' },
       { label: 'FLN assessment rounds', screen: 'registers' },
     ],
     ask: ['Which children in my class are below the ORF norm, and what should I do with them this week?'],
-    source: 'NIPUN Bharat (PIB), Tholimettu summaries — curriculum-research/00 and 02',
+    source: 'NIPUN Bharat, Samagra Shiksha AP, SCERT AP (pending Telugu ORF GO verification)',
   },
   {
     id: 'period',
@@ -82,7 +82,7 @@ export const HANDBOOK: HandbookSection[] = [
     ],
     open: [{ label: 'Period plan for a chapter', screen: 'registers' }],
     ask: ['Make me a period plan for the next chapter my class has not read.'],
-    source: 'Tholimettu period steps (Intensive Implementation Fortnight orders, via teacher sites) — curriculum-research/02',
+    source: 'SCERT AP Bilingual & Integrated Period Flow (Pathana Shakthi guide aligned with SCERT)',
   },
   {
     id: 'fln-check',
@@ -129,26 +129,26 @@ export const HANDBOOK: HandbookSection[] = [
   {
     id: 'assessment',
     icon: '📊',
-    title: 'Assessment through the year',
-    summary: 'Baseline, midline and endline FLN rounds, formative tools and summatives.',
+    title: 'AP Assessment Calendar through the year (2026–27)',
+    summary: 'FLN Baseline/Midline/Endline, CBA 1–3, FA1–FA4, SA1–SA2 and Class 10 SSC.',
     blocks: [
       {
         kind: 'table',
-        head: ['When (2025-26)', 'What'],
+        head: ['When (AP 2026–27)', 'What'],
         rows: [
-          ['25–30 June', 'FLN baseline; results to the Telangana School Education App by 15 July'],
-          ['through the year', 'Formative assessments FA1–FA4'],
-          ['25–30 November', 'FLN midline; results by 15 December'],
-          ['December / year end', 'Summative SA1, SA2'],
-          ['early March', 'Endline (reported for LIP; FLN dates to confirm)'],
+          ['12 June 2026+', 'School reopening, Vidya Pravesh (Class 1) & FLN Baseline check'],
+          ['3–7 Aug & 5–8 Oct 2026', 'Formative Assessments FA-1 and FA-2'],
+          ['9–20 November 2026', 'Summative Assessment SA-1 / CBA-1 & FLN Midline check'],
+          ['4–7 January 2027', 'Formative Assessment FA-3 (before Sankranthi break Jan 11–17)'],
+          ['Feb–Apr 2027 (Provisional)', 'FA-4, Class 10 BSE AP SSC (100M) & SA-2 / Endline (pending CSE circular confirmation)'],
         ],
       },
-      { kind: 'p', text: 'Formative tools: observation / participation, written work, project work and slip test. Primary mark splits differ between sources (10/10/10/20 or 10/10/20) — follow your school\'s circular.' },
-      { kind: 'note', text: 'The app pre-fills each round from what children did and you confirm it child by child; the export may need to be copied into the government app or sheet.' },
+      { kind: 'p', text: 'AP Formative tools (20M): child participation & classroom work (5), written notebooks (5), project work (5), and slip test (5). Class 10 SSC Science splits into Physical Science (50M) + Biological Science (50M).' },
+      { kind: 'note', text: 'Saturdays are observed as No Bag Day across AP schools. Follow CSE AP / BSE AP circulars for final exam dates.' },
     ],
     open: [{ label: 'FLN assessment rounds', screen: 'registers' }],
     ask: ['How did my class move between baseline and midline?'],
-    source: 'SCERT circulars and CCE register, via search summaries — curriculum-research/03 and 05',
+    source: 'CSE AP 2026-27 Academic Calendar (229 working days) & BSE AP SSC Pattern',
   },
   {
     id: 'support',
@@ -227,20 +227,20 @@ export const HANDBOOK: HandbookSection[] = [
   {
     id: 'curriculum',
     icon: '🏛️',
-    title: 'What the curriculum asks for',
-    summary: 'Mother tongue first, learning by doing, and listening–speaking–reading–writing together.',
+    title: 'What the AP curriculum asks for',
+    summary: 'Bilingual mother-tongue scaffolding, learning by doing, NCF-SE alignment, and No Bag Day Saturdays.',
     blocks: [
       {
         kind: 'list',
         items: [
-          'Telangana SCF 2011: teach "as far as practicable, in the child\'s mother tongue"; learning through "explorations, experiments, discovery, activities, tasks, project work".',
-          'English is taught as integrated skills: listening, speaking, reading, writing and thinking together; academic standards are listening and speaking, reading comprehension, conventions of writing, vocabulary and grammar, creative expression.',
-          'NCF for the Foundational Stage (2022): play at the centre for ages 3–8.',
+          'SCERT Andhra Pradesh bilingual books present Telugu and English facing pages so children grasp concepts in their mother tongue while building English proficiency.',
+          'NCF-FS (2022) & NCF-SE (2023): joyful play-based readiness (Vidya Pravesh) in Class 1, experiential inquiry labs in Classes 6–10, and integrated listening–speaking–reading–writing skills.',
+          'No Bag Day every Saturday encourages creative arts, sports/yoga, local geography, and reading clubs.',
         ],
       },
-      { kind: 'note', text: 'These are summaries of public documents; the full SCF and handbook texts could not be read when this was written.' },
+      { kind: 'note', text: 'Official portal links and pending verification flags are maintained in SuperAdmin -> AP Source Registry.' },
     ],
-    source: 'SCF 2011, SCERT English module, NCF-FS summaries — curriculum-research/00',
+    source: 'SCERT AP, CSE AP, Samagra Shiksha AP & NCF-SE summaries',
   },
 ];
 

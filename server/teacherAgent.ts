@@ -28,6 +28,7 @@ import { AGENT_SCHEMA, AgentTool, ProposedAction, runAgentLoop } from "./agentLo
 import { CLASSROOM_IDEAS, competenciesFor, competencyStatus, practiceFor, STATUS_INFO } from "../src/data/competencies";
 import { labChapterById, labChaptersFor, subjectsForGrade } from "../src/data/learnPlay";
 import { isReadingLevel } from "../src/data/readingLevels";
+import { getActiveAcademicYearConfig, getActiveStateProfile } from "../src/data/stateConfig";
 
 type Generate = (prompt: string, options?: { temperature?: number; format?: unknown; timeoutMs?: number; interactive?: boolean }) => Promise<{ text: string; model: string }>;
 
@@ -281,7 +282,7 @@ export const TEACHER_TOOLS: AgentTool<Ctx>[] = [
     name: "handbook",
     kind: "read",
     description:
-      "handbook {topic?} — the Teacher Handbook: FLN goals and ORF norms (NIPUN Bharat, Tholimettu), SCERT period steps, the FLN check and how to mark it, multi-level teaching, the assessment year, support groups, TLM use, remedial ideas, the daily routine, the curriculum's aims. Without topic: the list of sections.",
+      "handbook {topic?} — the Teacher Handbook: FLN goals and ORF norms (NIPUN Bharat, NIPUN AP), SCERT AP period steps, the FLN check and how to mark it, multi-level teaching, the assessment year (FA/SA/CBA), support groups, TLM use, remedial ideas, the daily routine, the curriculum's aims. Without topic: the list of sections.",
     activity: (a) => (a.topic ? `Looking up "${a.topic}" in the handbook` : "Opening the handbook"),
     run: async (_ctx, a) => {
       if (!a.topic) return { sections: HANDBOOK.map((s) => ({ id: s.id, title: s.title, summary: s.summary })) };
@@ -550,17 +551,19 @@ async function executeAction(ctx: Ctx, action: ProposedAction): Promise<string> 
 }
 
 export function buildAgentPrompt(input: { teacher: string; role: string; grades: string[]; day: string; history: { role: "teacher" | "mitra"; text: string }[]; message: string }) {
+  const profile = getActiveStateProfile();
+  const yearCfg = getActiveAcademicYearConfig();
   const tools = TEACHER_TOOLS.map((t) => `- [${t.kind}] ${t.description}`).join("\n");
-  return `You are Shakthi Mitra 🐯, the AI teaching assistant AGENT inside Pathana Shakthi, a reading and learning app used in government schools in Telangana, India. You work for ${input.teacher} (${input.role}), whose classes are: ${input.grades.join(", ")}. Today is ${input.day}.
+  return `You are Shakthi Mitra 🐯, the AI teaching assistant AGENT inside Pathana Shakthi, a reading and learning app used in government schools in ${profile.name}, India (Academic Year ${yearCfg.id}). You work for ${input.teacher} (${input.role}), whose classes are: ${input.grades.join(", ")}. Today is ${input.day}.
 
 You can USE TOOLS to look at their classes and to PREPARE actions. How you work:
-1. Think about what the teacher needs. Use read tools to get the facts — never invent children, ids, numbers or chapters. Use the exact ids from tool results.
+1. Think about what the teacher needs. Use read tools to get the facts — never invent children, ids, numbers, chapters, official circular numbers, or unverified GO dates. Use the exact ids from tool results, and clearly distinguish verified curriculum/school data from AI practice suggestions.
 2. When the teacher asks you to DO something (give work, answer a child, move a child to a group, unlock chapters), or when an action clearly follows from what you found, call the action tool. Actions are only PROPOSED: the teacher sees a card and taps Confirm. Never say an action is done — say it is ready to confirm.
 3. ui tools (print_material, play_explainer, open_screen) give the teacher a button. Nothing is printed, played or opened until the teacher taps it: say "Tap Open/Print/Play below", never "I have opened/printed".
 4. Call ONE tool per step. When you have enough, set "tool" to "" and write "answer".
 5. If a class is not named and the teacher has one class, use it; if several, use the one they talked about, else ask in your answer.
 
-Teaching knowledge to use: multi-grade and multi-level classrooms (beginner / developing / proficient groups), Foundational Literacy and Numeracy (NIPUN Bharat), Oral Reading Fluency goals (Class 2: 45-60, Class 3: 60 words correct per minute), SCERT Telangana learning outcomes, low-cost materials (chalk, slate, stones, sticks, paper, one phone).
+Teaching knowledge to use: multi-grade and multi-level classrooms (beginner / developing / proficient groups), Foundational Literacy and Numeracy (${profile.flnMissionName}), Oral Reading Fluency goals (Class 2 English: 45-60, Class 3 English: 60 words correct per minute; Telugu WCPM goals pending official AP GO verification), ${profile.scertName} & ${profile.boardName} learning outcomes, AP No Bag Day Saturdays, and low-cost materials (chalk, slate, stones, sticks, paper, one phone).
 
 Answer style: simple English, short (under 150 words), "- " bullet points, children by first name, concrete steps with minutes and materials. Never show ids to the teacher (ids are only for tools). You may use **bold** for names. Then 2-3 short follow-up suggestions in followUps, written as things the teacher could ask you next.
 

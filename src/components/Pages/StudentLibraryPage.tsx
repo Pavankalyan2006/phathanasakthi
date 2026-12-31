@@ -61,6 +61,8 @@ import {
   Globe2,
   Languages,
   NotebookPen,
+  BookA,
+  Dumbbell,
 } from 'lucide-react';
 
 import { motion, AnimatePresence } from 'motion/react';
@@ -103,15 +105,10 @@ interface StudentLibraryPageProps {
   onRefreshStudent?: () => void;
 
   onOpenSubject?: (subject: string) => void;
+  onOpenMultimodal?: () => void;
   onOpenDictionary?: () => void;
-  onOpenExercises?: () => void;
   onOpenLab?: (chapterId: string) => void;
   onOpenBodySafety?: () => void;
-  onOpenGeography?: () => void;
-  onOpenHumanBody?: () => void;
-  onOpenDiary?: () => void;
-  onOpenSpace?: () => void;
-  onOpenCreative?: () => void;
 }
 
 
@@ -149,15 +146,10 @@ export const StudentLibraryPage: React.FC<
   onOpenProfile,
   onRefreshStudent,
   onOpenSubject,
+  onOpenMultimodal,
   onOpenDictionary,
-  onOpenExercises,
   onOpenLab,
   onOpenBodySafety,
-  onOpenGeography,
-  onOpenHumanBody,
-  onOpenDiary,
-  onOpenSpace,
-  onOpenCreative,
 }) => {
   // Subjects for this child's class, plus any subject a teacher has
   // published a book for in this class.
@@ -257,17 +249,12 @@ export const StudentLibraryPage: React.FC<
         student={student}
         subjects={visibleSubjects}
         onOpenSubject={onOpenSubject}
+        onOpenMultimodal={onOpenMultimodal}
         onOpenDictionary={onOpenDictionary}
-        onOpenExercises={onOpenExercises}
         onOpenRewardChest={onOpenRewardChest}
         onSelectStory={onSelectStory}
         onOpenLab={onOpenLab}
         onOpenBodySafety={onOpenBodySafety}
-        onOpenGeography={onOpenGeography}
-        onOpenHumanBody={onOpenHumanBody}
-        onOpenDiary={onOpenDiary}
-        onOpenSpace={onOpenSpace}
-        onOpenCreative={onOpenCreative}
       />
     );
   }
@@ -1675,177 +1662,58 @@ export const StudentLibraryPage: React.FC<
                 })}
               </div>
 
-              <motion.button
-                id="btn-open-dictionary"
-                type="button"
-                onClick={() => {
-                  soundEffects.playWordPop();
-                  onOpenDictionary?.();
-                }}
-                whileHover={{ y: -4 }}
-                whileTap={{ scale: 0.98 }}
-                className="card-3d mt-4 flex w-full items-center gap-4 rounded-3xl border-2 border-sky-200 bg-gradient-to-r from-sky-50 via-white to-amber-50 p-4 text-left"
-              >
-                <img src="/shakthi-face-256.png" alt="" className="h-14 w-14 shrink-0 rounded-full bg-white object-contain p-0.5 shadow sm:h-16 sm:w-16" />
-                <span className="min-w-0 flex-1">
-                  <span className="block text-base font-black text-stone-900 sm:text-lg">📖 Word Dictionary</span>
-                  <span className="block text-xs font-semibold text-stone-600 sm:text-sm">
-                    Hear words slowly, learn what they mean, and say them with Shakthi Mitra.
-                  </span>
-                </span>
-                <span className="btn-3d shrink-0 bg-sky-500 px-4 py-2 text-sm text-white">Open</span>
-              </motion.button>
-
-              {onOpenExercises && (
+              {onOpenMultimodal && (
                 <motion.button
-                  id="btn-open-exercises"
+                  id="btn-open-multimodal"
+                  data-testid="multimodal-features-launcher"
                   type="button"
                   onClick={() => {
                     soundEffects.playWordPop();
-                    onOpenExercises();
+                    onOpenMultimodal();
                   }}
                   whileHover={{ y: -4 }}
                   whileTap={{ scale: 0.98 }}
-                  className="card-3d mt-4 flex w-full items-center gap-4 rounded-3xl border-2 border-emerald-200 bg-gradient-to-r from-emerald-50 via-white to-amber-50 p-4 text-left"
+                  className="card-3d mt-5 flex w-full flex-col gap-4 rounded-3xl border-2 border-amber-200 bg-gradient-to-r from-sky-50 via-white to-amber-50 p-4 text-left shadow-sm transition-shadow hover:border-amber-300 hover:shadow-lg sm:flex-row sm:items-center sm:p-5"
                 >
-                  <span aria-hidden="true" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white text-3xl shadow sm:h-16 sm:w-16">🧘</span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-base font-black text-stone-900 sm:text-lg">🤸 {et(uiLang, 'exercises')}: {et(uiLang, 'yoga')} · {et(uiLang, 'karate')}</span>
-                    <span className="block text-xs font-semibold text-stone-600 sm:text-sm">{et(uiLang, 'exercisesSay')}</span>
+                  <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-md">
+                    <Sparkles className="h-8 w-8" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <span className="block text-lg font-black text-stone-900 sm:text-xl">
+                      {ui(uiLang, 'multimodalFeatures')}
+                    </span>
+                    <span className="mt-0.5 block text-xs font-semibold text-stone-600 sm:text-sm">
+                      {ui(uiLang, 'multimodalFeaturesSay')}
+                    </span>
+                    <div className="mt-2.5 flex flex-wrap items-center gap-2" aria-hidden="true">
+                      <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-sky-100 text-sky-700" title={ui(uiLang, 'wordDictionary')}>
+                        <BookA className="h-4 w-4" />
+                      </span>
+                      <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700" title={et(uiLang, 'exercises')}>
+                        <Dumbbell className="h-4 w-4" />
+                      </span>
+                      <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-rose-50" title={hb(uiLang, 'tooltip')}>
+                        <HumanBodyIcon size={20} />
+                      </span>
+                      <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50" title={gs(uiLang, 'tooltip')}>
+                        <GlobeIcon className="h-5 w-5" />
+                      </span>
+                      <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-amber-50" title={ds(uiLang, 'cardTitle')}>
+                        <DiaryIcon className="h-5 w-5" />
+                      </span>
+                      <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-violet-50" title={st(uiLang, 'title')}>
+                        <PlanetIcon className="h-5 w-5" />
+                      </span>
+                      <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-pink-50" title={ct(uiLang, 'title')}>
+                        <PaletteIcon className="h-5 w-5" />
+                      </span>
+                    </div>
+                  </div>
+                  <span className="btn-3d inline-flex shrink-0 items-center justify-center gap-1.5 self-start bg-gradient-to-r from-amber-500 to-orange-500 px-5 py-2.5 text-sm font-black text-white shadow sm:self-center">
+                    Explore all 7
+                    <ChevronRight className="h-4 w-4" />
                   </span>
-                  <span className="btn-3d shrink-0 bg-emerald-600 px-4 py-2 text-sm text-white">{et(uiLang, 'start')}</span>
                 </motion.button>
-              )}
-
-              {onOpenHumanBody && (
-                <div className="mt-4">
-                    <motion.button
-                      id="btn-open-human-body"
-                      data-testid="human-body-launcher"
-                      type="button"
-                      title={hb(uiLang, 'tooltip')}
-                      onClick={() => {
-                        soundEffects.playWordPop();
-                        onOpenHumanBody();
-                      }}
-                      whileHover={{ y: -4 }}
-                      whileTap={{ scale: 0.98 }}
-                      className="card-3d flex h-full w-full items-center gap-3.5 rounded-3xl border-2 border-sky-200 bg-gradient-to-br from-sky-50 via-white to-teal-50 p-4 text-left"
-                    >
-                      <span aria-hidden="true" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white shadow">
-                        <HumanBodyIcon size={40} />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-base font-black text-stone-900">{hb(uiLang, 'tooltip')}</span>
-                        <span className="block text-xs font-semibold text-stone-600 line-clamp-2">{hb(uiLang, 'pageSubtitle')}</span>
-                      </span>
-                    </motion.button>
-                </div>
-              )}
-
-              {(onOpenGeography || onOpenDiary) && (
-                <div className="mt-4 grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:gap-4" data-testid="maps-diary-row">
-                  {onOpenGeography && (
-                    <motion.button
-                      id="btn-geography"
-                      data-testid="explore-maps-launcher"
-                      type="button"
-                      title={gs(uiLang, 'tooltip')}
-                      onClick={() => {
-                        soundEffects.playWordPop();
-                        onOpenGeography();
-                      }}
-                      whileHover={{ y: -4 }}
-                      whileTap={{ scale: 0.98 }}
-                      className="geo-dashboard-icon card-3d flex h-full w-full items-center gap-3.5 rounded-3xl border-2 border-indigo-200 bg-gradient-to-br from-blue-50 via-white to-indigo-50 p-4 text-left"
-                    >
-                      <span aria-hidden="true" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white shadow">
-                        <GlobeIcon className="h-10 w-10" />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-base font-black text-stone-900">{gs(uiLang, 'tooltip')}</span>
-                        <span className="block text-xs font-semibold text-stone-600 line-clamp-2">{gs(uiLang, 'subtitle')}</span>
-                      </span>
-                    </motion.button>
-                  )}
-                  {onOpenDiary && (
-                    <motion.button
-                      id="btn-diary"
-                      data-testid="diary-launcher"
-                      type="button"
-                      title={ds(uiLang, 'cardTitle')}
-                      aria-label={`${ds(uiLang, 'cardTitle')}: ${ds(uiLang, 'cardSay')}`}
-                      onClick={() => {
-                        soundEffects.playWordPop();
-                        onOpenDiary();
-                      }}
-                      whileHover={{ y: -4 }}
-                      whileTap={{ scale: 0.98 }}
-                      className="card-3d flex h-full w-full items-center gap-3.5 rounded-3xl border-2 border-amber-200 bg-gradient-to-br from-amber-50 via-white to-orange-50 p-4 text-left"
-                    >
-                      <span aria-hidden="true" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white shadow">
-                        <DiaryIcon className="h-10 w-10" />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-base font-black text-stone-900">{ds(uiLang, 'cardTitle')}</span>
-                        <span className="block text-xs font-semibold text-stone-600 line-clamp-2">{ds(uiLang, 'cardSay')}</span>
-                      </span>
-                    </motion.button>
-                  )}
-                </div>
-              )}
-
-              {(onOpenSpace || onOpenCreative) && (
-                <div className="mt-4 grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:gap-4" data-testid="space-creative-row">
-                  {onOpenSpace && (
-                    <motion.button
-                      id="btn-space"
-                      data-testid="space-launcher"
-                      type="button"
-                      title={st(uiLang, 'title')}
-                      aria-label={`${st(uiLang, 'title')}: ${st(uiLang, 'cardText')}`}
-                      onClick={() => {
-                        soundEffects.playWordPop();
-                        onOpenSpace();
-                      }}
-                      whileHover={{ y: -4 }}
-                      whileTap={{ scale: 0.98 }}
-                      className="card-3d flex h-full w-full items-center gap-3.5 rounded-3xl border-2 border-indigo-200 bg-gradient-to-br from-indigo-50 via-white to-violet-50 p-4 text-left transition-shadow hover:shadow-lg focus-visible:outline focus-visible:outline-4 focus-visible:outline-violet-300"
-                    >
-                      <span aria-hidden="true" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white shadow">
-                        <PlanetIcon className="h-10 w-10" />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-base font-black uppercase tracking-wide text-stone-900">{st(uiLang, 'title')}</span>
-                        <span className="block text-xs font-semibold text-stone-600 line-clamp-2">{st(uiLang, 'cardText')}</span>
-                      </span>
-                    </motion.button>
-                  )}
-                  {onOpenCreative && (
-                    <motion.button
-                      id="btn-creative"
-                      data-testid="creative-launcher"
-                      type="button"
-                      title={ct(uiLang, 'title')}
-                      aria-label={`${ct(uiLang, 'title')}: ${ct(uiLang, 'cardText')}`}
-                      onClick={() => {
-                        soundEffects.playWordPop();
-                        onOpenCreative();
-                      }}
-                      whileHover={{ y: -4 }}
-                      whileTap={{ scale: 0.98 }}
-                      className="card-3d flex h-full w-full items-center gap-3.5 rounded-3xl border-2 border-pink-200 bg-gradient-to-br from-pink-50 via-white to-amber-50 p-4 text-left transition-shadow hover:shadow-lg focus-visible:outline focus-visible:outline-4 focus-visible:outline-violet-300"
-                    >
-                      <span aria-hidden="true" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white shadow">
-                        <PaletteIcon className="h-10 w-10" />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-base font-black uppercase tracking-wide text-stone-900">{ct(uiLang, 'title')}</span>
-                        <span className="block text-xs font-semibold text-stone-600 line-clamp-2">{ct(uiLang, 'cardText')}</span>
-                      </span>
-                    </motion.button>
-                  )}
-                </div>
               )}
 
               <div

@@ -570,7 +570,7 @@ export const SubjectStoriesPage: React.FC<
                 context: {
                   kind: 'chapter',
                   title: chapterTitle,
-                  text: `${student.grade} ${bookName} (Telangana State syllabus), chapter "${chapterTitle}". The child wants to understand this chapter.`,
+                  text: `${student.grade} ${bookName} (Andhra Pradesh SCERT syllabus), chapter "${chapterTitle}". The child wants to understand this chapter.`,
                   language: 'English',
                 },
                 signal: (t?.signal || 0) + 1,

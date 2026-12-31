@@ -1,10 +1,10 @@
 // Competencies a teacher tracks, aligned to Foundational Literacy and
-// Numeracy (NIPUN Bharat, NEP 2020; Telangana's FLN programme) for Class 1-5
-// and to the SCERT Telangana subject learning outcomes for Class 6-10. Each
-// one is measured from what children actually do in the app (read-aloud
-// accuracy and speed, quiz and workbook answers, word practice, Learn & Play
-// stars), so the teacher never has to type marks in. Shared by the browser
-// and the server, so it stays pure.
+// Numeracy (NIPUN Bharat, NEP 2020; Samagra Shiksha AP FLN & Vidya Pravesh)
+// for Class 1-5 and to SCERT Andhra Pradesh learning outcomes & CBA for
+// Class 6-10. Each one is measured from what children actually do in the app
+// (read-aloud accuracy and speed, quiz and workbook answers, word practice,
+// Learn & Play stars), so the teacher never has to type marks in. Shared by
+// the browser and the server, so it stays pure.
 import { MATHS_TEST_COMPETENCY_KINDS } from './mathsTest';
 import { labChaptersFor, labChapterById } from './learnPlay';
 import { orfTargetWpm } from './readingLevels';
@@ -144,7 +144,7 @@ export const COMPETENCIES: Competency[] = [
     icon: '🍕',
     name: 'Understands halves and quarters',
     short: 'Fractions',
-    framework: 'SCERT Telangana Class 3-5 learning outcome: fractions',
+    framework: 'SCERT AP Class 3-5 learning outcome: fractions (Maths Magic)',
     measured: 'Stars in the fractions game; fraction questions in maths chapter tests.',
     grades: [3, 5],
     labs: ['maths-fractions'],
@@ -155,7 +155,7 @@ export const COMPETENCIES: Competency[] = [
     icon: '🌱',
     name: 'Understands the world around (EVS)',
     short: 'EVS',
-    framework: 'SCERT Telangana EVS learning outcomes (Class 1-5)',
+    framework: 'SCERT AP Our World (Class 3-5) & Class 1-2 EVS learning outcomes',
     measured: 'Stars in the Science and Social chapters of Learn & Play for the class.',
     grades: [1, 5],
     labSubjects: ['Science', 'Social'],
@@ -166,7 +166,7 @@ export const COMPETENCIES: Competency[] = [
     icon: '📐',
     name: 'Maths concepts of the class syllabus',
     short: 'Maths',
-    framework: 'SCERT Telangana Mathematics learning outcomes (Class 6-10)',
+    framework: 'SCERT AP Mathematics learning outcomes & CBA (Class 6-10)',
     measured: 'Stars in the maths simulation labs named in the class syllabus.',
     grades: [6, 10],
     labSubjects: ['Maths'],
@@ -177,7 +177,7 @@ export const COMPETENCIES: Competency[] = [
     icon: '🔬',
     name: 'Science concepts of the class syllabus',
     short: 'Science',
-    framework: 'SCERT Telangana Science learning outcomes (Class 6-10)',
+    framework: 'SCERT AP Physical & Biological Science learning outcomes & CBA (Class 6-10)',
     measured: 'Stars in the science simulation labs named in the class syllabus.',
     grades: [6, 10],
     labSubjects: ['Science'],
@@ -188,7 +188,7 @@ export const COMPETENCIES: Competency[] = [
     icon: '🌏',
     name: 'Social studies concepts of the class syllabus',
     short: 'Social',
-    framework: 'SCERT Telangana Social Studies learning outcomes (Class 6-10)',
+    framework: 'SCERT AP Social Studies (History, Geography, Civics, Economics) outcomes (Class 6-10)',
     measured: 'Stars in the social studies labs named in the class syllabus.',
     grades: [6, 10],
     labSubjects: ['Social'],
@@ -197,10 +197,18 @@ export const COMPETENCIES: Competency[] = [
 
 export const STATUS_INFO: Record<CompetencyStatus, { icon: string; name: string; color: string }> = {
   not_started: { icon: '⚪', name: 'Not started', color: '#d6d3d1' },
-  beginning: { icon: '🔴', name: 'Beginning', color: '#f87171' },
+  beginning: { icon: '🔴', name: 'Learning in progress / Needs support', color: '#f87171' },
   developing: { icon: '🟡', name: 'Developing', color: '#facc15' },
   achieved: { icon: '🟢', name: 'Achieved', color: '#22c55e' },
 };
+
+export const MASTERY_INDICATORS = [
+  'Not started',
+  'Learning in progress',
+  'Developing',
+  'Achieved',
+  'Requires additional support',
+] as const;
 
 const gradeNum = (grade: string) => Number(String(grade).replace(/\D+/g, '')) || 1;
 

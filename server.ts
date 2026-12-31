@@ -28,6 +28,7 @@ import { createCreativeRouter } from "./server/creativeRoutes";
 import dictionaryRouter from "./server/dictionary";
 import { createTutorRouter } from "./server/tutorRoutes";
 import { createFlnRouter } from "./server/flnRoutes";
+import apPlatformRouter from "./server/apPlatformRoutes";
 import { rateLimit, securityHeaders } from "./server/security";
 import { SarvamKeyPool, parseSarvamKeys, type SarvamKey } from "./server/sarvamKeys";
 import { runSystemCheck, type SystemCheckReport } from "./server/systemCheck";
@@ -186,6 +187,7 @@ app.use("/api", createCreativeRouter((prompt, options) => generateWithOllama(pro
 app.use("/api", spaceRouter);
 app.use("/api", createClassPlanRouter((prompt, options) => generateWithOllama(prompt, options as TextGenerationOptions)));
 app.use("/api", createTeacherAgentRouter((prompt, options) => generateWithOllama(prompt, options as TextGenerationOptions)));
+app.use("/api", apPlatformRouter);
 /* =========================================================
    AI CONFIGURATION
 \\\\========================================================= */
@@ -2864,6 +2866,40 @@ const stringArray = (value: any, max: number): string[] =>
     ? value.map((v: any) => String(v ?? "").trim()).filter(Boolean).slice(0, max)
     : [];
 
+function computeChapterBookHash(parts: {
+  stateCode: string;
+  academicYear: string;
+  grade: string;
+  subject: string;
+  edition: string;
+  bookTitle: string;
+  chapterNumber: string;
+  chapterTitle: string;
+}): string {
+  const norm = (s: string) =>
+    String(s || "")
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9\u0c00-\u0c7f\u0900-\u097f]+/g, " ")
+      .trim();
+  const raw = [
+    norm(parts.stateCode),
+    norm(parts.academicYear),
+    norm(parts.grade),
+    norm(parts.subject),
+    norm(parts.edition),
+    norm(parts.bookTitle),
+    norm(parts.chapterNumber),
+    norm(parts.chapterTitle),
+  ].join("|");
+  let hash = 2166136261;
+  for (let i = 0; i < raw.length; i++) {
+    hash ^= raw.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return `apbk_${(hash >>> 0).toString(16)}`;
+}
+
 // Validates one chapter, generates its quiz from the real paragraphs, and
 // writes the reading doc (+ image subcollection). Shared by single-chapter
 // and whole-book publishing.
@@ -2871,7 +2907,7 @@ async function savePublishedChapter(
   req: AuthenticatedRequest,
   input: any,
   book: { bookId: string; chapterOrder: number; chapterCount: number } | null
-): Promise<{ id: string; quizGenerated: boolean }> {
+): Promise<{ id: string; quizGenerated: boolean; duplicateSkipped?: boolean }> {
   const {
     grade,
     subject,
@@ -2900,6 +2936,54 @@ async function savePublishedChapter(
     throw new PublishValidationError(
       "chapterTitle and at least one non-empty paragraph are required."
     );
+  }
+
+  const stateCode = input?.stateCode === "tg" ? "tg" : "ap";
+  const academicYear = String(input?.academicYear || "2026-27").slice(0, 20);
+  const edition = String(input?.edition || "SCERT AP 2026-27").slice(0, 80);
+  const medium = String(input?.medium || language || "English").slice(0, 60);
+  const sourceRegistryId = String(input?.sourceRegistryId || "").slice(0, 80);
+  const verificationStatus = ["verified_official", "pending_verification", "supplementary"].includes(
+    input?.verificationStatus
+  )
+    ? input.verificationStatus
+    : "pending_verification";
+  const copyrightNotes = String(input?.copyrightNotes || "").slice(0, 300);
+  const bookHash = computeChapterBookHash({
+    stateCode,
+    academicYear,
+    grade,
+    subject: String(subject || "General"),
+    edition,
+    bookTitle: String(bookTitle || "Textbook"),
+    chapterNumber: String(chapterNumber || ""),
+    chapterTitle: String(chapterTitle),
+  });
+
+  const { db } = getFirebaseAdmin();
+  const schoolId = req.appUser?.schoolId || null;
+  if (!input?.allowDuplicate && schoolId) {
+    try {
+      const dupSnap = await db
+        .collection(READINGS_COLLECTION)
+        .where("schoolId", "==", schoolId)
+        .where("bookHash", "==", bookHash)
+        .limit(1)
+        .get();
+      if (!dupSnap.empty) {
+        const existingDoc = dupSnap.docs[0];
+        const existingQuiz = Array.isArray(existingDoc.data()?.comprehensionQuiz)
+          ? existingDoc.data().comprehensionQuiz
+          : [];
+        return {
+          id: existingDoc.id,
+          quizGenerated: existingQuiz.length > 0,
+          duplicateSkipped: true,
+        };
+      }
+    } catch {
+      // Composite index or transient query issues never block a valid publish
+    }
   }
 
   const inputPages: any[] = Array.isArray(input?.paragraphPages) ? input.paragraphPages : [];
@@ -2944,10 +3028,9 @@ async function savePublishedChapter(
     quizSource = "text";
   }
 
-  const { db } = getFirebaseAdmin();
   const ref = db.collection(READINGS_COLLECTION).doc();
   const doc = {
-    schoolId: req.appUser?.schoolId || null,
+    schoolId,
     teacherId: req.firebaseUser.uid,
     teacherName: req.appUser?.name || null,
     grade,
@@ -2982,6 +3065,14 @@ async function savePublishedChapter(
     discussionQuestions: stringArray(input?.discussionQuestions, 5),
     kind: String(input?.kind || "lesson"),
     estimatedReadingMinutes: Number(input?.estimatedReadingMinutes) || null,
+    stateCode,
+    academicYear,
+    edition,
+    medium,
+    sourceRegistryId,
+    verificationStatus,
+    copyrightNotes,
+    bookHash,
     // Whole-book publishing: which book this chapter belongs to and where.
     bookId: book?.bookId || null,
     chapterOrder: book ? book.chapterOrder : null,
@@ -3253,7 +3344,8 @@ app.get(
         .select(
           "grade", "subject", "language", "bookTitle", "chapterNumber", "chapterTitle", "summary", "imageCount",
           "teacherName", "createdAt", "bookId", "chapterOrder", "chapterCount", "kind", "difficulty",
-          "estimatedReadingMinutes", "part", "subtitle", "keyVocabulary"
+          "estimatedReadingMinutes", "part", "subtitle", "keyVocabulary",
+          "stateCode", "academicYear", "edition", "medium", "sourceRegistryId", "verificationStatus"
         )
         .limit(3000)
         .get();
@@ -3276,6 +3368,12 @@ app.get(
           imageCount: r.imageCount || 0,
           teacherName: r.teacherName,
           createdAt: r.createdAt,
+          stateCode: r.stateCode || "ap",
+          academicYear: r.academicYear || "",
+          edition: r.edition || "",
+          medium: r.medium || "",
+          sourceRegistryId: r.sourceRegistryId || "",
+          verificationStatus: r.verificationStatus || undefined,
           bookId: r.bookId || null,
           chapterOrder: r.chapterOrder ?? null,
           chapterCount: r.chapterCount ?? null,

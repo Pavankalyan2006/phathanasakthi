@@ -4,6 +4,7 @@ import {
   PublishedBookSummary,
   PublishedReadingSummary,
   TextbookChapterAnalysis,
+  TextbookPublishMetadata,
   UnitWorkbook,
   UserSession,
 } from '../types';
@@ -17,6 +18,14 @@ import type { ReadingLevel } from '../data/readingLevels';
 import type { UiLang } from '../data/uiStrings';
 import type { Competency, CompetencyStatus } from '../data/competencies';
 import type { ChapterExplainer } from '../data/explainer';
+import type { AcademicYearConfig, PlatformStateRuntimeConfig, StateCode, StateProfile } from '../data/stateConfig';
+import type { ApSourceDocument, VerificationStatus } from '../data/apSourceRegistry';
+import type { ApDistrict } from '../data/apDistricts';
+import type { ApCalendarEvent } from '../data/apAcademicCalendar';
+import type { ApAssessmentTemplate, SscPaperBlueprint } from '../data/apAssessments';
+import type { ApTrainingModule } from '../data/apTeacherTraining';
+import type { ClassroomObservationRecord, ObservationIndicator, ObservationRating } from '../data/apObservations';
+import type { MigrationPlanResult } from '../data/migrationPlanner';
 
 export async function authHeaders(): Promise<Record<string, string>> {
   // Right after a page load Firebase is still restoring the signed-in user;
@@ -25,7 +34,7 @@ export async function authHeaders(): Promise<Record<string, string>> {
   const user = firebaseAuth?.currentUser;
   if (!user) return {};
   const token = await user.getIdToken();
-  return { Authorization: `Bearer ${token}` };
+  return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
 async function apiFetch<T>(url: string, options: RequestInit = {}): Promise<T> {
@@ -535,6 +544,82 @@ export const backendApi = {
         method: 'PATCH',
         body: JSON.stringify(changes),
       }),
+    apEvents: (academicYear?: string) =>
+      apiFetch<{ academicYear: string; schoolId: string; summary: any; events: ApCalendarEvent[] }>(
+        `/api/school/ap-events${academicYear ? `?academicYear=${encodeURIComponent(academicYear)}` : ''}`
+      ),
+    addApEvent: (payload: { title: string; startDate: string; endDate?: string; academicYear?: string; notes?: string; nativeTitle?: string }) =>
+      apiFetch<{ ok: boolean; event: ApCalendarEvent }>('/api/school/ap-events', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }),
+    trainingProgress: () =>
+      apiFetch<{ schoolId: string; disclaimer: string; modules: Array<ApTrainingModule & { completedAt: string | null }> }>(
+        '/api/school/training-progress'
+      ),
+    saveTrainingProgress: (moduleId: string, completed = true) =>
+      apiFetch<{ ok: boolean; moduleId: string; completedAt: string | null; disclaimer: string }>(
+        '/api/school/training-progress',
+        { method: 'POST', body: JSON.stringify({ moduleId, completed }) }
+      ),
+    observations: () =>
+      apiFetch<{ framework: any; indicators: ObservationIndicator[]; records: ClassroomObservationRecord[] }>(
+        '/api/school/observations'
+      ),
+    saveObservation: (payload: {
+      grade: string;
+      subject: string;
+      observedTeacherName: string;
+      date: string;
+      ratings: Record<string, ObservationRating>;
+      strengths?: string;
+      supportActions?: string;
+    }) =>
+      apiFetch<{ ok: boolean; record: ClassroomObservationRecord }>('/api/school/observations', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }),
+  },
+
+  ap: {
+    bootstrap: () =>
+      apiFetch<{
+        stateConfig: PlatformStateRuntimeConfig;
+        stateProfile: StateProfile;
+        activeAcademicYear: AcademicYearConfig;
+        officialPortals: Array<{ id: string; name: string; url: string; scope: string }>;
+        sourceRegistry: ApSourceDocument[];
+        districts: ApDistrict[];
+        calendarSummary: any;
+        calendarEvents: ApCalendarEvent[];
+        assessments: ApAssessmentTemplate[];
+        sscBlueprints: SscPaperBlueprint[];
+        trainingModules: ApTrainingModule[];
+        trainingDisclaimer: string;
+        observationFramework: any;
+        observationIndicators: ObservationIndicator[];
+      }>('/api/ap/bootstrap'),
+  },
+
+  superadmin: {
+    updateStateConfig: (payload: {
+      activeState?: StateCode;
+      activeAcademicYear?: string;
+      newAcademicYear?: AcademicYearConfig;
+      sourceDocUpdate?: { id: string; verificationStatus: VerificationStatus };
+    }) =>
+      apiFetch<{
+        ok: boolean;
+        stateConfig: PlatformStateRuntimeConfig;
+        stateProfile: StateProfile;
+        activeAcademicYear: AcademicYearConfig;
+        sourceRegistry: ApSourceDocument[];
+      }>('/api/superadmin/state-config', { method: 'POST', body: JSON.stringify(payload) }),
+    runMigration: (mode: 'dry_run' | 'apply' | 'rollback') =>
+      apiFetch<{ ok: boolean; mode: string; firestoreAvailable: boolean; plan?: MigrationPlanResult; restored?: number }>(
+        '/api/superadmin/migration/run',
+        { method: 'POST', body: JSON.stringify({ mode }) }
+      ),
   },
 
   me: () => apiFetch<{ session: UserSession }>('/api/auth/me'),
@@ -599,8 +684,9 @@ export const backendApi = {
       grade: string,
       language: string,
       bookTitle: string,
-      onProgress?: (done: number, total: number) => void
-    ) => publishBookInSteps(chapters, grade, language, bookTitle, onProgress),
+      onProgress?: (done: number, total: number) => void,
+      metadata?: TextbookPublishMetadata
+    ) => publishBookInSteps(chapters, grade, language, bookTitle, onProgress, metadata),
 
     myBooks: () =>
       apiFetch<{ success: boolean; books: PublishedBookSummary[] }>('/api/readings/books/mine'),
@@ -633,8 +719,15 @@ export const backendApi = {
         method: 'DELETE',
       }),
 
-    publish: async (chapter: TextbookChapterAnalysis, grade: string, subject: string, language: string, bookTitle: string) => {
-      const result = await apiFetch<{ success: boolean; id: string; quizGenerated: boolean }>('/api/readings/publish', {
+    publish: async (
+      chapter: TextbookChapterAnalysis,
+      grade: string,
+      subject: string,
+      language: string,
+      bookTitle: string,
+      metadata?: TextbookPublishMetadata
+    ) => {
+      const result = await apiFetch<{ success: boolean; id: string; quizGenerated: boolean; duplicateSkipped?: boolean }>('/api/readings/publish', {
         method: 'POST',
         body: JSON.stringify({
           grade,
@@ -659,9 +752,12 @@ export const backendApi = {
           discussionQuestions: chapter.discussionQuestions,
           kind: chapter.kind,
           estimatedReadingMinutes: chapter.estimatedReadingMinutes,
+          ...(metadata || {}),
         }),
       });
-      await addReadingImages(result.id, chapter.images || []);
+      if (!result.duplicateSkipped) {
+        await addReadingImages(result.id, chapter.images || []);
+      }
       return result;
     },
 

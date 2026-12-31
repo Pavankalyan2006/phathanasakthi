@@ -105,7 +105,7 @@ export const DetailsPage: React.FC<{ onNavigate: (route: AppViewRoute) => void }
             </div>
           ))}
         </div>
-        <p className="mt-2 text-xs text-stone-500">Follows public sources (NIPUN Bharat, Tholimettu, SCERT circulars). Not an official certification.</p>
+        <p className="mt-2 text-xs text-stone-500">Aligned with public official frameworks (CSE AP, SCERT AP, Samagra Shiksha AP, BSE AP, NIPUN Bharat). Not an official government certification.</p>
       </section>
 
       {/* Partnering */}

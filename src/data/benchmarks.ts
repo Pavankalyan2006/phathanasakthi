@@ -9,12 +9,12 @@ export interface Benchmark {
 }
 
 export const BENCHMARKS: Benchmark[] = [
-  { name: 'NIPUN Bharat', asks: 'Every child reads with understanding and does basic maths by the end of Class 3 (2026-27)', meets: 'Literacy and numeracy competencies tracked for every child from real work' },
+  { name: 'NIPUN Bharat & NIPUN AP', asks: 'Every child reads with understanding and does basic maths by the end of Class 3 (2026-27)', meets: 'Literacy and numeracy competencies tracked for every child from real work' },
   { name: 'NIPUN Bharat reading speed', asks: 'Class 2: 45–60 words correct per minute · Class 3: 60', meets: 'Timed oral reading in every chapter’s reading check, scored against the norm' },
-  { name: 'Tholimettu (Telangana)', asks: 'Telugu reading speed: Class 1: 20 · Class 2: 25 words per minute', meets: 'Telugu norms used for Telugu chapters' },
-  { name: 'NEP 2020', asks: 'Foundational learning in the mother tongue', meets: 'Telugu, Hindi and English — read, heard and checked' },
-  { name: 'SCERT Telangana', asks: 'State textbooks and the end-of-lesson exercise pattern', meets: 'Real textbooks uploaded; the workbook follows the SCERT sections' },
-  { name: 'FLN assessment rounds', asks: 'Baseline, midline and endline levels for every child', meets: 'Registers pre-filled from the app; the teacher confirms' },
+  { name: 'SCERT AP & Vidya Pravesh (Pending Telugu ORF GO)', asks: 'Foundational Telugu & Class 1 school readiness (12-week bridge)', meets: 'Baseline–Endline FLN screening aligned with NIPUN AP & Samagra Shiksha AP' },
+  { name: 'NEP 2020 & NCF-SE Bilingual Pedagogy', asks: 'Foundational learning in the mother tongue with Telugu–English clarity', meets: 'Telugu, English, Hindi & Bilingual support — read, heard and checked' },
+  { name: 'SCERT Andhra Pradesh & BSE AP SSC', asks: 'AP SCERT Classes 1–10 textbooks, CBA 1–3 & Class 10 100-marks SSC blueprint', meets: 'Official syllabus references, workbook patterns & teacher-uploaded AP textbooks' },
+  { name: 'AP Formative, Summative & CBA Rounds', asks: 'FA1–FA4, SA1–SA2, CBA 1–3 and FLN Baseline/Midline/Endline tracking', meets: 'Registers & assessments pre-filled from student activity; confirmed by teachers' },
 ];
 
 export interface PartnerRoute {

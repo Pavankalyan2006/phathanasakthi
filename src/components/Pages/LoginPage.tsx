@@ -94,6 +94,15 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       }
     });
 
+  const [adminEmail, setAdminEmail] =
+    useState<string>(() => {
+      try {
+        return localStorage.getItem('ps_last_admin_email') || 'headmaster.ap@ap.gov.in';
+      } catch {
+        return 'headmaster.ap@ap.gov.in';
+      }
+    });
+
   const [showPassword, setShowPassword] =
     useState(false);
 
@@ -102,6 +111,16 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
   const [isSubmitting, setIsSubmitting] =
     useState(false);
+
+  const [isGoogleSubmitting, setIsGoogleSubmitting] =
+    useState(false);
+
+  const [studentLoginMode, setStudentLoginMode] = useState<'google' | 'school_code'>(() =>
+    savedSchool() ? 'school_code' : 'google'
+  );
+
+  const [googleGrade, setGoogleGrade] = useState<string>('Class 1');
+  const [googleRoll, setGoogleRoll] = useState<string>('1');
 
 
   /*
@@ -316,9 +335,15 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       setIsSubmitting(true);
 
       try {
+        const cleanAdminEmail = adminEmail.trim() || 'headmaster.ap@ap.gov.in';
+        try {
+          localStorage.setItem('ps_last_admin_email', cleanAdminEmail);
+        } catch {
+          // ignore
+        }
         const session =
           await firebaseAuthService.loginWithPassword(
-            'headmaster.kothur@tg.gov.in',
+            cleanAdminEmail,
             password,
             'admin'
           );
@@ -352,6 +377,30 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
         return;
       }
+    }
+  };
+
+  const handleStudentGoogleLogin = async () => {
+    if (isGoogleSubmitting || isSubmitting) return;
+    setErrorMsg(null);
+    soundEffects.playWordPop();
+    setIsGoogleSubmitting(true);
+    try {
+      const session = await firebaseAuthService.loginStudentWithGoogle({
+        grade: googleGrade || 'Class 1',
+        rollNumber: googleRoll || '1',
+      });
+      authService.saveSession(session);
+      soundEffects.playStarChime();
+      onLoginSuccess(session);
+      onNavigate('student_library');
+    } catch (error) {
+      setErrorMsg(
+        error instanceof Error
+          ? error.message
+          : 'Could not sign in with Google right now. Please try again.'
+      );
+      setIsGoogleSubmitting(false);
     }
   };
 
@@ -991,24 +1040,167 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                       }}
                       className="space-y-5"
                     >
-                      <StudentClassRollFields
-                        grade={studentGrade}
-                        rollNumber={studentRoll}
-                        school={studentSchool}
-                        onSchoolChange={(school) => {
-                          setStudentSchool(school);
-                          setErrorMsg(null);
-                        }}
-                        onGradeChange={(g) => {
-                          setStudentGrade(g);
-                          setErrorMsg(null);
-                          soundEffects.playWordPop();
-                        }}
-                        onRollChange={(r) => {
-                          setStudentRoll(r.replace(/\D/g, '').slice(0, 4));
-                          setErrorMsg(null);
-                        }}
-                      />
+                      <div className="grid grid-cols-2 gap-2 rounded-2xl border border-stone-200 bg-stone-50 p-1">
+                        <button
+                          type="button"
+                          id="tab-student-google"
+                          onClick={() => {
+                            setStudentLoginMode('google');
+                            setErrorMsg(null);
+                          }}
+                          className={`rounded-xl px-3 py-2 text-xs font-black transition-all cursor-pointer ${
+                            studentLoginMode === 'google'
+                              ? 'bg-white text-stone-900 shadow-sm'
+                              : 'text-stone-500 hover:text-stone-800'
+                          }`}
+                        >
+                          Google Student Login
+                        </button>
+                        <button
+                          type="button"
+                          id="tab-student-school-code"
+                          onClick={() => {
+                            setStudentLoginMode('school_code');
+                            setErrorMsg(null);
+                          }}
+                          className={`rounded-xl px-3 py-2 text-xs font-black transition-all cursor-pointer ${
+                            studentLoginMode === 'school_code'
+                              ? 'bg-white text-stone-900 shadow-sm'
+                              : 'text-stone-500 hover:text-stone-800'
+                          }`}
+                        >
+                          School Code &amp; Roll
+                        </button>
+                      </div>
+
+                      {studentLoginMode === 'google' ? (
+                        <div className="space-y-4">
+                          <div className="rounded-2xl border border-amber-200/70 bg-amber-50/70 p-4">
+                            <p className="text-xs font-black text-stone-900">
+                              Create or open your Student account with Google
+                            </p>
+                            <p className="mt-1 text-[11px] leading-5 text-stone-600">
+                              Pick your class and roll number, then sign in with Google to save your stars, Human Body progress, and stories to Cloud Firestore.
+                            </p>
+                          </div>
+
+                          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <div>
+                              <label
+                                htmlFor="google-student-grade"
+                                className="mb-1.5 block text-xs font-black uppercase tracking-wide text-stone-600"
+                              >
+                                Your Class
+                              </label>
+                              <select
+                                id="google-student-grade"
+                                value={googleGrade}
+                                onChange={(e) => {
+                                  setGoogleGrade(e.target.value);
+                                  setErrorMsg(null);
+                                }}
+                                className="w-full rounded-xl border border-stone-200 bg-white px-3 py-3 text-xs font-bold text-stone-900 outline-none transition-all focus:border-orange-400 focus:ring-4 focus:ring-orange-100"
+                              >
+                                {[
+                                  'Class 1',
+                                  'Class 2',
+                                  'Class 3',
+                                  'Class 4',
+                                  'Class 5',
+                                  'Class 6',
+                                  'Class 7',
+                                  'Class 8',
+                                  'Class 9',
+                                  'Class 10',
+                                ].map((g) => (
+                                  <option key={g} value={g}>
+                                    {g}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+
+                            <div>
+                              <label
+                                htmlFor="google-student-roll"
+                                className="mb-1.5 block text-xs font-black uppercase tracking-wide text-stone-600"
+                              >
+                                Roll Number (optional)
+                              </label>
+                              <input
+                                id="google-student-roll"
+                                type="text"
+                                inputMode="numeric"
+                                pattern="[0-9]*"
+                                placeholder="1"
+                                value={googleRoll}
+                                onChange={(e) =>
+                                  setGoogleRoll(e.target.value.replace(/\D/g, '').slice(0, 4))
+                                }
+                                className="w-full rounded-xl border border-stone-200 bg-white px-3 py-3 text-xs font-bold text-stone-900 outline-none transition-all focus:border-orange-400 focus:ring-4 focus:ring-orange-100"
+                              />
+                            </div>
+                          </div>
+
+                          <motion.button
+                            type="button"
+                            id="btn-student-google-login"
+                            onClick={handleStudentGoogleLogin}
+                            disabled={isGoogleSubmitting}
+                            whileHover={isGoogleSubmitting ? {} : { y: -2, scale: 1.01 }}
+                            whileTap={isGoogleSubmitting ? {} : { scale: 0.98 }}
+                            className="flex w-full items-center justify-center gap-3 rounded-xl border border-stone-300 bg-white py-3.5 px-4 text-sm font-black text-stone-900 shadow-sm hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-70 cursor-pointer transition-colors"
+                          >
+                            {isGoogleSubmitting ? (
+                              <>
+                                <Loader2 className="h-4 w-4 animate-spin text-orange-500" />
+                                <span>Signing in with Google…</span>
+                              </>
+                            ) : (
+                              <>
+                                <svg className="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
+                                  <path
+                                    fill="#4285F4"
+                                    d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                                  />
+                                  <path
+                                    fill="#34A853"
+                                    d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                                  />
+                                  <path
+                                    fill="#FBBC05"
+                                    d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+                                  />
+                                  <path
+                                    fill="#EA4335"
+                                    d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+                                  />
+                                </svg>
+                                <span>Continue with Google (Student Login)</span>
+                              </>
+                            )}
+                          </motion.button>
+                        </div>
+                      ) : (
+                        <StudentClassRollFields
+                          grade={studentGrade}
+                          rollNumber={studentRoll}
+                          school={studentSchool}
+                          onSchoolChange={(school) => {
+                            setStudentSchool(school);
+                            setErrorMsg(null);
+                          }}
+                          onGradeChange={(g) => {
+                            setStudentGrade(g);
+                            setErrorMsg(null);
+                            soundEffects.playWordPop();
+                          }}
+                          onRollChange={(r) => {
+                            setStudentRoll(r.replace(/\D/g, '').slice(0, 4));
+                            setErrorMsg(null);
+                          }}
+                        />
+                      )}
                     </motion.div>
                   )}
 
@@ -1283,7 +1475,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                                 text-amber-950
                               "
                             >
-                              ZPHS Kothur School
+                              Andhra Pradesh School
                               Administration
                             </p>
 
@@ -1295,16 +1487,40 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                                 text-amber-900/70
                               "
                             >
-                              Manage students,
-                              reading classrooms,
-                              and multilingual
-                              story libraries.
+                              Manage AP classrooms,
+                              registers, textbooks,
+                              and multilingual reading
+                              libraries.
                             </p>
                           </div>
                         </div>
                       </div>
 
                       <div>
+                        <label
+                          className="
+                            mb-1.5
+                            block
+                            text-xs
+                            font-black
+                            uppercase
+                            tracking-wide
+                            text-stone-600
+                          "
+                        >
+                          Admin Email
+                        </label>
+                        <input
+                          type="email"
+                          placeholder="headmaster.ap@ap.gov.in"
+                          value={adminEmail}
+                          onChange={(e) => {
+                            setAdminEmail(e.target.value);
+                            setErrorMsg(null);
+                          }}
+                          className="mb-3 w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-stone-800 outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-200/70"
+                        />
+
                         <label
                           className="
                             mb-1.5
@@ -1408,6 +1624,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
                 {/* SUBMIT */}
 
+                {(selectedRole !== 'student' || studentLoginMode === 'school_code') && (
                 <motion.button
                   type="submit"
                   disabled={isSubmitting}
@@ -1530,6 +1747,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                     )}
                   </span>
                 </motion.button>
+                )}
               </form>
 
               {/* SECURITY / BACK */}

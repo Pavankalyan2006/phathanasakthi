@@ -631,7 +631,7 @@ const PeriodPlanView: React.FC<{ grade: string }> = ({ grade }) => {
       printDocument(
         `Period plan ${plan.title}`,
         `<h1>🗒️ Period plan — ${esc(plan.title)}</h1><p class="meta">Pathana Shakthi · ${esc(grade)} · ${esc(plan.subject)} · ${
-          plan.source === 'scert' ? 'steps as in the SCERT Tholimettu period plans' : 'a suggested sequence'
+          plan.source === 'scert' ? 'steps aligned with SCERT AP / NIPUN AP period plans' : 'a suggested sequence'
         }</p><p class="name">Date: ___________ &nbsp; Period: ______</p>${plan.steps
           .map((s, i) => `<h2>${i + 1}. ${esc(s.step)} <span class="meta">(${s.minutes} min)</span></h2><ul>${s.do.map((d) => `<li>${esc(d)}</li>`).join('')}</ul>`)
           .join('')}<h2>✍️ Reflection</h2><div class="line"></div><div class="line"></div>`
@@ -665,8 +665,8 @@ const PeriodPlanView: React.FC<{ grade: string }> = ({ grade }) => {
         <div className="space-y-2" id="period-plan">
           <p className="text-[11px] text-stone-500">
             {plan.source === 'scert'
-              ? `Steps as in the SCERT Tholimettu period plans for ${plan.subject}, filled with this chapter.`
-              : 'The SCERT period steps for this subject were not available, so this is a suggested sequence — adapt it to your plan.'}{' '}
+              ? `Steps aligned with SCERT AP / NIPUN AP period plans for ${plan.subject}, filled with this chapter.`
+              : 'The SCERT AP period steps for this subject were not available, so this is a suggested sequence — adapt it to your plan.'}{' '}
             About {plan.steps.reduce((n, s) => n + s.minutes, 0)} minutes.
           </p>
           {plan.steps.map((s, i) => (

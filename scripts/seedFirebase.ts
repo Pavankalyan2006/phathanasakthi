@@ -62,12 +62,13 @@ async function main() {
     await db.collection('classes').doc(cls.id).set(stripUndefined(cls), { merge: true });
   }
 
+  const primarySchool = REAL_SCHOOLS[0];
   for (const student of REAL_STUDENTS) {
     await db.collection('students').doc(student.id).set(
       stripUndefined({
         ...student,
-        schoolId: 'school_telangana_ktr',
-        schoolName: student.villageSchool,
+        schoolId: primarySchool.id,
+        schoolName: student.villageSchool || primarySchool.name,
       }),
       { merge: true },
     );
@@ -86,13 +87,13 @@ async function main() {
     });
   }
 
-  const adminEmail = process.env.FIREBASE_ADMIN_EMAIL || 'headmaster.kothur@tg.gov.in';
+  const adminEmail = process.env.FIREBASE_ADMIN_EMAIL || primarySchool.contactEmail || 'headmaster.ap@ap.gov.in';
   await upsertAuthUser(adminEmail, 'admin', {
-    name: 'K. Venkateshwarlu (Headmaster)',
+    name: `${primarySchool.headmasterName} (Headmaster)`,
     avatar: '👨‍💼',
-    schoolId: 'school_telangana_ktr',
-    schoolName: 'Zilla Parishad Primary School, Kothur',
-    designation: 'Headmaster & School Cluster Officer',
+    schoolId: primarySchool.id,
+    schoolName: primarySchool.name,
+    designation: 'Headmaster & School Cluster Officer (Andhra Pradesh)',
     phone: '+91 94400 11223',
   });
 

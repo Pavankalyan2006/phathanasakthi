@@ -17,6 +17,28 @@ function unavailable(res: Response) {
   });
 }
 
+export function extractBearerToken(authHeader?: string | null): {
+  token: string | null;
+  malformed: boolean;
+} {
+  const raw = String(authHeader ?? '').trim();
+  if (!raw || !/^Bearer\b/i.test(raw)) {
+    return { token: null, malformed: false };
+  }
+  const token = raw.replace(/^Bearer\s*/i, '').trim();
+  if (!token) {
+    return { token: null, malformed: false };
+  }
+  if (token === 'undefined' || token === 'null') {
+    return { token: null, malformed: true };
+  }
+  const parts = token.split('.');
+  if (parts.length !== 3 || parts.some((p) => p.length === 0 || /\s/.test(p))) {
+    return { token: null, malformed: true };
+  }
+  return { token, malformed: false };
+}
+
 export async function requireFirebaseUser(
   req: AuthenticatedRequest,
   res: Response,
@@ -24,38 +46,54 @@ export async function requireFirebaseUser(
 ) {
   if (!isFirebaseAdminConfigured()) return unavailable(res);
 
+  const { token, malformed } = extractBearerToken(req.header('authorization'));
+  if (malformed) {
+    return res.status(401).json({ error: 'Invalid or expired Firebase authentication token.' });
+  }
+  if (!token) {
+    return res.status(401).json({ error: 'Authentication token required.' });
+  }
+
+  let auth: ReturnType<typeof getFirebaseAdmin>['auth'];
+  let db: ReturnType<typeof getFirebaseAdmin>['db'];
+  let decoded: any;
   try {
-    const authHeader = req.header('authorization') || '';
-    const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : '';
-    if (!token) return res.status(401).json({ error: 'Authentication token required.' });
-
-    const { auth, db } = getFirebaseAdmin();
-    const decoded = await auth.verifyIdToken(token);
-    req.firebaseUser = decoded;
-
-    req.appUser = await cachedProfile(decoded.uid, async () => {
-      const userSnap = await db.collection('users').doc(decoded.uid).get();
-      return userSnap.exists ? userSnap.data() : null;
-    });
-    // A deactivated teacher or student is locked out even before their
-    // current ID token expires.
-    if (req.appUser?.active === false) {
-      return res.status(403).json({ error: 'This account has been deactivated. Please talk to your school.' });
-    }
-
-    next();
+    ({ auth, db } = getFirebaseAdmin());
+    decoded = await auth.verifyIdToken(token);
   } catch (error: any) {
     console.error('Firebase auth middleware:', error?.code || error?.message || error);
     return res.status(401).json({ error: 'Invalid or expired Firebase authentication token.' });
   }
+
+  req.firebaseUser = decoded;
+
+  try {
+    req.appUser = await cachedProfile(decoded.uid, async () => {
+      const userSnap = await db.collection('users').doc(decoded.uid).get();
+      return userSnap.exists ? userSnap.data() : null;
+    });
+  } catch (error: any) {
+    console.error('Firebase profile lookup:', error?.code || error?.message || error);
+    return res.status(503).json({
+      error: 'Could not verify your account profile with the database right now.',
+    });
+  }
+
+  // A deactivated teacher or student is locked out even before their
+  // current ID token expires.
+  if (req.appUser?.active === false) {
+    return res.status(403).json({ error: 'This account has been deactivated. Please talk to your school.' });
+  }
+
+  next();
 }
 
 // Like requireFirebaseUser, but lets the request through without a token
 // (e.g. narration on the landing page). A token that is present but invalid
 // is still rejected. Used so rate limits can key on the user when known.
 export async function optionalFirebaseUser(req: AuthenticatedRequest, res: Response, next: NextFunction) {
-  const authHeader = req.header('authorization') || '';
-  if (!authHeader.startsWith('Bearer ') || !isFirebaseAdminConfigured()) return next();
+  const { token, malformed } = extractBearerToken(req.header('authorization'));
+  if ((!token && !malformed) || !isFirebaseAdminConfigured()) return next();
   return requireFirebaseUser(req, res, next);
 }
 

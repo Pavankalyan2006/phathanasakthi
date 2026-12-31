@@ -32,16 +32,15 @@ export interface OrfNorm {
  * Government ORF norms:
  * - NIPUN Bharat (Ministry of Education, 2021), end-of-year goals in the language of instruction:
  *   Class 2 reads 45-60 words per minute correctly, Class 3 at least 60.
- * - Telangana Tholimettu (state FLN mission), Telugu: Class 1 20, Class 2 25 words per minute
- *   (from teacher-site summaries; the SCERT circular itself could not be opened, see
- *   curriculum-research/02-fln-classes-1-5.md).
+ * - Andhra Pradesh SCERT / Samagra Shiksha AP (NIPUN AP): Telugu foundational benchmarks
+ *   (20 wcpm Class 1, 25 wcpm Class 2 provisional until state Telugu ORF GO is PDF-verified).
  * Other classes have no published government number; the app's goal (readingLevels.ts) is used
  * and labelled as the app's.
  */
 export function orfNorm(grade: string, language?: string): OrfNorm {
   const n = gradeNum(grade);
-  if (language === 'Telugu' && n === 1) return { target: 20, source: 'Tholimettu (Telangana) Telugu goal', govt: true };
-  if (language === 'Telugu' && n === 2) return { target: 25, source: 'Tholimettu (Telangana) Telugu goal', govt: true };
+  if (language === 'Telugu' && n === 1) return { target: 20, source: 'SCERT AP / NIPUN AP Telugu goal (GO pending verification)', govt: true };
+  if (language === 'Telugu' && n === 2) return { target: 25, source: 'SCERT AP / NIPUN AP Telugu goal (GO pending verification)', govt: true };
   if (n === 2) return { target: 45, range: [45, 60], source: 'NIPUN Bharat, Class 2', govt: true };
   if (n === 3) return { target: 60, source: 'NIPUN Bharat, Class 3', govt: true };
   return { target: orfTargetWpm(grade), source: 'app goal (no government number for this class)', govt: false };
@@ -243,7 +242,7 @@ export const FLN_CHECK_SCHEMA = {
 };
 
 export function buildFlnCheckPrompt(check: FlnCheck, grade: string, title = ''): string {
-  return `You write reading comprehension questions for a ${grade} child in a Telangana government school.
+  return `You write reading comprehension questions for a ${grade} child in an Andhra Pradesh government school.
 Chapter: ${title || '(untitled)'}
 The child has just read this passage aloud:
 """
@@ -293,7 +292,7 @@ export const OPEN_EVAL_SCHEMA = {
 };
 
 export function buildOpenEvalPrompt(passage: string, grade: string, items: { question: string; expected?: string; answer: string }[]): string {
-  return `You mark a ${grade} child's answers in a Telangana government school. Be kind and fair: spelling, grammar and language mixing do not matter, only the idea.
+  return `You mark a ${grade} child's answers in an Andhra Pradesh government school. Be kind and fair: spelling, grammar and language mixing do not matter, only the idea.
 Passage the child read:
 """
 ${passage}

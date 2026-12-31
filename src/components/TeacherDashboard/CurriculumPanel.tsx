@@ -6,7 +6,7 @@ import { localDay } from '../../services/progressSync';
 import { printDocument, printHtml } from '../../services/printWorkbook';
 import { hubSubjectForReading } from '../../services/publishedReadingToStory';
 import { labChaptersFor, subjectsForGrade } from '../../data/learnPlay';
-import { syllabusFor } from '../../data/telanganaSyllabus';
+import { activeSyllabusFor as syllabusFor } from '../../data/activeSyllabus';
 import { academicYear } from '../../data/registers';
 import {
   MapRow,
@@ -155,7 +155,7 @@ export const CurriculumPanel: React.FC<{ grade: string; onSelectGrade: (grade: s
       <div className="rounded-2xl border border-stone-200 bg-gradient-to-r from-sky-50 to-emerald-50 p-4">
         <h2 className="text-xl font-black text-stone-900">🗺️ Curriculum map</h2>
         <p className="text-xs text-stone-600">
-          Every chapter of the year per subject — {gradeNum(grade) >= 6 ? 'the SCERT Telangana textbook chapters, ' : ''}your published books and the Learn & Play
+          Every chapter of the year per subject — {gradeNum(grade) >= 6 ? 'the SCERT AP & BSE AP textbook chapters, ' : ''}your published books and the Learn & Play
           chapters — with your month plan, what the class did and how children rate their learning outcomes.
         </p>
         <div className="mt-3 flex flex-wrap gap-1.5">

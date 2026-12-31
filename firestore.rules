@@ -2,11 +2,217 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Pathana Shakthi currently uses the Express backend + Firebase Admin SDK
-    // as the only Firestore data access path. This prevents clients from
-    // bypassing backend authorization while the backend is being built.
+    // 1. Global Safety Net (Default Deny)
     match /{document=**} {
       allow read, write: if false;
+    }
+
+    // 2. Hardened Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'pavankalyanvagicharla@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidGrade(grade) {
+      return grade in [
+        'Class 1', 'Class 2', 'Class 3', 'Class 4', 'Class 5',
+        'Class 6', 'Class 7', 'Class 8', 'Class 9', 'Class 10'
+      ];
+    }
+
+    function isValidLanguage(lang) {
+      return lang in ['English', 'Telugu', 'Hindi'];
+    }
+
+    function isValidEasyMode(mode) {
+      return mode in ['auto', 'on', 'off'];
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+        'uid', 'role', 'name', 'grade', 'rollNumber',
+        'schoolName', 'email', 'avatar', 'active', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'uid', 'role', 'name', 'grade', 'rollNumber',
+        'schoolName', 'email', 'avatar', 'active', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.uid) &&
+      data.role is string && data.role == 'student' &&
+      data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+      isValidGrade(data.grade) &&
+      data.rollNumber is string && data.rollNumber.size() >= 1 && data.rollNumber.size() <= 10 &&
+      data.rollNumber.matches('^[0-9]{1,4}$') &&
+      data.schoolName is string && data.schoolName.size() >= 1 && data.schoolName.size() <= 120 &&
+      data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+      data.avatar is string && data.avatar.size() >= 1 && data.avatar.size() <= 16 &&
+      data.active is bool &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidStudentProfile(data) {
+      return data.keys().hasAll([
+        'ownerUid', 'name', 'grade', 'rollNumber', 'schoolName',
+        'avatar', 'stars', 'streakDays', 'appLanguage', 'easyMode',
+        'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerUid', 'name', 'grade', 'rollNumber', 'schoolName',
+        'avatar', 'stars', 'streakDays', 'appLanguage', 'easyMode',
+        'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.ownerUid) &&
+      data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+      isValidGrade(data.grade) &&
+      data.rollNumber is string && data.rollNumber.size() >= 1 && data.rollNumber.size() <= 10 &&
+      data.rollNumber.matches('^[0-9]{1,4}$') &&
+      data.schoolName is string && data.schoolName.size() >= 1 && data.schoolName.size() <= 120 &&
+      data.avatar is string && data.avatar.size() >= 1 && data.avatar.size() <= 16 &&
+      data.stars is number && data.stars >= 0 && data.stars <= 100000 &&
+      data.streakDays is number && data.streakDays >= 0 && data.streakDays <= 10000 &&
+      isValidLanguage(data.appLanguage) &&
+      isValidEasyMode(data.easyMode) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // 3. Collection Rules
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == userId &&
+        incoming().uid == request.auth.uid &&
+        request.auth.token.email is string &&
+        incoming().email == request.auth.token.email &&
+        incoming().active == true &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming()) && (
+          isAdmin() || (
+            isOwner(userId) &&
+            incoming().uid == existing().uid &&
+            incoming().role == existing().role &&
+            incoming().email == existing().email &&
+            incoming().active == existing().active &&
+            incoming().createdAt == existing().createdAt &&
+            incoming().updatedAt == request.time &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'grade', 'rollNumber', 'schoolName', 'avatar', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if false;
+    }
+
+    match /students/{studentId} {
+      allow get: if isValidId(studentId) && (
+        isAdmin() || (
+          isVerifiedUser() && (
+            studentId == ('student_' + request.auth.uid) ||
+            (resource != null && existing().ownerUid == request.auth.uid)
+          )
+        )
+      );
+      allow list: if isAdmin() || (
+        isVerifiedUser() && resource.data.ownerUid == request.auth.uid
+      );
+      allow create: if isVerifiedUser() &&
+        isValidId(studentId) &&
+        isValidStudentProfile(incoming()) &&
+        incoming().ownerUid == request.auth.uid &&
+        studentId == ('student_' + request.auth.uid) &&
+        incoming().stars == 0 &&
+        incoming().streakDays == 0 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(studentId) &&
+        isValidStudentProfile(incoming()) && (
+          isAdmin() || (
+            existing().ownerUid == request.auth.uid &&
+            incoming().ownerUid == existing().ownerUid &&
+            incoming().createdAt == existing().createdAt &&
+            incoming().updatedAt == request.time &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'grade', 'rollNumber', 'schoolName', 'avatar',
+              'stars', 'streakDays', 'appLanguage', 'easyMode', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if false;
+    }
+
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list, write: if false;
+    }
+
+    match /platformConfig/{configId} {
+      allow get: if isValidId(configId) && isAdmin();
+      allow list: if isAdmin();
+      allow write: if false;
+    }
+
+    match /documentRegistry/{docId} {
+      allow get: if isValidId(docId) && isAdmin();
+      allow list: if isAdmin();
+      allow write: if false;
+    }
+
+    match /schoolEvents/{eventId} {
+      allow get: if isValidId(eventId) && isAdmin();
+      allow list: if isAdmin();
+      allow write: if false;
+    }
+
+    match /teacherTraining/{trainingId} {
+      allow get: if isValidId(trainingId) && (
+        isAdmin() || (isVerifiedUser() && resource != null && existing().uid == request.auth.uid)
+      );
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.uid == request.auth.uid);
+      allow write: if false;
+    }
+
+    match /schoolObservations/{observationId} {
+      allow get: if isValidId(observationId) && isAdmin();
+      allow list: if isAdmin();
+      allow write: if false;
     }
   }
 }

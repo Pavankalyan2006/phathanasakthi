@@ -31,6 +31,26 @@ const S = {
   subject_Telugu: { English: 'Telugu', Telugu: 'తెలుగు', Hindi: 'तेलुगु' },
   words: { English: 'Words', Telugu: 'పదాలు', Hindi: 'शब्द' },
   wordsSay: { English: 'Learn new words', Telugu: 'కొత్త పదాలు నేర్చుకో', Hindi: 'नए शब्द सीखो' },
+  multimodalFeatures: {
+    English: 'Multimodal Features',
+    Telugu: 'మల్టీమోడల్ ఫీచర్లు',
+    Hindi: 'मल्टीमॉडल सुविधाएँ',
+  },
+  multimodalFeaturesSay: {
+    English: 'Explore Word Dictionary, Exercises, Human Body, Maps, Diary, Space, and Creative Studio.',
+    Telugu: 'పద నిఘంటువు, వ్యాయామాలు, మానవ శరీరం, పటాలు, డైరీ, అంతరిక్షం, సృజనాత్మక స్టూడియోను అన్వేషించు.',
+    Hindi: 'शब्दकोश, व्यायाम, मानव शरीर, नक्शे, डायरी, अंतरिक्ष और रचनात्मक स्टूडियो खोजो।',
+  },
+  wordDictionary: {
+    English: 'Word Dictionary',
+    Telugu: 'పద నిఘంటువు',
+    Hindi: 'शब्दकोश',
+  },
+  wordDictionarySay: {
+    English: 'Hear words like Cat, Dog, and Cow slowly, see pictures, and practise saying them aloud.',
+    Telugu: 'పిల్లి, కుక్క, ఆవు వంటి పదాలను నెమ్మదిగా విను, బొమ్మలు చూడు, గట్టిగా చెప్పడం అభ్యసించు.',
+    Hindi: 'बिल्ली, कुत्ता, गाय जैसे शब्दों को धीरे सुनो, चित्र देखो और बोलने का अभ्यास करो।',
+  },
   myStars: { English: 'My stars', Telugu: 'నా నక్షత్రాలు', Hindi: 'मेरे सितारे' },
   starsSay: { English: 'You have {n} stars!', Telugu: 'నీ దగ్గర {n} నక్షత్రాలు ఉన్నాయి!', Hindi: 'तुम्हारे पास {n} सितारे हैं!' },
   streak: { English: 'Days in a row', Telugu: 'వరుస రోజులు', Hindi: 'लगातार दिन' },
@@ -201,6 +221,16 @@ const S = {
   listen: { English: 'Listen', Telugu: 'విను', Hindi: 'सुनो' },
   nowYouRead: { English: 'Now you read', Telugu: 'ఇప్పుడు నువ్వు చదువు', Hindi: 'अब तुम पढ़ो' },
   next: { English: 'Next', Telugu: 'తర్వాత', Hindi: 'आगे' },
+  // Andhra Pradesh & Provenance UI labels
+  stateName: { English: 'Andhra Pradesh', Telugu: 'ఆంధ్రప్రదేశ్', Hindi: 'आंध्र प्रदेश' },
+  academicYearLabel: { English: 'Academic Year {year}', Telugu: 'విద్యా సంవత్సరం {year}', Hindi: 'शैक्षणिक वर्ष {year}' },
+  noBagDay: { English: 'No Bag Day Saturday', Telugu: 'నో బ్యాగ్ డే శనివారం', Hindi: 'नो बैग डे शनिवार' },
+  apDistricts: { English: '26 AP Districts', Telugu: 'ఏపీ 26 జిల్లాలు', Hindi: 'आंध्र प्रदेश के 26 जिले' },
+  apCurriculum: { English: 'SCERT AP Curriculum', Telugu: 'ఎస్‌సిఈఆర్‌టి ఏపీ పాఠ్యాంశాలు', Hindi: 'एससीईआरटी आंध्र प्रदेश पाठ्यक्रम' },
+  provenanceVerified: { English: 'Verified AP Framework', Telugu: 'ధృవీకరించబడిన ఏపీ విధానం', Hindi: 'सत्यापित एपी ढांचा' },
+  provenanceSupplementary: { English: 'Pathana Shakthi Practice', Telugu: 'పఠన శక్తి అభ్యాసం', Hindi: 'पठन शक्ति अभ्यास' },
+  provenancePending: { English: 'Pending Official Verification', Telugu: 'అధికారిక ధృవీకరణ పెండింగ్', Hindi: 'आधिकारिक सत्यापन लंबित' },
+  provenanceAiPractice: { English: 'AI Practice', Telugu: 'ఏఐ అభ్యాసం', Hindi: 'एआई अभ्यास' },
 } satisfies Record<string, Record<UiLang, string>>;
 
 export type UiKey = keyof typeof S;

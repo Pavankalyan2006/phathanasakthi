@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowLeft, Search, Snail, Volume2, X } from 'lucide-react';
+import { ArrowLeft, ChevronRight, Search, Snail, Volume2, X } from 'lucide-react';
 import { Language, Student } from '../../types';
 import { DICTIONARY_WORDS, DictionaryWord, dictionaryFor } from '../../data/dictionary';
 import { backendApi, OxfordEntry } from '../../services/backendApi';
@@ -170,6 +170,21 @@ export const WordDictionaryPage: React.FC<{
     return ['All', ...Array.from(new Set(all.map((w) => w.category)))];
   }, [hardWords, bookWords, language, student.grade]);
 
+  const groupedWords = useMemo(() => {
+    const groups: { category: string; items: DictionaryWord[] }[] = [];
+    const byCategory = new Map<string, DictionaryWord[]>();
+    for (const w of words) {
+      let bucket = byCategory.get(w.category);
+      if (!bucket) {
+        bucket = [];
+        byCategory.set(w.category, bucket);
+        groups.push({ category: w.category, items: bucket });
+      }
+      bucket.push(w);
+    }
+    return groups;
+  }, [words]);
+
 
   useEffect(() => {
     setCategory('All');
@@ -221,9 +236,27 @@ export const WordDictionaryPage: React.FC<{
         }
       />
       <div className="mx-auto max-w-6xl px-4 pt-6 sm:px-6">
-        <div className="flex items-center gap-3">
-          <button type="button" onClick={onBack} className="btn-3d inline-flex items-center gap-1.5 border-2 border-stone-200 bg-white px-3 py-2 text-sm text-stone-700">
-            <ArrowLeft className="h-4 w-4" /> Back
+        <nav aria-label="Breadcrumb" className="mb-3 flex flex-wrap items-center gap-1.5 text-xs font-bold text-stone-500">
+          <button
+            type="button"
+            onClick={onBack}
+            className="rounded-md px-1.5 py-0.5 transition-colors hover:bg-white hover:text-stone-900"
+          >
+            Multimodal Features
+          </button>
+          <ChevronRight className="h-3.5 w-3.5 text-stone-400" aria-hidden="true" />
+          <span className="font-black text-stone-900" aria-current="page">
+            Word Dictionary
+          </span>
+        </nav>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={onBack}
+            className="btn-3d inline-flex items-center gap-1.5 border-2 border-stone-200 bg-white px-3 py-2 text-sm text-stone-700"
+          >
+            <ArrowLeft className="h-4 w-4" /> Multimodal Features
           </button>
           <h1 className="text-2xl font-black text-stone-900 sm:text-3xl">Word Dictionary</h1>
         </div>
@@ -299,34 +332,75 @@ export const WordDictionaryPage: React.FC<{
             📕 Words from your books are checked in the Oxford Dictionary.
           </p>
         )}
-        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          {words.map((w) => {
-            const done = mastery[`${w.language}:${w.word}`];
-            return (
-              <motion.button
-                key={`${w.category}-${w.word}`}
-                type="button"
-                whileHover={{ y: -3 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={() => open(w)}
-                className={`dictionary-word card-3d relative flex flex-col items-center rounded-3xl border-2 bg-white p-3 text-center ${
-                  selected?.word === w.word ? 'border-sky-400 ring-4 ring-sky-100' : 'border-stone-200'
-                }`}
-              >
-                {done && <span className="absolute right-2 top-2 text-xs font-black text-emerald-600">✓ {done.best}%</span>}
-                <span className="text-4xl" aria-hidden="true">
-                  {w.emoji}
-                </span>
-                {/* Telugu/Hindi letters reach below the line (ల్లి): extra room so
-                    they never run into the "sounds like" line. */}
-                <span className={`mt-1 text-xl font-black text-stone-900 ${w.language === 'English' ? '' : 'pb-1.5 leading-[1.6]'}`}>{w.word}</span>
-                {w.sounds && <span className="mt-0.5 text-[11px] font-bold text-sky-700">sounds like “{w.sounds}”</span>}
-                <span className="mt-0.5 line-clamp-2 text-[11px] text-stone-500">{w.meaning}</span>
-              </motion.button>
-            );
-          })}
-          {words.length === 0 && <p className="col-span-full py-8 text-center text-sm text-stone-500">No words match. Try another search.</p>}
-        </div>
+        {words.length === 0 ? (
+          <p className="mt-5 py-8 text-center text-sm text-stone-500">No words match. Try another search.</p>
+        ) : category === 'All' && !query.trim() ? (
+          <div className="mt-6 space-y-8" data-testid="dictionary-grouped-sections">
+            {groupedWords.map((group) => (
+              <section key={group.category} aria-label={group.category} className="space-y-3">
+                <div className="flex items-center justify-between border-b border-stone-200/80 pb-2">
+                  <h2 className="text-lg font-black text-stone-900">{group.category}</h2>
+                  <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-black text-amber-800">
+                    {group.items.length} {group.items.length === 1 ? 'word' : 'words'}
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+                  {group.items.map((w) => {
+                    const done = mastery[`${w.language}:${w.word}`];
+                    return (
+                      <motion.button
+                        key={`${w.category}-${w.word}`}
+                        type="button"
+                        whileHover={{ y: -3 }}
+                        whileTap={{ scale: 0.95 }}
+                        onClick={() => open(w)}
+                        className={`dictionary-word card-3d relative flex flex-col items-center rounded-3xl border-2 bg-white p-3 text-center ${
+                          selected?.word === w.word ? 'border-sky-400 ring-4 ring-sky-100' : 'border-stone-200'
+                        }`}
+                      >
+                        {done && <span className="absolute right-2 top-2 text-xs font-black text-emerald-600">✓ {done.best}%</span>}
+                        <span className="text-4xl" aria-hidden="true">
+                          {w.emoji}
+                        </span>
+                        {/* Telugu/Hindi letters reach below the line (ల్లి): extra room so
+                            they never run into the "sounds like" line. */}
+                        <span className={`mt-1 text-xl font-black text-stone-900 ${w.language === 'English' ? '' : 'pb-1.5 leading-[1.6]'}`}>{w.word}</span>
+                        {w.sounds && <span className="mt-0.5 text-[11px] font-bold text-sky-700">sounds like “{w.sounds}”</span>}
+                        <span className="mt-0.5 line-clamp-2 text-[11px] text-stone-500">{w.meaning}</span>
+                      </motion.button>
+                    );
+                  })}
+                </div>
+              </section>
+            ))}
+          </div>
+        ) : (
+          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            {words.map((w) => {
+              const done = mastery[`${w.language}:${w.word}`];
+              return (
+                <motion.button
+                  key={`${w.category}-${w.word}`}
+                  type="button"
+                  whileHover={{ y: -3 }}
+                  whileTap={{ scale: 0.95 }}
+                  onClick={() => open(w)}
+                  className={`dictionary-word card-3d relative flex flex-col items-center rounded-3xl border-2 bg-white p-3 text-center ${
+                    selected?.word === w.word ? 'border-sky-400 ring-4 ring-sky-100' : 'border-stone-200'
+                  }`}
+                >
+                  {done && <span className="absolute right-2 top-2 text-xs font-black text-emerald-600">✓ {done.best}%</span>}
+                  <span className="text-4xl" aria-hidden="true">
+                    {w.emoji}
+                  </span>
+                  <span className={`mt-1 text-xl font-black text-stone-900 ${w.language === 'English' ? '' : 'pb-1.5 leading-[1.6]'}`}>{w.word}</span>
+                  {w.sounds && <span className="mt-0.5 text-[11px] font-bold text-sky-700">sounds like “{w.sounds}”</span>}
+                  <span className="mt-0.5 line-clamp-2 text-[11px] text-stone-500">{w.meaning}</span>
+                </motion.button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       <AnimatePresence>

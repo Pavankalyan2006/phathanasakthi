@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { AdminDiaryStats, TeacherDiaryPanel } from '../TeacherDashboard/TeacherDiaryPanel';
 import SpaceCreativePanel from '../TeacherDashboard/SpaceCreativePanel';
 import { ALL_GRADES } from '../../data/grades';
-import { BarChart3, BookOpen, ClipboardList, Dumbbell, GraduationCap, HeartPulse, Layers, Loader2, NotebookPen, RefreshCw, Rocket, School, Users } from 'lucide-react';
+import { BarChart3, BookOpen, CalendarDays, ClipboardList, Dumbbell, Eye, GraduationCap, HeartPulse, Layers, Loader2, NotebookPen, RefreshCw, Rocket, School, Users } from 'lucide-react';
 import { backendApi, SchoolOverview } from '../../services/backendApi';
 import { soundEffects } from '../../services/soundEffects';
 import { ClassDashboard, ClassView } from '../TeacherDashboard/ClassDashboard';
@@ -19,15 +19,19 @@ import { ExercisesPanel } from '../TeacherDashboard/ExercisesPanel';
 import { ExerciseContentPanel } from '../TeacherDashboard/ExerciseContentPanel';
 import { HumanBodyTeacherPanel } from '../TeacherDashboard/HumanBodyTeacherPanel';
 import { HumanBodyAdminPanel } from '../TeacherDashboard/HumanBodyAdminPanel';
+import { ApCalendarAssessmentsPanel } from '../TeacherDashboard/ApCalendarAssessmentsPanel';
+import { ApObservationsPanel } from '../TeacherDashboard/ApObservationsPanel';
 
 interface SchoolAdminPageProps {
   onNavigate: (route: string) => void;
 }
 
-type AdminTab = 'overview' | 'registers' | 'classes' | 'teachers' | 'students' | 'books' | 'diary' | 'exercises' | 'human_body' | 'space_creative';
+type AdminTab = 'overview' | 'registers' | 'ap_calendar' | 'observations' | 'classes' | 'teachers' | 'students' | 'books' | 'diary' | 'exercises' | 'human_body' | 'space_creative';
 const TABS: { id: AdminTab; label: string; icon: React.FC<{ className?: string }> }[] = [
   { id: 'overview', label: 'School overview', icon: BarChart3 },
   { id: 'registers', label: 'Registers & FLN', icon: ClipboardList },
+  { id: 'ap_calendar', label: 'AP Calendar & Assessments', icon: CalendarDays },
+  { id: 'observations', label: 'Observations', icon: Eye },
   { id: 'classes', label: 'Class dashboards', icon: Layers },
   { id: 'teachers', label: 'Teachers', icon: GraduationCap },
   { id: 'students', label: 'Students & roll numbers', icon: Users },
@@ -291,6 +295,8 @@ export const SchoolAdminPage: React.FC<SchoolAdminPageProps> = () => {
         )}
 
         {tab === 'registers' && <SchoolRegistersPanel onOpenClass={openClass} />}
+        {tab === 'ap_calendar' && <ApCalendarAssessmentsPanel grade={grade} onSelectGrade={setGrade} />}
+        {tab === 'observations' && <ApObservationsPanel defaultGrade={grade} />}
         {tab === 'classes' && <ClassDashboard viewRequest={classView} selectedClass={grade} onSelectClass={setGrade} />}
         {tab === 'teachers' &&
           (data ? (

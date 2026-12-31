@@ -279,6 +279,17 @@ export interface UnitWorkbook {
 // server-side (Firestore) via POST /api/readings/publish so it survives
 // across devices/browsers and can be grade-filtered, unlike the
 // localStorage-only Story[] custom stories use.
+export interface TextbookPublishMetadata {
+  stateCode?: 'ap' | 'tg';
+  academicYear?: string;
+  edition?: string;
+  medium?: string;
+  sourceRegistryId?: string;
+  verificationStatus?: 'verified_official' | 'pending_verification' | 'supplementary';
+  copyrightNotes?: string;
+  allowDuplicate?: boolean;
+}
+
 export interface PublishedReading {
   id: string;
   schoolId?: string;
@@ -316,6 +327,15 @@ export interface PublishedReading {
   estimatedReadingMinutes?: number | null;
   part?: string;
   subtitle?: string;
+  // AP curriculum & textbook metadata
+  stateCode?: 'ap' | 'tg';
+  academicYear?: string;
+  edition?: string;
+  medium?: string;
+  sourceRegistryId?: string;
+  verificationStatus?: 'verified_official' | 'pending_verification' | 'supplementary';
+  copyrightNotes?: string;
+  bookHash?: string;
   // Set when published as part of a whole book (POST /api/readings/publish-book).
   bookId?: string | null;
   chapterOrder?: number | null;
@@ -337,6 +357,12 @@ export interface PublishedReadingSummary {
   imageCount: number;
   teacherName?: string;
   createdAt: string;
+  stateCode?: 'ap' | 'tg';
+  academicYear?: string;
+  edition?: string;
+  medium?: string;
+  sourceRegistryId?: string;
+  verificationStatus?: 'verified_official' | 'pending_verification' | 'supplementary';
   bookId?: string | null;
   chapterOrder?: number | null;
   chapterCount?: number | null;
@@ -517,6 +543,8 @@ export type UserRole =
 
 export interface UserSession {
   id: string;
+  authUid?: string;
+  authProvider?: 'google' | 'password' | 'custom';
   name: string;
   role: UserRole;
   email?: string;
@@ -641,6 +669,8 @@ export type AppViewRoute =
   | 'landing'
   | 'student_library'
   | 'learn_play'
+  | 'multimodal_features'
+  | 'word_dictionary'
   | 'dictionary'
   | 'exercises'
   | 'body_safety'

@@ -127,6 +127,7 @@ async function authorizedFetch(url: string, init: RequestInit = {}) {
   const user = firebaseAuth?.currentUser;
   if (!user) throw new Error('not signed in');
   const token = await user.getIdToken();
+  if (!token) throw new Error('missing auth token');
   return fetch(url, {
     ...init,
     headers: { ...(init.headers || {}), Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },

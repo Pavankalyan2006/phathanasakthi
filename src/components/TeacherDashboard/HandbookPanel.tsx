@@ -1,6 +1,8 @@
-import React, { useState } from 'react';
-import { ExternalLink, Printer } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { CheckCircle2, ExternalLink, GraduationCap, Printer } from 'lucide-react';
 import { HANDBOOK, HandbookBlock, HandbookSection } from '../../data/teacherHandbook';
+import { AP_TRAINING_DISCLAIMER, AP_TRAINING_MODULES } from '../../data/apTeacherTraining';
+import { backendApi } from '../../services/backendApi';
 import { TEACHER_OPEN_EVENT } from '../../services/teacherAgent';
 import { printDocument, printHtml } from '../../services/printWorkbook';
 import { askMitra } from './MitraAgent';
@@ -77,13 +79,51 @@ export const HandbookPanel: React.FC<{ grade: string }> = ({ grade }) => {
       )
     );
 
+  const [completedIds, setCompletedIds] = useState<Record<string, string>>({});
+  const [trainingMsg, setTrainingMsg] = useState('');
+
+  useEffect(() => {
+    backendApi.school
+      .trainingProgress()
+      .then((res) => {
+        const next: Record<string, string> = {};
+        res.modules.forEach((m) => {
+          if (m.completedAt) next[m.id] = m.completedAt;
+        });
+        setCompletedIds(next);
+      })
+      .catch(() => undefined);
+  }, []);
+
+  const toggleTraining = async (moduleId: string) => {
+    const isDone = Boolean(completedIds[moduleId]);
+    setTrainingMsg('');
+    try {
+      const res = await backendApi.school.saveTrainingProgress(moduleId, !isDone);
+      setCompletedIds((prev) => {
+        const copy = { ...prev };
+        if (res.completedAt) copy[moduleId] = res.completedAt;
+        else delete copy[moduleId];
+        return copy;
+      });
+    } catch {
+      setCompletedIds((prev) => {
+        const copy = { ...prev };
+        if (!isDone) copy[moduleId] = new Date().toISOString();
+        else delete copy[moduleId];
+        return copy;
+      });
+      setTrainingMsg('Saved practice status locally in this session.');
+    }
+  };
+
   return (
     <section className="space-y-4" id="handbook-panel">
       <div className="flex flex-wrap items-start gap-2 rounded-2xl border border-stone-200 bg-gradient-to-r from-violet-50 to-sky-50 p-4">
         <div className="min-w-0 flex-1">
-          <h2 className="text-xl font-black text-stone-900">📖 Teacher Handbook</h2>
+          <h2 className="text-xl font-black text-stone-900">📖 Teacher Handbook (AP)</h2>
           <p className="text-xs text-stone-600">
-            What the curriculum asks for, and where to do it in the app. Built from summaries of public sources (NIPUN Bharat, Tholimettu, SCERT circulars, SCF 2011) — not the official
+            What the AP curriculum asks for, and where to do it in the app. Built from summaries of public sources (NIPUN Bharat, NIPUN AP, SCERT AP circulars, Vidya Pravesh) — not the official
             handbook text.
           </p>
         </div>
@@ -129,6 +169,57 @@ export const HandbookPanel: React.FC<{ grade: string }> = ({ grade }) => {
           )}
           <p className="text-[11px] text-stone-400">Source: {s.source}</p>
         </article>
+      </div>
+
+      {/* AP Teacher Training & Capacity-Building Practice Tracker */}
+      <div id="ap-training-tracker" className="space-y-3 rounded-3xl border border-emerald-200 bg-white p-4">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h3 className="flex items-center gap-2 text-base font-black text-emerald-950">
+              <GraduationCap className="h-5 w-5 text-emerald-600" /> AP Teacher Training Modules (NISHTHA 3.0 · Vidya Pravesh · DIKSHA)
+            </h3>
+            <p className="mt-0.5 rounded-lg bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-900">
+              {AP_TRAINING_DISCLAIMER}
+            </p>
+          </div>
+          <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-black text-emerald-900">
+            {Object.keys(completedIds).length} / {AP_TRAINING_MODULES.length} practised
+          </span>
+        </div>
+        {trainingMsg && <p className="text-xs font-bold text-stone-500">{trainingMsg}</p>}
+        <div className="grid gap-3 md:grid-cols-2">
+          {AP_TRAINING_MODULES.map((m) => {
+            const done = Boolean(completedIds[m.id]);
+            return (
+              <div key={m.id} className={`rounded-2xl border p-3.5 ${done ? 'border-emerald-300 bg-emerald-50/40' : 'border-stone-200 bg-stone-50/40'}`}>
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <span className="text-[10px] font-black uppercase text-emerald-700">
+                      {m.program} · {m.estimatedMinutes} min · {m.grades.join(', ')}
+                    </span>
+                    <h4 className="text-sm font-black text-stone-900">{m.title}</h4>
+                    {m.nativeTitle && <p className="text-[11px] font-semibold text-stone-500">{m.nativeTitle}</p>}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void toggleTraining(m.id)}
+                    aria-pressed={done}
+                    className={`inline-flex shrink-0 items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-black ${
+                      done ? 'bg-emerald-600 text-white' : 'border border-stone-300 bg-white text-stone-700'
+                    }`}
+                  >
+                    <CheckCircle2 className="h-3.5 w-3.5" /> {done ? 'Practised' : 'Mark Practised'}
+                  </button>
+                </div>
+                <ul className="mt-2 list-disc space-y-0.5 pl-4 text-xs text-stone-700">
+                  {m.classroomSteps.map((step) => (
+                    <li key={step}>{step}</li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
+        </div>
       </div>
     </section>
   );

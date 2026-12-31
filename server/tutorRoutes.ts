@@ -9,6 +9,8 @@ import { rateLimit } from "./security";
 import { scriptLanguage } from "./textbookOcr";
 import { textTutorAnswer } from "./tutorFallback";
 
+import { getActiveAcademicYearConfig, getActiveStateProfile } from "../src/data/stateConfig";
+
 type Generate = (prompt: string, options?: { temperature?: number; format?: unknown; timeoutMs?: number; interactive?: boolean }) => Promise<{ text: string; model: string }>;
 
 const DAILY_LIMIT = Number(process.env.TUTOR_DAILY_LIMIT || 80);
@@ -32,21 +34,29 @@ export function buildTutorPrompt(input: {
   title?: string;
   text?: string;
   word?: string;
+  medium?: string;
+  edition?: string;
+  academicYear?: string;
   answerLanguage: string;
 }): string {
+  const profile = getActiveStateProfile();
+  const yearCfg = getActiveAcademicYearConfig();
   const context = [
     input.title ? `Title: ${input.title}` : "",
+    input.medium ? `Textbook medium: ${input.medium}` : "",
+    input.edition ? `Edition: ${input.edition}` : "",
+    input.academicYear ? `Academic year: ${input.academicYear}` : "",
     input.word ? `The word the child is looking at: "${input.word}"` : "",
     input.text ? `What is on the child's screen:\n"""\n${input.text}\n"""` : "",
   ]
     .filter(Boolean)
     .join("\n");
-  return `You are Shakthi Mitra, a warm, patient reading tutor (a friendly tiger) for a ${input.grade} child in an Indian government school.
+  return `You are Shakthi Mitra, a warm, patient reading tutor (a friendly tiger) for a ${input.grade} child in a government school in ${profile.name}, India (Academic Year ${yearCfg.id}, aligned with ${profile.scertName} and ${profile.boardName}).
 
 Rules:
 - Answer in ${input.answerLanguage}, in very simple words a ${input.grade} child understands: at most 3 short sentences, under 60 words.
 - Help only with learning: reading, words, meanings, spelling, pronunciation, the story or lesson on screen, and school subjects.
-- When the question is about the text on screen, answer from that text. If the answer is not in it, say so kindly and give what help you can.
+- When the question is about the text on screen, answer strictly from that text. If the answer is not in it, say so kindly and clearly separate general practice help from the textbook text. Never invent textbook page numbers or official circular/exam numbers.
 - To help pronounce a word, split it into syllables with hyphens (e.g. "bas-ket") and give a simple sounds-like hint.
 - If asked to "quiz me", ask ONE simple question about the text and do not give the answer.
 - Never ask for or repeat personal details (full name, address, phone, school). Never talk about violence, adult topics, or anything unsafe; gently bring the child back to learning.

@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { Loader2, Printer } from 'lucide-react';
+import { Download, Loader2, Printer } from 'lucide-react';
 import { backendApi, ClassReport } from '../../services/backendApi';
 import { localDay } from '../../services/progressSync';
 import { printHtml } from '../../services/printWorkbook';
+import { downloadCsv } from '../../services/csv';
+import { getActiveAcademicYearConfig, getActiveStateProfile } from '../../data/stateConfig';
 
 // Teacher reflection & reporting: the class's day / week / month — what was
 // read and how reading changed, workbooks and help, the work given and
@@ -21,10 +23,12 @@ function change(now: number | null, before: number | null) {
 }
 
 export function printReport(r: ClassReport) {
+  const profile = getActiveStateProfile();
+  const year = getActiveAcademicYearConfig().id;
   const li = (xs: string[]) => xs.map((x) => `<li>${esc(x)}</li>`).join('');
   printHtml(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(r.grade)} report</title>
 <style>body{font-family:'Noto Sans',sans-serif;margin:18px;font-size:12px}h1{font-size:18px;margin:0}h2{font-size:13px;margin:14px 0 4px;border-bottom:2px solid #e7e5e4}table{border-collapse:collapse;width:100%}th,td{border:1px solid #d6d3d1;padding:3px 6px;text-align:left}th{background:#f5f5f4;font-size:10px}ul{margin:0;padding-left:18px}</style></head><body>
-<h1>${esc(r.grade)} — ${esc(LABEL[r.period])} (${fmt(r.from)}${r.from !== r.to ? ` – ${fmt(r.to)}` : ''})</h1><p>Pathana Shakthi · class report</p>
+<h1>${esc(r.grade)} — ${esc(LABEL[r.period])} (${fmt(r.from)}${r.from !== r.to ? ` – ${fmt(r.to)}` : ''})</h1><p>Pathana Shakthi · ${esc(profile.name)} (${esc(year)}) · ${esc(profile.scertName)} class report</p>
 <h2>Reading</h2><p>${r.reading.sessions} readings by ${r.reading.readers} children · ${r.reading.minutes} minutes · accuracy ${r.reading.accuracy ?? '—'}% ${esc(change(r.reading.accuracy, r.reading.prevAccuracy))} · ${r.reading.wpm ?? '—'} words/min · ${r.activeChildren} of ${r.totalChildren} children practised</p>
 ${r.reading.chapters.length ? `<p>Read: ${r.reading.chapters.map((c) => `${esc(c.title)} (${c.times})`).join(', ')}</p>` : ''}
 <h2>Workbooks and help</h2><p>${r.workbooks.worked} workbooks worked on, ${r.workbooks.finished} finished · ${r.workbooks.helpAsked} help requests, ${r.workbooks.helpAnswered} answered</p>
@@ -74,9 +78,33 @@ export const ReportPanel: React.FC<{ grade: string }> = ({ grade }) => {
             </button>
           ))}
           {r && (
-            <button type="button" id="btn-print-report" onClick={() => printReport(r)} className="ml-1 inline-flex items-center gap-1 rounded-lg border border-stone-200 px-2 py-1 text-[11px] font-bold text-stone-700">
-              <Printer className="h-3.5 w-3.5" /> Print
-            </button>
+            <>
+              <button
+                type="button"
+                id="btn-csv-report"
+                onClick={() =>
+                  downloadCsv(`ap-class-report-${r.grade.replace(/\s+/g, '-')}-${r.to}.csv`, [
+                    ['State', getActiveStateProfile().name],
+                    ['Academic Year', getActiveAcademicYearConfig().id],
+                    ['Class', r.grade],
+                    ['Period', `${r.from} to ${r.to}`],
+                    ['Active Children', `${r.activeChildren}/${r.totalChildren}`],
+                    ['Reading Sessions', r.reading.sessions],
+                    ['Reading Minutes', r.reading.minutes],
+                    ['Accuracy %', r.reading.accuracy ?? ''],
+                    ['Median WPM', r.reading.wpm ?? ''],
+                    ['Workbooks Finished/Worked', `${r.workbooks.finished}/${r.workbooks.worked}`],
+                    ['Priorities', r.priorities.join('; ')],
+                  ])
+                }
+                className="ml-1 inline-flex items-center gap-1 rounded-lg border border-stone-200 px-2 py-1 text-[11px] font-bold text-stone-700"
+              >
+                <Download className="h-3.5 w-3.5" /> CSV
+              </button>
+              <button type="button" id="btn-print-report" onClick={() => printReport(r)} className="ml-1 inline-flex items-center gap-1 rounded-lg border border-stone-200 px-2 py-1 text-[11px] font-bold text-stone-700">
+                <Printer className="h-3.5 w-3.5" /> Print
+              </button>
+            </>
           )}
         </div>
       </div>

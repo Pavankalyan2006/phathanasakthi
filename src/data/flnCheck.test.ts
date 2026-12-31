@@ -29,7 +29,7 @@ describe('ORF norms', () => {
     assert.deepEqual(orfNorm('Class 2', 'English'), { target: 45, range: [45, 60], source: 'NIPUN Bharat, Class 2', govt: true });
     assert.equal(orfNorm('Class 3', 'Hindi').target, 60);
     assert.equal(orfNorm('Class 1', 'Telugu').target, 20);
-    assert.equal(orfNorm('Class 2', 'Telugu').source, 'Tholimettu (Telangana) Telugu goal');
+    assert.equal(orfNorm('Class 2', 'Telugu').source, 'SCERT AP / NIPUN AP Telugu goal (GO pending verification)');
     const c5 = orfNorm('Class 5', 'English');
     assert.equal(c5.govt, false);
     assert.match(c5.source, /app goal/);

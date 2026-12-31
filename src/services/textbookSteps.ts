@@ -11,7 +11,7 @@
 //   3. the references are swapped back for the pictures here.
 // Publishing works the same way: prepare, then each chapter's text (its quiz
 // is written on the server), then its pictures a few at a time.
-import type { TextbookAnalysis, TextbookChapterAnalysis, TextbookChapterImage } from '../types';
+import type { TextbookAnalysis, TextbookChapterAnalysis, TextbookChapterImage, TextbookPublishMetadata } from '../types';
 import { authHeaders } from './backendApi';
 
 // Under Vercel's 4.5 MB request limit, with room for headers.
@@ -371,8 +371,9 @@ export interface BookPublishResult {
   bookId: string;
   published: number;
   withoutQuiz: number;
+  duplicatesSkipped?: number;
   total: number;
-  results: Array<{ id?: string; quizGenerated?: boolean; error?: string }>;
+  results: Array<{ id?: string; quizGenerated?: boolean; duplicateSkipped?: boolean; error?: string }>;
 }
 
 export async function publishBookInSteps(
@@ -380,7 +381,8 @@ export async function publishBookInSteps(
   grade: string,
   language: string,
   bookTitle: string,
-  onProgress?: (done: number, total: number) => void
+  onProgress?: (done: number, total: number) => void,
+  metadata?: TextbookPublishMetadata
 ): Promise<BookPublishResult> {
   // Pictures stay here while the server splits long chapters into parts.
   const pictures = new Map<string, TextbookChapterImage>();
@@ -408,28 +410,30 @@ export async function publishBookInSteps(
         const index = next++;
         const chapter = prepared.chapters[index];
         try {
-          const saved = await sendJson<{ id: string; quizGenerated: boolean }>('/api/readings/publish-book/chapter', {
+          const saved = await sendJson<{ id: string; quizGenerated: boolean; duplicateSkipped?: boolean }>('/api/readings/publish-book/chapter', {
             bookId: prepared.bookId,
             grade,
             language,
             bookTitle,
             chapterOrder: index + 1,
             chapterCount: total,
-            chapter: { ...chapter, images: [] },
+            chapter: { ...chapter, images: [], ...(metadata || {}) },
           });
-          const chapterPictures = (Array.isArray(chapter.images) ? chapter.images : [])
-            .map((img: any) => {
-              const picture = pictures.get(img?.base64);
-              return picture ? { ...picture, pageNumber: img.pageNumber ?? picture.pageNumber, caption: img.caption || picture.caption } : null;
-            })
-            .filter(Boolean) as TextbookChapterImage[];
-          try {
-            await addReadingImages(saved.id, chapterPictures);
-          } catch (error: any) {
-            // The text is published; a picture upload failing must not hide that.
-            console.warn(`Pictures for chapter ${index + 1} could not be added:`, error?.message || error);
+          if (!saved.duplicateSkipped) {
+            const chapterPictures = (Array.isArray(chapter.images) ? chapter.images : [])
+              .map((img: any) => {
+                const picture = pictures.get(img?.base64);
+                return picture ? { ...picture, pageNumber: img.pageNumber ?? picture.pageNumber, caption: img.caption || picture.caption } : null;
+              })
+              .filter(Boolean) as TextbookChapterImage[];
+            try {
+              await addReadingImages(saved.id, chapterPictures);
+            } catch (error: any) {
+              // The text is published; a picture upload failing must not hide that.
+              console.warn(`Pictures for chapter ${index + 1} could not be added:`, error?.message || error);
+            }
           }
-          results[index] = { id: saved.id, quizGenerated: saved.quizGenerated };
+          results[index] = { id: saved.id, quizGenerated: saved.quizGenerated, duplicateSkipped: saved.duplicateSkipped };
         } catch (error: any) {
           results[index] = { error: error?.message || 'Failed to publish chapter.' };
         }
@@ -447,6 +451,7 @@ export async function publishBookInSteps(
     bookId: prepared.bookId,
     published,
     withoutQuiz: results.filter((r) => r?.id && !r.quizGenerated).length,
+    duplicatesSkipped: results.filter((r) => r?.duplicateSkipped).length,
     total,
     results,
   };

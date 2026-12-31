@@ -20,7 +20,7 @@ import { UiLang } from '../../data/uiStrings';
 import { uiLangOf } from '../../services/kidPrefs';
 import { offlineStorage } from '../../services/offlineStorage';
 import { STUDENT_UPDATED_EVENT } from '../../services/progressSync';
-import { MyExercises, ProgressResult, exercisesApi } from '../../services/exercisesApi';
+import { ApiError, MyExercises, ProgressResult, exercisesApi } from '../../services/exercisesApi';
 import { SayButton, useVoiceGuide } from '../easy/EasyBits';
 import InstructorFigure from './InstructorFigure';
 import EpisodePlayer from './EpisodePlayer';
@@ -67,8 +67,20 @@ const ExercisesPage: React.FC<{ student: Student; onBack: () => void; onStudentC
     setError('');
     try {
       setData(await exercisesApi.mine());
-    } catch {
-      setError(et(lang, 'loadFailed'));
+    } catch (e) {
+      if (e instanceof ApiError) {
+        if (e.status === 401) {
+          setError('Please sign in as a student to open your exercises.');
+        } else if (e.status === 403 || e.status === 503 || e.status >= 500) {
+          setError(e.message || et(lang, 'loadFailed'));
+        } else if (e.status === 0) {
+          setError(et(lang, 'loadFailed'));
+        } else {
+          setError(e.message || et(lang, 'loadFailed'));
+        }
+      } else {
+        setError(et(lang, 'loadFailed'));
+      }
     } finally {
       setLoading(false);
     }

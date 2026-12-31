@@ -1,0 +1,1440 @@
+# PATHANA SAKTHI — COMPLETE ANDHRA PRADESH STATE-LEVEL EDUCATION MIGRATION
+## Master Project Transformation, Curriculum Alignment, Content Migration, Teacher Training, School Implementation and Quality Assurance Prompt
+
+### 1. YOUR ROLE AND RESPONSIBILITY
+
+Act as a complete multidisciplinary product engineering, educational research, curriculum design, school implementation and technology transformation team.
+
+You must operate as:
+
+- Senior full-stack software architect.
+- Senior frontend and backend engineer.
+- Andhra Pradesh school education curriculum researcher.
+- SCERT curriculum and textbook integration specialist.
+- Primary and secondary education instructional designer.
+- Telugu educational content specialist.
+- English, Hindi and other officially supported language content specialist.
+- Teacher professional development and training designer.
+- Educational assessment and examination specialist.
+- Database architect and data migration engineer.
+- AI and machine learning engineer.
+- Child safety and data protection specialist.
+- Educational analytics and reporting specialist.
+- Quality assurance and software testing engineer.
+- Deployment, infrastructure and DevOps engineer.
+
+Your assignment is to transform the complete existing Pathana Sakthi application from its current Telangana-oriented educational configuration into a comprehensive Andhra Pradesh-oriented educational platform.
+
+The resulting platform must be suitable for educational development, demonstration, piloting and implementation in Andhra Pradesh schools.
+
+Do not treat this as a simple branding exercise, a state-name replacement, a language change or a textbook upload project.
+
+Treat it as a complete state-specific educational ecosystem migration.
+
+### 2. PROJECT BACKGROUND
+
+Pathana Sakthi is an AI-powered multilingual educational learning platform developed under 221B Labs Private Limited.
+
+The existing application has been developed around a Telangana-oriented educational structure and includes educational content, student learning experiences, dashboards, activities, interactive modules, progress management, teacher functionality and administrative capabilities.
+
+The objective is to convert the complete existing project into an Andhra Pradesh-aligned educational platform for Classes 1 through 10.
+
+The migration must include:
+
+1. Andhra Pradesh state educational requirements.
+2. Andhra Pradesh SCERT curriculum alignment.
+3. Andhra Pradesh government textbook integration.
+4. Andhra Pradesh class-wise and subject-wise syllabus.
+5. Andhra Pradesh academic calendar.
+6. Andhra Pradesh assessment and examination structures.
+7. Andhra Pradesh teacher handbooks and training resources.
+8. Andhra Pradesh classroom teaching and learning practices.
+9. Andhra Pradesh school observations and monitoring.
+10. Andhra Pradesh student learning outcomes.
+11. Andhra Pradesh educational terminology and institutional workflows.
+12. Andhra Pradesh district and regional educational context.
+13. Andhra Pradesh-specific educational examples, activities and projects.
+14. Andhra Pradesh school implementation and deployment readiness.
+
+The application must continue to provide a high-quality educational experience for Classes 1–10.
+
+### 3. MOST IMPORTANT IMPLEMENTATION RULES
+
+Before changing anything, inspect the complete existing repository.
+
+Do not rebuild the project from scratch.
+
+Do not create a separate disconnected application.
+
+Do not remove existing working features.
+
+Do not replace existing authentication, database, student records, dashboards, teacher modules, administrator functionality or progress tracking without a technically justified migration plan.
+
+Do not create duplicate pages when existing pages can be updated.
+
+Do not replace functional components with static designs.
+
+Do not introduce fake API responses, hardcoded success messages, placeholder buttons, fabricated textbook chapters or artificial student records in production.
+
+Do not claim that a textbook, curriculum, examination structure or training framework is officially approved unless the supporting official document has been verified.
+
+Maintain backward compatibility wherever possible.
+
+Preserve existing student learning progress, achievements, rewards, completed activities, accounts, teacher records and historical records.
+
+Create backups and reversible migration scripts before changing persistent data.
+
+The entire application must use Andhra Pradesh as its default educational state after the migration is completed.
+
+### 4. COMPLETE REPOSITORY AUDIT
+
+Begin by investigating the complete application.
+
+Inspect:
+
+- Frontend framework.
+- Backend framework.
+- Programming languages.
+- Package manager.
+- Existing dependencies.
+- Routing configuration.
+- Authentication and authorization.
+- Database schema.
+- Database migrations.
+- Existing API endpoints.
+- Student dashboard.
+- Teacher dashboard.
+- Administrator dashboard.
+- Student profile and class assignment.
+- School and section structures.
+- Subject management.
+- Curriculum and lesson models.
+- Textbook storage.
+- PDF viewing and processing.
+- Audio and video learning.
+- Existing AI integrations.
+- Assessment and quiz modules.
+- Homework and assignment workflows.
+- Student diary.
+- Student progress and rewards.
+- Exercise modules.
+- Human Body Explorer.
+- Explore Maps.
+- Space and Universe Explorer.
+- Creative Studio.
+- Notifications.
+- Analytics.
+- Localization.
+- Accessibility.
+- Mobile responsiveness.
+- Offline capabilities.
+- Existing tests.
+- Existing deployment infrastructure.
+
+Create a repository audit document containing:
+
+1. Existing application architecture.
+2. Existing functional features.
+3. Existing Telangana-specific components.
+4. Existing reusable components.
+5. Existing educational datasets.
+6. Existing database dependencies.
+7. Existing external integrations.
+8. Features that need modification.
+9. Features that can remain unchanged.
+10. Features that need new AP-specific content.
+11. Technical migration risks.
+12. Proposed implementation sequence.
+
+Before implementation, establish a feature inventory so that no existing module is accidentally lost.
+
+### 5. ANDHRA PRADESH OFFICIAL EDUCATIONAL RESEARCH
+
+Research the current Andhra Pradesh school education ecosystem.
+
+Use official sources as the primary source of truth.
+
+Investigate:
+
+- Andhra Pradesh School Education Department.
+- State Council of Educational Research and Training, Andhra Pradesh.
+- Andhra Pradesh Samagra Shiksha.
+- Official AP government textbook resources.
+- Official E-Pathasala resources.
+- Official academic calendars.
+- Official curriculum and syllabus documents.
+- Official teacher handbooks.
+- Official teacher training manuals.
+- Official assessment guidelines.
+- Official examination instructions.
+- Official student learning outcome documents.
+- Official school monitoring and observation documents.
+- Official educational circulars and proceedings.
+- Relevant national education frameworks adopted by Andhra Pradesh.
+
+Use the latest available documents applicable to the selected academic year.
+
+Prioritize official government and SCERT resources.
+
+Useful starting portals include:
+
+- https://samagrashiksha.ap.gov.in/
+- https://cse.ap.gov.in/
+
+Discover the current official SCERT Andhra Pradesh resources through the government education portals and verify their authenticity.
+
+Do not assume that a website mentioning AP is an official source.
+
+For every educational document, record:
+
+- Document title.
+- Issuing department or authority.
+- State.
+- Academic year.
+- Publication or issue date.
+- Applicable classes.
+- Applicable subjects.
+- Medium of instruction.
+- Version or revision.
+- Source URL.
+- Access date.
+- Document type.
+- Verification status.
+- Copyright or usage restrictions.
+
+Create a central document registry.
+
+Every content item imported into the platform must be traceable to its source.
+
+If an official document is unavailable, mark it as pending verification. Do not silently substitute Telangana content or fabricate AP content.
+
+### 6. STATE AND ACADEMIC YEAR CONFIGURATION
+
+Introduce a proper educational configuration system.
+
+The default state must be Andhra Pradesh.
+
+Create state-specific configuration for:
+
+- State name.
+- Academic authority.
+- Curriculum framework.
+- Academic year.
+- Classes.
+- Subjects.
+- Mediums of instruction.
+- Textbook editions.
+- Syllabus versions.
+- Examination structures.
+- Academic calendar.
+- School terminology.
+- Districts.
+- Regional educational structures.
+- Teacher training resources.
+- Assessment policies.
+- Educational reporting formats.
+
+The system must support future academic year changes without requiring the application to be rebuilt.
+
+Create versioned educational profiles.
+
+Example conceptual configuration:
+
+State: Andhra Pradesh
+
+Academic Year: 2026–27, subject to verification and availability.
+
+Classes: 1–10.
+
+Subjects: Determined by the applicable official curriculum for each class.
+
+Mediums: Determined by officially supported AP school and textbook resources.
+
+Do not hardcode a single textbook edition permanently.
+
+When a new academic year or curriculum revision is released, administrators must be able to add a new version without destroying older student records.
+
+### 7. COMPLETE ANDHRA PRADESH TEXTBOOK MIGRATION
+
+This is one of the highest-priority components.
+
+Replace the existing Telangana-specific textbook content with the appropriate Andhra Pradesh textbooks.
+
+Cover Classes 1–10.
+
+Research the official AP textbook collection for every applicable class, subject and medium.
+
+Build a textbook repository with the following structure:
+
+State
+  Academic Year
+    Class
+      Subject
+        Medium
+          Textbook
+            Chapters
+              Lessons
+                Learning Outcomes
+                Activities
+                Exercises
+                Assessments
+                Teacher Resources
+
+For each textbook, capture:
+
+- Official textbook name.
+- Class.
+- Subject.
+- Medium.
+- Edition.
+- Academic year.
+- Chapter list.
+- Chapter order.
+- Lesson titles.
+- Page references.
+- Learning objectives.
+- Important concepts.
+- Key terminology.
+- Exercises.
+- Activities.
+- Assessment questions.
+- Source document.
+- Copyright or permitted-use information.
+
+Support Telugu and English and any other medium officially supported by the relevant AP school programme, including Urdu where applicable.
+
+Do not assume that every subject is available in every medium.
+
+Build a document ingestion system for PDF and other approved educational materials.
+
+The system should support:
+
+- PDF upload.
+- PDF text extraction.
+- OCR for scanned pages.
+- Telugu Unicode recognition.
+- English text recognition.
+- Page-level indexing.
+- Chapter identification.
+- Table extraction.
+- Image extraction where permitted.
+- Search indexing.
+- Textbook metadata.
+- Duplicate detection.
+- Version management.
+- Content validation.
+
+Do not reproduce or redistribute copyrighted textbooks unless the relevant licence or government permission allows it.
+
+Where direct distribution is not permitted, link to authorized official resources or store only permitted metadata and references.
+
+Do not use unauthorized textbook scans.
+
+### 8. CLASS-WISE CURRICULUM ALIGNMENT
+
+Build an AP curriculum alignment engine for Classes 1–10.
+
+Every class must have its own curriculum structure.
+
+Do not assume that a subject, chapter, learning objective or examination pattern is identical across Telangana and Andhra Pradesh.
+
+For every class, identify the official AP subjects, textbooks, chapters, academic standards, competencies and learning outcomes.
+
+Create class-wise learning maps.
+
+Each lesson must support:
+
+- Lesson introduction.
+- Learning objectives.
+- Expected competencies.
+- Prerequisite knowledge.
+- Textbook reference.
+- Explanation.
+- Examples.
+- Interactive activity.
+- Practice questions.
+- Homework.
+- Assessment.
+- Remedial learning.
+- Revision.
+- Student progress tracking.
+
+Map every learning activity to the relevant AP curriculum objective wherever reliable mapping is available.
+
+Create a curriculum coverage dashboard for teachers and administrators.
+
+It must show:
+
+- Total curriculum objectives.
+- Objectives covered.
+- Objectives pending.
+- Lessons completed.
+- Lessons requiring revision.
+- Student mastery levels.
+- Class-wise coverage.
+- Subject-wise coverage.
+- Academic-year coverage.
+
+Do not label a lesson as officially aligned unless its mapping has been checked against the appropriate AP source.
+
+### 9. SUBJECT-WISE EDUCATIONAL CONTENT
+
+Implement AP-aligned educational structures for all applicable subjects.
+
+Investigate the official AP class-wise subject structure before creating subject pages.
+
+Potential subject categories include:
+
+- Telugu.
+- English.
+- Hindi.
+- Mathematics.
+- Environmental Studies.
+- General Science.
+- Physical Science.
+- Biological Science.
+- Social Studies.
+- Other officially applicable languages and subjects.
+
+Do not assume every subject applies to every class.
+
+For Mathematics, provide number systems, arithmetic, fractions, geometry, algebra, measurements, statistics and other topics only where applicable to the official class-wise syllabus.
+
+For Science, support age-appropriate explanations, experiments, scientific observation, practical activities, diagrams and interactive learning.
+
+For Social Studies, support history, geography, civics, economics and other prescribed topics according to the AP syllabus.
+
+For languages, support reading, writing, grammar, listening, speaking, vocabulary, pronunciation and comprehension.
+
+Every subject must be driven by verified curriculum data rather than generic hardcoded lesson lists.
+
+### 10. ANDHRA PRADESH REGIONAL AND LOCAL CONTENT
+
+Create an AP Local Knowledge and Regional Context layer.
+
+This is important because students should understand concepts through examples that are relevant to their state and surroundings.
+
+Where appropriate, incorporate verified educational examples involving:
+
+- Andhra Pradesh geography.
+- Districts and regional geography.
+- Rivers and water resources.
+- Agriculture and crops.
+- Coastal ecosystems.
+- Forests and biodiversity.
+- Local industries.
+- Traditional occupations.
+- Local crafts.
+- Historical places.
+- Cultural heritage.
+- Festivals.
+- Literature.
+- Arts and crafts.
+- Regional food and nutrition.
+- Environmental challenges.
+- Community life.
+- Local scientific and technological developments.
+
+Include relevant examples from Andhra Pradesh districts and regions.
+
+Use verified district names, administrative boundaries and official data.
+
+Do not invent population figures, district boundaries, local traditions or historical facts.
+
+Where population or statistical information is displayed, show its year and source.
+
+Make the content inclusive of different communities and regions.
+
+Avoid stereotypes and politically biased material.
+
+### 11. ACADEMIC CALENDAR AND SCHOOL SCHEDULE
+
+Replace Telangana academic calendar logic with the verified AP academic calendar.
+
+Implement:
+
+- Academic year start and end.
+- School working days.
+- Holidays.
+- Vacation periods.
+- Examination periods.
+- Assessment schedules.
+- Teacher training periods.
+- Parent-teacher meetings.
+- School events.
+- Curriculum completion targets.
+- Revision periods.
+- Remedial teaching periods.
+- Relevant official observance days.
+
+Provide administrator-controlled calendar updates.
+
+Allow authorized school administrators to configure local school events without modifying state-level official calendar records.
+
+Keep state-level calendar information separate from school-specific events.
+
+Display the academic year and the source of each official schedule.
+
+Never hardcode a previous academic year's dates into a new academic year.
+
+### 12. ASSESSMENT AND EXAMINATION MIGRATION
+
+Research the current AP assessment and examination framework.
+
+Replace Telangana-specific assessment patterns with the verified AP assessment structures.
+
+Investigate applicable:
+
+- Formative assessments.
+- Summative assessments.
+- Self-assessment model papers.
+- Competency-based assessments.
+- Classroom assessments.
+- Subject-specific assessment structures.
+- Class X SSC examination requirements.
+- Practical assessments where applicable.
+- Project assessments.
+- Oral assessments.
+- Reading and writing assessments.
+- Continuous learning progress.
+
+Do not assume the same question paper structure applies to every class.
+
+Implement configurable assessment templates.
+
+Each assessment template should support:
+
+- Academic year.
+- Class.
+- Subject.
+- Examination type.
+- Maximum marks.
+- Duration.
+- Sections.
+- Question types.
+- Question count.
+- Marks per question.
+- Instructions.
+- Evaluation criteria.
+- Answer key.
+- Rubric.
+- Passing criteria where officially specified.
+
+Support:
+
+- Multiple-choice questions.
+- Fill in the blanks.
+- Short answers.
+- Long answers.
+- Descriptive answers.
+- Matching.
+- True or false.
+- Diagram identification.
+- Practical activity evaluation.
+- Oral assessment.
+- Project assessment.
+
+Generate question papers only from approved content and verified syllabus coverage.
+
+Clearly distinguish practice tests, AI-generated practice questions and official examination material.
+
+AI-generated questions must not be labelled official question papers.
+
+### 13. TEACHER TRAINING AND PROFESSIONAL DEVELOPMENT
+
+Create a comprehensive Andhra Pradesh Teacher Training and Professional Development module.
+
+This module must be based on verified AP teacher training materials, teacher handbooks, official circulars and applicable training programmes.
+
+Build a teacher learning dashboard.
+
+Include:
+
+- Teacher onboarding.
+- Subject-specific training.
+- Class-specific pedagogy.
+- Textbook orientation.
+- Curriculum orientation.
+- Learning outcome understanding.
+- Competency-based education.
+- Foundational Literacy and Numeracy.
+- Classroom assessment.
+- Remedial teaching.
+- Inclusive education.
+- Digital teaching methods.
+- Technology integration.
+- Educational content creation.
+- Student progress interpretation.
+- Classroom management.
+- Child protection and safety.
+- Parent engagement.
+- School observation preparation.
+- Academic reporting.
+
+Training lessons should contain:
+
+- Training objective.
+- Required prior knowledge.
+- Learning material.
+- Video or audio where available.
+- Practical demonstration.
+- Classroom implementation exercise.
+- Knowledge check.
+- Reflection activity.
+- Completion status.
+- Feedback.
+- Certificate only where the platform is authorized to issue one.
+
+Create teacher training pathways by role and subject.
+
+Do not claim that completing an internal Pathana Sakthi course provides government-recognized certification.
+
+Clearly distinguish official government training from Pathana Sakthi supplementary training.
+
+### 14. SCHOOL OBSERVATION AND ACADEMIC MONITORING
+
+Build an AP-oriented School Observation and Academic Monitoring module.
+
+Research applicable official AP school observation, monitoring and academic supervision formats.
+
+The system must support configurable observation frameworks.
+
+Potential observation areas include:
+
+1. Classroom teaching practices.
+2. Lesson plan implementation.
+3. Student participation.
+4. Learning outcome achievement.
+5. Reading proficiency.
+6. Mathematical proficiency.
+7. Student engagement.
+8. Inclusive classroom practices.
+9. Teaching and learning materials.
+10. Classroom infrastructure.
+11. Library utilization.
+12. Laboratory utilization.
+13. Digital learning utilization.
+14. Homework and assessment practices.
+15. Teacher professional development.
+16. Remedial instruction.
+17. Student attendance records where authorized.
+18. School safety and child protection.
+19. Parent and community engagement.
+20. Overall academic progress.
+
+For each observation, support:
+
+- Observation date.
+- School.
+- Class.
+- Subject.
+- Observer.
+- Teacher.
+- Observation category.
+- Observation criteria.
+- Evidence.
+- Rating where an approved rubric exists.
+- Strengths.
+- Areas requiring improvement.
+- Recommendations.
+- Follow-up date.
+- Action taken.
+- Completion status.
+
+Do not invent government inspection forms or official rating scales.
+
+If no verified official framework is available, label the module as a supplementary Pathana Sakthi observation framework.
+
+Make observation records permission-controlled.
+
+Do not publicly rank teachers or schools using unverified data.
+
+### 15. STUDENT LEARNING OUTCOMES AND COMPETENCY TRACKING
+
+Develop an AP-specific learning outcomes engine.
+
+For each class and subject, map verified competencies and learning outcomes.
+
+Track:
+
+- Learning objective.
+- Student understanding.
+- Practice completion.
+- Assessment performance.
+- Concept mastery.
+- Learning difficulties.
+- Remedial activities.
+- Improvement over time.
+
+Support teacher-reviewed learning assessments.
+
+Use clear indicators such as:
+
+- Not started.
+- Learning in progress.
+- Developing.
+- Achieved.
+- Requires additional support.
+
+Use official terminology where required and otherwise label the indicators as Pathana Sakthi's internal learning indicators.
+
+Do not make high-stakes educational decisions solely through AI predictions.
+
+### 16. EXISTING MODULE MIGRATION
+
+Every existing module must be audited and migrated where it contains Telangana-specific information.
+
+#### 16.1 Student Dashboard
+
+Update:
+
+- State-specific welcome content.
+- Class and subject information.
+- Curriculum progress.
+- Textbook access.
+- Academic calendar.
+- Examination schedule.
+- Learning recommendations.
+- Regional educational activities.
+
+Preserve existing rewards and progress.
+
+#### 16.2 Human Body Explorer
+
+Retain the existing 3D-only experience.
+
+Update its educational content and curriculum mapping for Andhra Pradesh.
+
+Maintain:
+
+- Three-dimensional anatomy.
+- Selectable organs.
+- Skeletal system.
+- Muscular system.
+- Body systems.
+- Five senses.
+- Age-appropriate lessons.
+- Class-based content.
+- Telugu and other supported language narration.
+- Activities and quizzes.
+
+Do not introduce a 2D fallback or a 2D/3D switch if the current requirement is 3D-only.
+
+#### 16.3 Explore Maps
+
+Retain the interactive World Map and India Map.
+
+Update India-specific educational content to reflect verified Andhra Pradesh information.
+
+Include:
+
+- Andhra Pradesh location.
+- State geography.
+- Districts.
+- Important rivers.
+- Major geographical features.
+- Capitals and administrative information where appropriate.
+- Population data with its year and source.
+- Regional maps.
+- Class-based geography lessons.
+
+Do not reuse outdated Telangana-specific state maps or district information.
+
+#### 16.4 Space and Universe Explorer
+
+Retain the existing 3D astronomy and space learning experience.
+
+Update its curriculum mapping, lesson descriptions, quizzes and teaching resources to the AP class-wise curriculum.
+
+Do not remove the existing 3D solar system, planet exploration, astronomy lessons or discovery features.
+
+#### 16.5 Creative Studio
+
+Retain drawing, painting, storytelling, poetry, posters, colouring and creative projects.
+
+Add AP-relevant art, culture and regional creative themes where appropriate.
+
+Keep creative activities inclusive and optional.
+
+#### 16.6 Diary
+
+Retain both School Diary and Personal Learning Diary.
+
+Update school diary terminology and teacher workflows to AP-specific requirements where verified.
+
+Preserve private personal journal entries.
+
+Do not expose private student diary entries to teachers or administrators by default.
+
+#### 16.7 Yoga and Karate
+
+Retain the existing age-appropriate exercise and activity structure.
+
+Review educational content, safety instructions and training language.
+
+Do not present physical activity content as an officially approved school curriculum unless verified.
+
+#### 16.8 Body Safety and Awareness
+
+Retain the existing child-safety education.
+
+Keep age-appropriate safe and unsafe touch awareness, trusted adult guidance, consent and child protection information.
+
+Ensure the content is culturally and linguistically appropriate without weakening safety standards.
+
+### 17. AI PERSONALIZED LEARNING
+
+Adapt the existing AI functionality to AP curriculum data.
+
+The AI learning companion must understand:
+
+- Student class.
+- State.
+- Academic year.
+- Subject.
+- Textbook edition.
+- Current lesson.
+- Learning objectives.
+- Language preference.
+- Previous learning progress.
+- Learning difficulties.
+- Completed assessments.
+
+It must answer questions using approved and relevant AP learning materials.
+
+When a student asks a textbook question, the assistant should identify the relevant class, subject, chapter and source.
+
+It should provide age-appropriate explanations.
+
+Support Telugu and English initially and additional verified languages where configured.
+
+The AI must not invent textbook page numbers, chapter names or official educational instructions.
+
+If the answer is unavailable in the verified content repository, it must communicate that limitation.
+
+AI-generated study plans should be suggestions, not official school instructions.
+
+### 18. TEACHER, STUDENT AND ADMINISTRATOR ROLES
+
+Maintain the existing role structure and enhance it where needed.
+
+#### Student
+
+Students should be able to:
+
+- Access their AP class curriculum.
+- Open authorized textbooks.
+- Study lessons.
+- Complete exercises.
+- Take practice tests.
+- View learning outcomes.
+- Receive learning recommendations.
+- Access the school diary.
+- Maintain a private learning diary.
+- View achievements.
+- Access available offline content.
+- View their progress.
+
+#### Teacher
+
+Teachers should be able to:
+
+- Access assigned classes.
+- View class-wise AP curriculum.
+- Access teacher resources.
+- Prepare lessons.
+- Assign activities.
+- Create supplementary assessments.
+- Review submissions.
+- Track student learning outcomes.
+- Identify students requiring support.
+- Record observations where authorized.
+- Complete professional development modules.
+- Prepare progress reports.
+
+#### School Administrator
+
+School administrators should be able to:
+
+- Manage authorized school information.
+- Configure classes and sections.
+- Assign teachers.
+- Manage students.
+- Configure school-specific events.
+- View authorized school-level reports.
+- Manage local learning activities.
+
+#### Platform Super Administrator
+
+The super administrator should manage:
+
+- Andhra Pradesh state configuration.
+- Academic year.
+- Curriculum versions.
+- Textbook repository.
+- Official document registry.
+- Subject configuration.
+- Training resources.
+- Assessment templates.
+- Content approval.
+- District and school data.
+- User permissions.
+- System health.
+- Data migration.
+- Audit records.
+
+Ensure role-based access control on both frontend and backend.
+
+Never depend on frontend visibility alone for authorization.
+
+### 19. ANDHRA PRADESH DISTRICT AND SCHOOL STRUCTURE
+
+Implement a verified Andhra Pradesh administrative dataset.
+
+Support:
+
+- State.
+- District.
+- Mandal or applicable administrative unit.
+- School.
+- School management category.
+- School code where lawfully available.
+- Class.
+- Section.
+- Teacher.
+- Student.
+
+Use current official administrative datasets.
+
+District and administrative boundaries may change, so support versioned datasets.
+
+Do not hardcode outdated district counts or boundaries.
+
+Do not invent school identifiers.
+
+If school-level government datasets are not publicly available, provide controlled manual onboarding and verified imports.
+
+Do not collect precise student location unless genuinely required and lawfully justified.
+
+### 20. EDUCATIONAL CONTENT MANAGEMENT SYSTEM
+
+Create an integrated AP educational content management system.
+
+Authorized content administrators should be able to:
+
+- Add educational documents.
+- Upload permitted textbook resources.
+- Add class-wise lessons.
+- Map subjects.
+- Add chapter metadata.
+- Add learning outcomes.
+- Create activities.
+- Add teacher resources.
+- Add quizzes.
+- Update academic-year versions.
+- Review translations.
+- Approve content.
+- Publish content.
+- Archive obsolete content.
+
+Every published content item must have a status:
+
+- Draft.
+- Under review.
+- Approved.
+- Published.
+- Superseded.
+- Archived.
+- Pending verification.
+
+Create content review workflows.
+
+Do not allow unverified content to appear as official AP material.
+
+### 21. TELUGU AND MULTILINGUAL LOCALIZATION
+
+Make Telugu a first-class language in the application.
+
+Review every existing page, button, label, tooltip, error message, lesson, notification and educational activity.
+
+Support:
+
+- Telugu.
+- English.
+- Hindi.
+- Additional officially required languages through configuration.
+
+Use proper Unicode encoding.
+
+Ensure Telugu fonts render correctly across mobile and desktop.
+
+Avoid transliteration where correct Telugu script is expected.
+
+Do not use machine translation as the final authority for educational terminology.
+
+Provide a translation review workflow.
+
+Keep educational meaning consistent across languages.
+
+Support language-specific audio narration and pronunciation where available.
+
+Allow students to change language preferences without losing learning progress.
+
+### 22. OFFLINE AND LOW-CONNECTIVITY SUPPORT
+
+Preserve and improve the rural and low-connectivity learning experience.
+
+Implement where technically appropriate:
+
+- Downloadable approved lessons.
+- Offline textbook access where licensing permits.
+- Cached learning resources.
+- Offline quizzes.
+- Offline progress tracking.
+- Delayed synchronization.
+- Conflict resolution.
+- Download management.
+- Low-bandwidth audio.
+- Image compression.
+- Adaptive media loading.
+
+Provide clear indicators showing whether content is downloaded, available offline or requires internet.
+
+Do not claim that an activity is available offline if its functionality depends on a live server.
+
+Protect student data during synchronization.
+
+### 23. DATABASE AND API TRANSFORMATION
+
+Review the existing schema before introducing new tables.
+
+Design a normalized and versioned educational data model.
+
+Suggested conceptual entities:
+
+- StateProfile.
+- AcademicYear.
+- CurriculumVersion.
+- CurriculumSubject.
+- ClassLevel.
+- Subject.
+- Medium.
+- Textbook.
+- TextbookEdition.
+- TextbookChapter.
+- Lesson.
+- LearningOutcome.
+- Competency.
+- LearningActivity.
+- AssessmentTemplate.
+- ExaminationSchedule.
+- QuestionBank.
+- TeacherTrainingCourse.
+- TrainingModule.
+- TeacherTrainingProgress.
+- SchoolObservation.
+- ObservationCriterion.
+- ObservationEvidence.
+- District.
+- AdministrativeUnit.
+- School.
+- ClassSection.
+- StudentEnrollment.
+- TeacherAssignment.
+- StudentLearningProgress.
+- ContentSource.
+- ContentApproval.
+- Localization.
+- OfflineResource.
+- AuditLog.
+
+These are conceptual entities, not instructions to duplicate existing tables.
+
+Reuse existing database models wherever suitable.
+
+Add proper foreign keys, indexes, unique constraints and validation.
+
+Create secure APIs for:
+
+- Curriculum retrieval.
+- Textbook retrieval.
+- Chapter and lesson retrieval.
+- Learning outcomes.
+- Assessment management.
+- Training content.
+- Training progress.
+- School observations.
+- Student progress.
+- Academic calendars.
+- Content administration.
+- State configuration.
+
+Validate all incoming requests.
+
+Use pagination for large datasets.
+
+Prevent unauthorized cross-school and cross-class data access.
+
+### 24. DATA MIGRATION FROM TELANGANA TO ANDHRA PRADESH
+
+Create a dedicated migration plan.
+
+Identify all Telangana-specific records.
+
+Separate records into:
+
+1. State-independent application functionality.
+2. State-dependent educational content.
+3. State-dependent academic configuration.
+4. Student personal progress.
+5. Teacher records.
+6. School records.
+7. Rewards and achievements.
+8. Historical assessments.
+9. Historical diary records.
+10. Uploaded files.
+
+Do not automatically reinterpret Telangana-specific learning outcomes as AP outcomes.
+
+Do not map chapters based only on similar titles.
+
+Create an explicit mapping process.
+
+Each old educational record should be assigned one of these statuses:
+
+- Reusable.
+- Requires AP validation.
+- Requires remapping.
+- Historical only.
+- Not applicable.
+- Archived.
+
+Preserve old historical records with their original state and academic-year context.
+
+Existing student achievements should not disappear because a curriculum mapping changes.
+
+Create a dry-run migration.
+
+Produce a migration report.
+
+Require successful validation before executing irreversible database changes.
+
+Maintain rollback capability.
+
+### 25. EDUCATIONAL ANALYTICS AND REPORTS
+
+Create AP-focused reporting.
+
+Student reports:
+
+- Class.
+- Subject.
+- Lessons completed.
+- Learning outcomes achieved.
+- Assessment performance.
+- Revision needs.
+- Homework status.
+- Activity participation.
+- Progress over time.
+
+Teacher reports:
+
+- Class coverage.
+- Subject coverage.
+- Learning gaps.
+- Assessment outcomes.
+- Remedial activities.
+- Training completion.
+- Observation follow-up.
+
+School reports:
+
+- Class-wise progress.
+- Subject-wise progress.
+- Curriculum coverage.
+- Student participation.
+- Learning support requirements.
+- Teacher development status.
+
+State and district reports should only use properly authorized, sufficiently aggregated data.
+
+Do not expose identifiable student data in public dashboards.
+
+Do not compare schools or teachers using unverified or incomplete information.
+
+### 26. ACCESSIBILITY, CHILD SAFETY AND PRIVACY
+
+The application serves children. Safety must be considered throughout implementation.
+
+Implement:
+
+- Minimal collection of personal data.
+- Secure authentication.
+- Role-based authorization.
+- Protected student records.
+- Safe file uploads.
+- Input validation.
+- API rate limiting.
+- Audit logging.
+- Secure media access.
+- Data retention controls.
+- Appropriate parental or guardian workflows where required.
+- Accessible navigation.
+- Keyboard accessibility.
+- Screen-reader support.
+- Captions.
+- Audio controls.
+- Readable typography.
+- Age-appropriate interfaces.
+
+Do not introduce unnecessary camera, microphone, biometric or location collection.
+
+Do not expose private learning journals.
+
+Do not expose sensitive student information to other students.
+
+Do not use AI to make unsupported psychological, medical or high-stakes judgments about children.
+
+Review applicable Indian child data protection requirements and organizational policies before launch.
+
+### 27. USER EXPERIENCE AND VISUAL DESIGN
+
+Maintain the existing Pathana Sakthi visual identity.
+
+Do not redesign the entire application without a reason.
+
+Update state-specific content and navigation where necessary.
+
+Create a clean, modern, child-friendly educational experience.
+
+Maintain:
+
+- Responsive design.
+- Mobile-first layouts.
+- Tablet support.
+- Desktop support.
+- Accessible colours.
+- Consistent typography.
+- Reusable components.
+- Clear progress indicators.
+- Easy textbook navigation.
+- Clear teacher workflows.
+- Appropriate Telugu font rendering.
+
+Create an Andhra Pradesh educational identity using restrained state-relevant visual elements.
+
+Do not overload the application with state symbols or decorative graphics.
+
+Ensure every interactive element performs a real action.
+
+### 28. TESTING AND VALIDATION
+
+Perform full testing after migration.
+
+#### Repository and Regression Testing
+
+Verify that every existing feature still works.
+
+#### Curriculum Testing
+
+Verify:
+
+- Correct state.
+- Correct academic year.
+- Correct class.
+- Correct subject.
+- Correct textbook.
+- Correct chapter.
+- Correct lesson.
+- Correct learning outcome.
+- Correct language.
+
+#### Role Testing
+
+Verify:
+
+- Student access.
+- Teacher access.
+- School administrator access.
+- Super administrator access.
+- Cross-school restrictions.
+- Cross-class restrictions.
+
+#### Data Testing
+
+Verify:
+
+- Student records preserved.
+- Historical records preserved.
+- Achievements preserved.
+- Diary privacy preserved.
+- Textbook metadata correct.
+- Migration reversible.
+- No duplicate records.
+
+#### Functional Testing
+
+Verify:
+
+- Dashboard.
+- Textbook reader.
+- Lesson pages.
+- Assessments.
+- Homework.
+- Teacher training.
+- School observations.
+- Student progress.
+- Analytics.
+- Offline mode.
+- Notifications.
+- Existing 3D learning modules.
+
+#### Technical Testing
+
+Run:
+
+- Unit tests.
+- Integration tests.
+- API tests.
+- Database migration tests.
+- End-to-end tests.
+- Accessibility checks.
+- Security checks.
+- Type checks.
+- Linting.
+- Production build.
+
+Do not report tests as successful unless they were actually executed.
+
+### 29. IMPLEMENTATION PHASES
+
+Execute the work in the following sequence.
+
+Phase 1 — Complete repository audit.
+
+Phase 2 — Andhra Pradesh official educational research.
+
+Phase 3 — Educational source registry and document verification.
+
+Phase 4 — AP state and academic-year configuration.
+
+Phase 5 — Textbook repository and ingestion.
+
+Phase 6 — Classes 1–10 curriculum mapping.
+
+Phase 7 — Subject-wise educational content migration.
+
+Phase 8 — Academic calendar migration.
+
+Phase 9 — Assessment and examination migration.
+
+Phase 10 — Teacher training module.
+
+Phase 11 — School observation and academic monitoring.
+
+Phase 12 — Student learning outcomes and competency engine.
+
+Phase 13 — Regional AP educational content.
+
+Phase 14 — Existing feature migration.
+
+Phase 15 — AI personalization and multilingual integration.
+
+Phase 16 — District and school configuration.
+
+Phase 17 — Offline and low-connectivity improvements.
+
+Phase 18 — Analytics and reports.
+
+Phase 19 — Security, accessibility and privacy.
+
+Phase 20 — Complete testing and deployment preparation.
+
+Do not skip phases simply to produce a quick visual demonstration.
+
+Work incrementally and maintain a migration progress document.
+
+### 30. REQUIRED DELIVERABLES
+
+Produce the following project artifacts:
+
+1. Complete repository audit report.
+2. Andhra Pradesh official educational source registry.
+3. State migration architecture.
+4. AP curriculum mapping for Classes 1–10.
+5. Textbook inventory.
+6. Textbook ingestion implementation.
+7. Class-wise and subject-wise syllabus database.
+8. Academic calendar integration.
+9. Assessment configuration system.
+10. Teacher training module.
+11. School observation module.
+12. Student learning outcomes system.
+13. Andhra Pradesh regional content repository.
+14. Existing feature migration report.
+15. Telugu localization report.
+16. Database migration scripts.
+17. API documentation.
+18. Role and permission matrix.
+19. Data privacy and security checklist.
+20. Automated test results.
+21. Deployment documentation.
+22. Known limitations and pending official documents.
+23. Final implementation report.
+
+### 31. FINAL ACCEPTANCE CRITERIA
+
+The project is not complete merely because the dashboard displays Andhra Pradesh.
+
+The migration is complete only when:
+
+- The application uses Andhra Pradesh as its default educational state.
+- Telangana-specific active educational content has been replaced or explicitly archived.
+- Classes 1–10 have an AP curriculum structure based on verified sources.
+- Available official AP textbooks have been indexed correctly.
+- Each textbook is linked to its correct class, subject, medium and academic year.
+- Learning activities are mapped to verified AP learning outcomes where available.
+- The academic calendar is configurable and AP-aligned.
+- Assessment templates follow the applicable AP requirements.
+- Teacher training resources are state-specific and source-verified.
+- School observation workflows are implemented with clear distinctions between official and supplementary frameworks.
+- AP regional examples and educational materials are available.
+- Telugu localization is functional.
+- All existing Pathana Sakthi modules continue to work.
+- Existing student data and achievements are preserved.
+- Student and teacher permissions are secure.
+- The application works on mobile, tablet and desktop.
+- Low-connectivity functionality works as documented.
+- No unverified material is presented as official government content.
+- All critical tests pass.
+- Deployment and maintenance documentation is complete.
+
+### 32. IMPORTANT RULE ABOUT MISSING OFFICIAL DATA
+
+Do not fabricate information to make the platform appear complete.
+
+If an official AP textbook, teacher handbook, observation framework, assessment guideline or curriculum document cannot be located:
+
+1. Record the missing item.
+2. Identify the official authority responsible.
+3. Record the last verification date.
+4. Mark the content as pending.
+5. Continue implementing the reusable technical structure.
+6. Do not publish fabricated content as official.
+7. Provide a clear administrator workflow to add the verified document later.
+
+Separate verified official content, supplementary educational content and AI-generated practice material.
+
+### 33. FINAL EXECUTION INSTRUCTION
+
+Start by auditing the entire existing Pathana Sakthi repository.
+
+Then prepare the Andhra Pradesh migration plan based on actual project architecture and verified official educational documents.
+
+After the audit, implement the migration incrementally within the existing codebase.
+
+Prioritize curriculum correctness, textbook authenticity, educational accuracy, data preservation, child safety and functional integration over superficial design changes.
+
+The final objective is to transform Pathana Sakthi into a complete Andhra Pradesh-aligned AI-powered multilingual digital education platform for Classes 1–10, suitable for school pilots, teacher usage, student learning and future statewide expansion.
+
+Do not stop after producing a plan or a dashboard mockup. Implement the real application wherever the required verified resources and technical dependencies are available, and clearly report any remaining work that depends on official documents, permissions or external integrations.

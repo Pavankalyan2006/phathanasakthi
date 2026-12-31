@@ -1,11 +1,11 @@
-// The class's curriculum for the year, in one list per subject: the SCERT
-// Telangana textbook chapters (Classes 6-10, src/data/telanganaSyllabus.ts),
+// The class's curriculum for the year, in one list per subject: the active state
+// SCERT textbook chapters (Classes 1–10 AP, or Legacy Telangana),
 // the chapters the teacher published from real books, and the built-in
 // Learn & Play labs. Each chapter carries the teacher's plan (month, taught
 // on) and what the class did with it — who read it, workbook "I can…"
 // self-ratings per learning outcome, practice. Shared by the browser (map)
 // and the server (stats), so it stays pure (unit tested).
-import { syllabusTitleKey, type SyllabusBook } from './telanganaSyllabus';
+import { syllabusTitleKey, type SyllabusBook } from './activeSyllabus';
 import { academicYear } from './registers';
 
 /* ------------------------------ inputs ------------------------------ */

@@ -293,6 +293,7 @@ const INDIA: [number, number][] = [
   [73.9, 34.6], [74.6, 32.8], [74.5, 31.0], [73.4, 29.5], [70.0, 28.0], [69.5, 26.5], [70.5, 25.6], [68.2, 23.7],
 ];
 export const HYDERABAD = { lat: 17.4, lon: 78.5 };
+export const AMARAVATI = { lat: 16.5, lon: 80.5 };
 
 /** Orthographic projection: returns screen point and whether it faces us. */
 function ortho(lon: number, lat: number, lon0: number, lat0: number, R: number, cx: number, cy: number): { x: number; y: number; front: boolean } {
@@ -424,7 +425,7 @@ export const GlobeExplore: React.FC<SimProps> = () => {
         </>
       }
     >
-      <GlobeScene lon0={lon0} lat0={tilt} marker={{ ...HYDERABAD, label: 'Hyderabad 17.4° N, 78.5° E' }} />
+      <GlobeScene lon0={lon0} lat0={tilt} marker={{ ...AMARAVATI, label: 'Amaravati (AP) 16.5° N, 80.5° E' }} />
     </SimFrame>
   );
 };
@@ -437,7 +438,7 @@ export function globeRound(): ChallengeRound {
     { q: 'Indian Standard Time is taken from which meridian?', right: '82½° E', wrong: ['0°', '78½° E', '90° E'], hl: 'Indian Standard Meridian 82½° E', look: [82, 15] },
     { q: 'How much time does the Earth take to turn through 1° of longitude?', right: '4 minutes', wrong: ['1 hour', '15 minutes', '1 minute'], hl: null, look: [78, 20] },
     { q: 'It is 12 noon at Greenwich. What time is it in India (IST)?', right: '5:30 pm', wrong: ['6:30 am', '12 midnight', '5:30 am'], hl: 'Indian Standard Meridian 82½° E', look: [40, 20] },
-    { q: 'Hyderabad is at about 17° N, 78° E. In which hemispheres is it?', right: 'Northern and Eastern', wrong: ['Southern and Eastern', 'Northern and Western', 'Southern and Western'], hl: null, look: [78, 20] },
+    { q: 'Amaravati (AP) is at about 16.5° N, 80.5° E. In which hemispheres is it?', right: 'Northern and Eastern', wrong: ['Southern and Eastern', 'Northern and Western', 'Southern and Western'], hl: null, look: [80, 17] },
     { q: 'Which latitude line passes through the middle of India?', right: 'Tropic of Cancer', wrong: ['Equator', 'Arctic Circle', 'Tropic of Capricorn'], hl: 'Tropic of Cancer 23½° N', look: [78, 20] },
   ];
   const f = pick(facts);
@@ -447,7 +448,7 @@ export function globeRound(): ChallengeRound {
     options,
     correct,
     explain: f.right.startsWith('5:30') ? 'India is 82½° east: 82.5 × 4 min = 330 min = 5 h 30 min ahead of Greenwich.' : `${f.right}.`,
-    visual: (revealed) => <GlobeScene lon0={f.look[0]} lat0={f.look[1]} highlight={revealed ? f.hl : null} marker={{ ...HYDERABAD, label: 'Hyderabad' }} />,
+    visual: (revealed) => <GlobeScene lon0={f.look[0]} lat0={f.look[1]} highlight={revealed ? f.hl : null} marker={{ ...AMARAVATI, label: 'Amaravati' }} />,
   };
 }
 
@@ -628,9 +629,19 @@ export const TELANGANA_EVENTS: TimelineEvent[] = [
   { year: 2014, date: '2 Jun', title: 'Telangana State formed', detail: 'After the AP Reorganisation Act (Feb 2014), Telangana became India’s 29th state; Hyderabad its capital.', emoji: '🎉' },
 ];
 
+export const ANDHRA_PRADESH_EVENTS: TimelineEvent[] = [
+  { year: 1953, date: '1 Oct', title: 'Andhra State formed', detail: 'Formed with Kurnool as its first capital as India’s first linguistic state.', emoji: '🏛️' },
+  { year: 1956, date: '1 Nov', title: 'United Andhra Pradesh formed', detail: 'Andhra State and the Telugu-speaking areas of Hyderabad State merged as Andhra Pradesh.', emoji: '🗺️' },
+  { year: 1971, date: '9 Oct', title: 'Sriharikota Space Centre (SHAR) begins launches', detail: 'ISRO began sounding rocket launches from Sriharikota in coastal Nellore/Tirupati belt.', emoji: '🚀' },
+  { year: 2014, date: '2 Jun', title: 'AP Reorganisation & Reconstituted State', detail: 'Andhra Pradesh focused on its 13 coastal and Rayalaseema districts along the Bay of Bengal.', emoji: '🌊' },
+  { year: 2015, date: '22 Oct', title: 'Amaravati Capital Foundation', detail: 'Amaravati on the south bank of the Krishna River was chosen as the state capital.', emoji: '🏗️' },
+  { year: 2022, date: '4 Apr', title: '26 Districts Reorganisation', detail: 'Andhra Pradesh reorganised from 13 into 26 administrative districts across Uttarandhra, Coastal Andhra and Rayalaseema.', emoji: '🧭' },
+];
+
 export const TIMELINES: Record<string, { title: string; events: TimelineEvent[] }> = {
   freedom: { title: 'The National Movement', events: FREEDOM_EVENTS },
-  telangana: { title: 'Formation of Telangana', events: TELANGANA_EVENTS },
+  andhra: { title: 'Modern Andhra Pradesh & Regions', events: ANDHRA_PRADESH_EVENTS },
+  telangana: { title: 'Formation of Telangana (Legacy Archive)', events: TELANGANA_EVENTS },
 };
 
 const TimelineScene: React.FC<{ events: TimelineEvent[]; year: number; focus?: TimelineEvent | null; hideYear?: boolean; showCard?: boolean }> = ({

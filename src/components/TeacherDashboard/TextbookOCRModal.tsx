@@ -21,6 +21,8 @@ import {
   Send,
 } from 'lucide-react';
 import { ALL_GRADES } from '../../data/grades';
+import { getPlatformStateConfig, STATE_PROFILES } from '../../data/stateConfig';
+import { AP_SOURCE_REGISTRY, VerificationStatus } from '../../data/apSourceRegistry';
 
 const OCR_LANGUAGES: Language[] = ['English', 'Telugu', 'Hindi'];
 const PUBLISH_GRADES: GradeLevel[] = ALL_GRADES;
@@ -84,8 +86,18 @@ export const TextbookOCRModal: React.FC<TextbookOCRModalProps> = ({
   const [isPublishingBook, setIsPublishingBook] = useState(false);
   const [bookPublishProgress, setBookPublishProgress] = useState<{ done: number; total: number } | null>(null);
   const [bookPublishResult, setBookPublishResult] = useState<
-    { published: number; total: number; withoutQuiz: number; bySubject: Record<string, number> } | null
+    { published: number; total: number; withoutQuiz: number; duplicatesSkipped?: number; bySubject: Record<string, number> } | null
   >(null);
+  const stateCfg = getPlatformStateConfig();
+  const [academicYear, setAcademicYear] = useState<string>(stateCfg.activeAcademicYear || '2026-27');
+  const [bookMedium, setBookMedium] = useState<string>('Bilingual (Telugu-English)');
+  const [bookEdition, setBookEdition] = useState<string>('SCERT AP 2026-27');
+  const [sourceRegistryId, setSourceRegistryId] = useState<string>('ap-cse-textbooks-portal');
+  const [verificationStatus, setVerificationStatus] = useState<VerificationStatus>('verified_official');
+  const [copyrightNotes, setCopyrightNotes] = useState<string>(
+    'Authorized school copy aligned with CSE / SCERT AP public textbooks portal.'
+  );
+  const [duplicateNotice, setDuplicateNotice] = useState<string | null>(null);
 
   const chapters = analysisResult?.chapters;
   const activeChapterView = useMemo(
@@ -160,10 +172,21 @@ export const TextbookOCRModal: React.FC<TextbookOCRModalProps> = ({
     .map((_, i) => i)
     .filter((i) => subjectFilter === 'All' || chapterSubject(i) === subjectFilter);
 
+  const publishMetadata = () => ({
+    stateCode: stateCfg.activeState,
+    academicYear,
+    medium: bookMedium,
+    edition: bookEdition,
+    sourceRegistryId,
+    verificationStatus,
+    copyrightNotes,
+  });
+
   const handlePublishBook = async () => {
     if (!analysisResult || !chapters?.length) return;
     setIsPublishingBook(true);
     setPublishError(null);
+    setDuplicateNotice(null);
     try {
       const withSubjects = chapters.map((chapter, i) => ({ ...chapter, subject: chapterSubject(i) }));
       const result = await backendApi.readings.publishBook(
@@ -171,7 +194,8 @@ export const TextbookOCRModal: React.FC<TextbookOCRModalProps> = ({
         publishGrade,
         publishLanguage,
         analysisResult.bookTitle || selectedFile?.name || 'Textbook',
-        (done, total) => setBookPublishProgress({ done, total })
+        (done, total) => setBookPublishProgress({ done, total }),
+        publishMetadata()
       );
       const bySubject: Record<string, number> = {};
       withSubjects.forEach((chapter, i) => {
@@ -181,6 +205,7 @@ export const TextbookOCRModal: React.FC<TextbookOCRModalProps> = ({
         published: result.published,
         total: result.total,
         withoutQuiz: result.withoutQuiz || 0,
+        duplicatesSkipped: result.duplicatesSkipped || 0,
         bySubject,
       });
       soundEffects.playVictoryFanfare();
@@ -198,15 +223,20 @@ export const TextbookOCRModal: React.FC<TextbookOCRModalProps> = ({
 
     setIsPublishing(true);
     setPublishError(null);
+    setDuplicateNotice(null);
     try {
       const result = await backendApi.readings.publish(
         chapter,
         publishGrade,
         chapterSubject(selectedChapterIndex),
         publishLanguage,
-        analysisResult.bookTitle || selectedFile?.name || 'Textbook'
+        analysisResult.bookTitle || selectedFile?.name || 'Textbook',
+        publishMetadata()
       );
       setPublishedReadingId(result.id);
+      if (result.duplicateSkipped) {
+        setDuplicateNotice('This chapter already exists in your school for this edition & academic year; existing copy linked.');
+      }
       soundEffects.playVictoryFanfare();
     } catch (err: any) {
       setPublishError(err?.message || 'Failed to publish this chapter to students.');
@@ -472,7 +502,7 @@ export const TextbookOCRModal: React.FC<TextbookOCRModalProps> = ({
                 Textbook OCR & Chapter Ingestion
               </h2>
               <p className="text-xs text-stone-500 font-medium mt-0.5">
-                Upload State Board or NCERT Textbook PDFs / Scans (Telugu, Hindi, English)
+                Upload Andhra Pradesh SCERT, CSE AP, or NCERT Textbook PDFs / Scans (Telugu, Bilingual, Hindi, English, Urdu)
               </p>
             </div>
           </div>
@@ -670,7 +700,85 @@ export const TextbookOCRModal: React.FC<TextbookOCRModalProps> = ({
                     </span>
                   )}
               </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 pt-1">
+                <label className="text-[11px] font-bold text-emerald-900">
+                  Academic Year
+                  <select
+                    value={academicYear}
+                    onChange={(e) => setAcademicYear(e.target.value)}
+                    disabled={isPublishing || isPublishingBook}
+                    className="mt-1 w-full text-xs font-bold bg-white border border-emerald-200 rounded-xl px-2 py-1.5 text-emerald-950"
+                  >
+                    {stateCfg.academicYears.map((y) => (
+                      <option key={y.id} value={y.id}>{y.id} ({y.status})</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="text-[11px] font-bold text-emerald-900">
+                  Medium
+                  <select
+                    value={bookMedium}
+                    onChange={(e) => setBookMedium(e.target.value)}
+                    disabled={isPublishing || isPublishingBook}
+                    className="mt-1 w-full text-xs font-bold bg-white border border-emerald-200 rounded-xl px-2 py-1.5 text-emerald-950"
+                  >
+                    {STATE_PROFILES.ap.supportedMediums.map((m) => (
+                      <option key={m} value={m}>{m}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="text-[11px] font-bold text-emerald-900">
+                  Edition / Publisher
+                  <input
+                    type="text"
+                    value={bookEdition}
+                    onChange={(e) => setBookEdition(e.target.value)}
+                    disabled={isPublishing || isPublishingBook}
+                    placeholder="SCERT AP 2026-27"
+                    className="mt-1 w-full text-xs font-bold bg-white border border-emerald-200 rounded-xl px-2.5 py-1.5 text-emerald-950"
+                  />
+                </label>
+                <label className="text-[11px] font-bold text-emerald-900">
+                  Source Provenance
+                  <select
+                    value={verificationStatus}
+                    onChange={(e) => setVerificationStatus(e.target.value as VerificationStatus)}
+                    disabled={isPublishing || isPublishingBook}
+                    className="mt-1 w-full text-xs font-bold bg-white border border-emerald-200 rounded-xl px-2 py-1.5 text-emerald-950"
+                  >
+                    <option value="verified_official">Verified Official AP Textbook</option>
+                    <option value="pending_verification">Official Series · Pending TOC Check</option>
+                    <option value="supplementary">Pathana Shakthi Supplementary</option>
+                  </select>
+                </label>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <label className="text-[11px] font-bold text-emerald-900">
+                  AP Source Document
+                  <select
+                    value={sourceRegistryId}
+                    onChange={(e) => setSourceRegistryId(e.target.value)}
+                    disabled={isPublishing || isPublishingBook}
+                    className="mt-1 w-full text-xs font-bold bg-white border border-emerald-200 rounded-xl px-2 py-1.5 text-emerald-950"
+                  >
+                    {AP_SOURCE_REGISTRY.filter((d) => ['portal', 'syllabus', 'textbook', 'workbook'].includes(d.documentType)).map((d) => (
+                      <option key={d.id} value={d.id}>{d.authority}: {d.title}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="text-[11px] font-bold text-emerald-900">
+                  Copyright / Usage Note
+                  <input
+                    type="text"
+                    value={copyrightNotes}
+                    onChange={(e) => setCopyrightNotes(e.target.value)}
+                    disabled={isPublishing || isPublishingBook}
+                    className="mt-1 w-full text-xs font-medium bg-white border border-emerald-200 rounded-xl px-2.5 py-1.5 text-emerald-950"
+                  />
+                </label>
+              </div>
               {publishError && <p className="text-[11px] text-rose-700 font-medium">{publishError}</p>}
+              {duplicateNotice && <p className="text-[11px] text-amber-800 font-bold">{duplicateNotice}</p>}
               {bookPublishResult ? (
                 <div className="flex items-center gap-1.5 text-xs font-black text-emerald-800" id="publish-book-result">
                   <CheckCircle2 className="w-4 h-4" />
@@ -680,6 +788,7 @@ export const TextbookOCRModal: React.FC<TextbookOCRModalProps> = ({
                       .map(([subject, n]) => `${subject} (${n})`)
                       .join(', ')}
                     .
+                    {bookPublishResult.duplicatesSkipped ? ` (${bookPublishResult.duplicatesSkipped} existing duplicate chapter(s) reused.)` : ''}
                     {bookPublishResult.withoutQuiz > 0 && (
                       <span className="block font-bold text-amber-700">
                         {bookPublishResult.withoutQuiz} chapter{bookPublishResult.withoutQuiz === 1 ? '' : 's'} could

@@ -35,6 +35,7 @@ import { SuperAdminPortalPage } from './components/Pages/SuperAdminPortalPage';
 import { LoginPage } from './components/Pages/LoginPage';
 import { ReadAlongReader } from './components/ReadAlongReader';
 import { VoiceSetupPage } from './components/Pages/VoiceSetupPage';
+import { MultimodalFeaturesPage } from './components/Pages/MultimodalFeaturesPage';
 import { WordDictionaryPage } from './components/Pages/WordDictionaryPage';
 import ExercisesPage from './components/exercises/ExercisesPage';
 import BodySafetyPage from './components/bodySafety/BodySafetyPage';
@@ -183,8 +184,10 @@ export default function App() {
         path = '/login';
       } else if (target === 'details') {
         path = '/details';
-      } else if (target === 'dictionary') {
-        path = '/dictionary';
+      } else if (target === 'multimodal_features' || target === 'dictionary') {
+        path = '/multimodal-features';
+      } else if (target === 'word_dictionary') {
+        path = '/word-dictionary';
       } else if (target === 'exercises') {
         // Sub-pages (/exercises/yoga/...) are kept by ExercisesPage itself.
         path = window.location.pathname.startsWith('/exercises') ? window.location.pathname : '/exercises';
@@ -242,8 +245,13 @@ export default function App() {
         return;
       }
 
-      if (path.startsWith('/dictionary')) {
-        setCurrentRoute('dictionary');
+      if (path.startsWith('/multimodal-features/word-dictionary') || path.startsWith('/word-dictionary')) {
+        setCurrentRoute('word_dictionary');
+        return;
+      }
+
+      if (path.startsWith('/multimodal-features') || path.startsWith('/dictionary')) {
+        setCurrentRoute('multimodal_features');
         return;
       }
 
@@ -404,12 +412,42 @@ export default function App() {
           await firebaseAuth?.authStateReady?.().catch(() => undefined);
 
           const uid = firebaseAuth?.currentUser?.uid || '';
+          const isCustomStudent = uid.startsWith('student_');
+          const isGoogleStudent = Boolean(
+            uid &&
+              newSession.authUid === uid &&
+              newSession.authProvider === 'google',
+          );
 
-          if (!uid.startsWith('student_')) {
+          if (!isCustomStudent && !isGoogleStudent) {
             authService.logout();
             void firebaseAuthService.logout();
             setSession(null);
             navigateToRef.current('login');
+            return;
+          }
+
+          if (isGoogleStudent) {
+            try {
+              const cloud = await firebaseAuthService.fetchGoogleStudentProfile();
+              if (cloud) {
+                const updated = offlineStorage.updateCurrentStudent({
+                  name: cloud.name,
+                  grade: cloud.grade,
+                  rollNumber: cloud.rollNumber,
+                  avatar: cloud.avatar,
+                  villageSchool: cloud.schoolName,
+                  stars: Math.max(student.stars || 0, cloud.stars),
+                  streakDays: Math.max(student.streakDays || 0, cloud.streakDays),
+                  appLanguage: cloud.appLanguage,
+                  easyMode: cloud.easyMode === 'auto' ? null : cloud.easyMode,
+                });
+                setCurrentStudent(updated);
+                setStudentsList(offlineStorage.getStudents());
+              }
+            } catch (err) {
+              console.warn('Could not load cloud student profile:', err);
+            }
             return;
           }
 
@@ -465,11 +503,42 @@ export default function App() {
   // REFRESH STUDENT STATE
   // ============================================================
 
+  const lastCloudSyncRef = useRef<string>('');
+
   const refreshStudentState = () => {
-    setCurrentStudent(offlineStorage.getCurrentStudent());
+    const latest = offlineStorage.getCurrentStudent();
+    setCurrentStudent(latest);
     setStudentsList(offlineStorage.getStudents());
     setReadingLogs(offlineStorage.getReadingLogs());
     setStories(offlineStorage.getStories());
+
+    const activeSession = authService.getSession();
+    const uid = firebaseAuth?.currentUser?.uid;
+    if (
+      activeSession?.role === 'student' &&
+      activeSession.authProvider === 'google' &&
+      uid &&
+      activeSession.authUid === uid
+    ) {
+      const payload = {
+        name: latest.name,
+        grade: latest.grade,
+        rollNumber: latest.rollNumber,
+        schoolName: latest.villageSchool || activeSession.schoolName,
+        avatar: latest.avatar,
+        stars: latest.stars,
+        streakDays: latest.streakDays,
+        appLanguage: (latest.appLanguage || 'English') as 'English' | 'Telugu' | 'Hindi',
+        easyMode: (latest.easyMode || 'auto') as 'auto' | 'on' | 'off',
+      };
+      const signature = JSON.stringify(payload);
+      if (signature !== lastCloudSyncRef.current) {
+        lastCloudSyncRef.current = signature;
+        void firebaseAuthService.syncGoogleStudentProfile(payload).catch((err) => {
+          console.warn('Cloud profile sync skipped:', err);
+        });
+      }
+    }
   };
 
   // ============================================================
@@ -773,7 +842,11 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-stone-50 text-stone-900 flex flex-col font-sans selection:bg-amber-200">
-      {currentRoute !== 'reader' && (Boolean(session) || currentRoute !== 'human_body') && (
+      {currentRoute !== 'reader' &&
+        (Boolean(session) ||
+          !['human_body', 'geography', 'space', 'exercises', 'dictionary', 'multimodal_features', 'word_dictionary', 'diary', 'body_safety', 'creative'].includes(
+            currentRoute,
+          )) && (
         <Navbar
           currentRoute={currentRoute}
           onNavigate={navigateTo}
@@ -823,14 +896,9 @@ export default function App() {
             />
           ) : (
             <StudentLibraryPage
-              onOpenDictionary={() => navigateTo('dictionary')}
-              onOpenExercises={() => navigateTo('exercises')}
+              onOpenMultimodal={() => navigateTo('multimodal_features')}
+              onOpenDictionary={() => navigateTo('word_dictionary')}
               onOpenBodySafety={() => navigateTo('body_safety')}
-              onOpenGeography={() => navigateTo('geography')}
-              onOpenHumanBody={() => navigateTo('human_body')}
-              onOpenDiary={() => navigateTo('diary')}
-              onOpenSpace={() => navigateTo('space')}
-              onOpenCreative={() => navigateTo('creative')}
               onOpenLab={handleOpenLab}
               stories={stories}
               student={currentStudent}
@@ -955,7 +1023,7 @@ export default function App() {
         {currentRoute === 'exercises' && (
           <ExercisesPage
             student={currentStudent}
-            onBack={() => navigateTo('student_library')}
+            onBack={() => navigateTo('multimodal_features')}
             onStudentChanged={refreshStudentState}
           />
         )}
@@ -964,7 +1032,7 @@ export default function App() {
           <React.Suspense fallback={<div className="flex h-64 items-center justify-center font-black text-sky-700">🌍 …</div>}>
             <GeographyPage
               student={currentStudent}
-              onBack={() => navigateTo('student_library')}
+              onBack={() => navigateTo('multimodal_features')}
               onStudentChanged={refreshStudentState}
             />
           </React.Suspense>
@@ -980,7 +1048,7 @@ export default function App() {
           >
             <HumanBodyPage
               student={currentStudent}
-              onBack={() => navigateTo('student_library')}
+              onBack={() => navigateTo('multimodal_features')}
               onOpenBodySafety={() => navigateTo('body_safety')}
               onStarsUpdated={() => refreshStudentState()}
             />
@@ -989,19 +1057,19 @@ export default function App() {
 
         {currentRoute === 'space' && (
           <React.Suspense fallback={<div className="flex h-64 items-center justify-center font-black text-indigo-700">Space…</div>}>
-            <SpacePage student={currentStudent} onBack={() => navigateTo('student_library')} onStudentChanged={refreshStudentState} />
+            <SpacePage student={currentStudent} onBack={() => navigateTo('multimodal_features')} onStudentChanged={refreshStudentState} />
           </React.Suspense>
         )}
 
         {currentRoute === 'creative' && (
           <React.Suspense fallback={<div className="flex h-64 items-center justify-center font-black text-violet-700">Creative Studio…</div>}>
-            <CreativeStudioPage student={currentStudent} onBack={() => navigateTo('student_library')} onStudentChanged={refreshStudentState} />
+            <CreativeStudioPage student={currentStudent} onBack={() => navigateTo('multimodal_features')} onStudentChanged={refreshStudentState} />
           </React.Suspense>
         )}
 
         {currentRoute === 'diary' && (
           <React.Suspense fallback={<div className="flex h-64 items-center justify-center font-black text-amber-700">Diary…</div>}>
-            <DiaryPage student={currentStudent} onBack={() => navigateTo('student_library')} onStudentChanged={refreshStudentState} />
+            <DiaryPage student={currentStudent} onBack={() => navigateTo('multimodal_features')} onStudentChanged={refreshStudentState} />
           </React.Suspense>
         )}
 
@@ -1013,10 +1081,24 @@ export default function App() {
           />
         )}
 
-        {currentRoute === 'dictionary' && (
-          <WordDictionaryPage
+        {(currentRoute === 'multimodal_features' || currentRoute === 'dictionary') && (
+          <MultimodalFeaturesPage
             student={currentStudent}
             onBack={() => navigateTo('student_library')}
+            onOpenWordDictionary={() => navigateTo('word_dictionary')}
+            onOpenExercises={() => navigateTo('exercises')}
+            onOpenHumanBody={() => navigateTo('human_body')}
+            onOpenGeography={() => navigateTo('geography')}
+            onOpenDiary={() => navigateTo('diary')}
+            onOpenSpace={() => navigateTo('space')}
+            onOpenCreative={() => navigateTo('creative')}
+          />
+        )}
+
+        {currentRoute === 'word_dictionary' && (
+          <WordDictionaryPage
+            student={currentStudent}
+            onBack={() => navigateTo('multimodal_features')}
             onStudentChanged={refreshStudentState}
           />
         )}

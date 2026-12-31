@@ -3,10 +3,11 @@
 // the microphone -> quiz), independent of what teachers publish. Content is
 // written for Classes 1-5; the maths games scale their numbers by class.
 // Classes 6-10 get simulation labs (src/data/learnPlayHigh.ts) for the
-// Telangana syllabus chapters that name them.
+// active state's syllabus chapters that name them (AP default).
 import { ComprehensionQuestion, Language } from '../types';
 import { HIGH_SCHOOL_CHAPTERS } from './learnPlayHigh';
-import { syllabusLabIds } from './telanganaSyllabus';
+import { activeSyllabusLabIds } from './activeSyllabus';
+import { getActiveStateProfile, type StateCode } from './stateConfig';
 
 export type LabSubject = 'English' | 'Maths' | 'Science' | 'Social' | 'Hindi' | 'Telugu';
 
@@ -92,6 +93,8 @@ export interface LabChapter {
   game: LabGame;
   readAloud: string[];
   quiz: ComprehensionQuestion[];
+  /** Optional state restriction (e.g. ['ap'] or ['tg']). */
+  stateScope?: StateCode[];
 }
 
 const q = (question: string, options: string[], correctOptionIndex: number, explanation: string): ComprehensionQuestion => ({
@@ -763,7 +766,7 @@ const BASE_CHAPTERS: LabChapter[] = [
     language: 'English',
     learn: [
       { emoji: '🪔', title: 'Diwali', text: 'At Diwali we light lamps and share sweets.' },
-      { emoji: '🌸', title: 'Bathukamma', text: 'In Telangana we make Bathukamma with colourful flowers.' },
+      { emoji: '🌾', title: 'Makara Sankranti & Ugadi', text: 'In Andhra Pradesh we welcome harvests at Sankranti with muggulu, kites and gangireddulu, and celebrate Telugu New Year at Ugadi.' },
       { emoji: '🌙', title: 'Eid and Christmas', text: 'At Eid we share food. At Christmas we decorate a tree.' },
     ],
     gameTitle: 'Festival Match',
@@ -772,21 +775,21 @@ const BASE_CHAPTERS: LabChapter[] = [
       prompt: 'Match each festival to its symbol',
       pairs: [
         { left: '🪔', leftLabel: 'Diwali', right: '✨', rightLabel: 'Lamps' },
-        { left: '🌸', leftLabel: 'Bathukamma', right: '💐', rightLabel: 'Flowers' },
+        { left: '🌿', leftLabel: 'Ugadi', right: '🥭', rightLabel: 'Ugadi Pachadi' },
         { left: '🌙', leftLabel: 'Eid', right: '🍲', rightLabel: 'Sheer khurma' },
         { left: '🎄', leftLabel: 'Christmas', right: '⭐', rightLabel: 'Star' },
-        { left: '🪁', leftLabel: 'Sankranti', right: '🧵', rightLabel: 'Kites' },
+        { left: '🪁', leftLabel: 'Sankranti', right: '🎨', rightLabel: 'Muggulu & Kites' },
       ],
     },
     readAloud: [
-      'We celebrate many festivals in India.',
-      'We light lamps at Diwali and fly kites at Sankranti.',
+      'We celebrate many festivals in Andhra Pradesh and India.',
+      'We draw muggulu and fly kites at Sankranti.',
       'Festivals bring families and friends together.',
     ],
     quiz: [
-      q('At which festival do we fly kites?', ['Diwali', 'Sankranti', 'Christmas', 'Eid'], 1, 'Kites fly at Sankranti.'),
+      q('At which festival do we fly kites and draw muggulu?', ['Diwali', 'Sankranti', 'Christmas', 'Eid'], 1, 'Kites and muggulu celebrate Sankranti.'),
       q('What do we light at Diwali?', ['Lamps', 'Kites', 'Trees', 'Boats'], 0, 'Diwali is the festival of lamps.'),
-      q('Bathukamma is made with…', ['Flowers', 'Stones', 'Paper', 'Sand'], 0, 'Bathukamma is a stack of flowers.'),
+      q('Which festival marks Telugu New Year in Andhra Pradesh?', ['Ugadi', 'Christmas', 'Eid', 'Onam'], 0, 'Ugadi marks Telugu New Year with Ugadi Pachadi.'),
     ],
   },
   {
@@ -800,7 +803,7 @@ const BASE_CHAPTERS: LabChapter[] = [
     language: 'English',
     learn: [
       { emoji: '🗺️', title: 'Our country', text: 'India has twenty eight states and eight union territories.' },
-      { emoji: '🏛️', title: 'Capitals', text: 'Every state has a capital city. The capital of Telangana is Hyderabad.' },
+      { emoji: '🏛️', title: 'Capitals', text: 'Every state has a capital city. The capital of Andhra Pradesh is Amaravati.' },
       { emoji: '🇮🇳', title: 'New Delhi', text: 'New Delhi is the capital of India.' },
     ],
     gameTitle: 'Capital Match',
@@ -808,20 +811,20 @@ const BASE_CHAPTERS: LabChapter[] = [
       kind: 'match',
       prompt: 'Match each state to its capital',
       pairs: [
-        { left: '🏰', leftLabel: 'Telangana', right: '🕌', rightLabel: 'Hyderabad' },
-        { left: '🌊', leftLabel: 'Tamil Nadu', right: '🏖️', rightLabel: 'Chennai' },
+        { left: '🌊', leftLabel: 'Andhra Pradesh', right: '🏛️', rightLabel: 'Amaravati' },
+        { left: '🏯', leftLabel: 'Telangana', right: '🕌', rightLabel: 'Hyderabad' },
+        { left: '🌴', leftLabel: 'Tamil Nadu', right: '🏖️', rightLabel: 'Chennai' },
         { left: '🌳', leftLabel: 'Karnataka', right: '🌆', rightLabel: 'Bengaluru' },
         { left: '🎬', leftLabel: 'Maharashtra', right: '🌉', rightLabel: 'Mumbai' },
-        { left: '🐯', leftLabel: 'West Bengal', right: '🚋', rightLabel: 'Kolkata' },
       ],
     },
     readAloud: [
       'India is a big country with many states.',
-      'Hyderabad is the capital of Telangana.',
+      'Amaravati is the capital of Andhra Pradesh.',
       'New Delhi is the capital of India.',
     ],
     quiz: [
-      q('What is the capital of Telangana?', ['Chennai', 'Hyderabad', 'Mumbai', 'Kolkata'], 1, 'Hyderabad is the capital of Telangana.'),
+      q('What is the capital of Andhra Pradesh?', ['Chennai', 'Amaravati', 'Mumbai', 'Kolkata'], 1, 'Amaravati is the capital of Andhra Pradesh.'),
       q('What is the capital of India?', ['Mumbai', 'New Delhi', 'Bengaluru', 'Chennai'], 1, 'New Delhi is the capital of India.'),
       q('Chennai is the capital of…', ['Tamil Nadu', 'Kerala', 'Karnataka', 'Goa'], 0, 'Chennai is in Tamil Nadu.'),
     ],
@@ -908,15 +911,17 @@ export const gradeNumber = (grade: string | undefined): number => Number(String(
 
 /**
  * Built-in chapters for a subject, only those written for this class when
- * given. A Class 6-10 simulation lab shows only in the classes whose
- * Telangana syllabus has the chapter it teaches.
+ * given. A Class 6-10 simulation lab shows only in the classes whose active
+ * state syllabus has the chapter it teaches.
  */
 export function labChaptersFor(subject: string, grade?: string): LabChapter[] {
   const n = grade ? gradeNumber(grade) : null;
-  const syllabusLabs = grade ? syllabusLabIds(grade) : null;
+  const activeState = getActiveStateProfile().code;
+  const syllabusLabs = grade ? activeSyllabusLabIds(grade, activeState) : null;
   return LAB_CHAPTERS.filter(
     (chapter) =>
       chapter.subject === subject &&
+      (!chapter.stateScope || chapter.stateScope.includes(activeState)) &&
       (n === null || (n >= chapter.grades[0] && n <= chapter.grades[1])) &&
       (!syllabusLabs || chapter.game.kind !== 'sim' || syllabusLabs.has(chapter.id))
   );

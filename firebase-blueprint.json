@@ -1,0 +1,288 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated Pathana Shakthi user profile with strictly self-owned PII and immutable student role assignment.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID owning this profile."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["student"],
+          "description": "Client self-created role; restricted to student only."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Student display name."
+        },
+        "grade": {
+          "type": "string",
+          "enum": [
+            "Class 1",
+            "Class 2",
+            "Class 3",
+            "Class 4",
+            "Class 5",
+            "Class 6",
+            "Class 7",
+            "Class 8",
+            "Class 9",
+            "Class 10"
+          ],
+          "description": "Student class from Class 1 to Class 10."
+        },
+        "rollNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10,
+          "pattern": "^[0-9]{1,4}$",
+          "description": "Student class roll number."
+        },
+        "schoolName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "School name for the student."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160,
+          "description": "Verified account email address."
+        },
+        "avatar": {
+          "type": "string",
+          "maxLength": 16,
+          "description": "Avatar emoji."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether account is active."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-update timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "role",
+        "name",
+        "grade",
+        "rollNumber",
+        "schoolName",
+        "email",
+        "avatar",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StudentProfile": {
+      "title": "StudentProfile",
+      "description": "Student learning profile, stars, streak, language preferences, and progress owned by ownerUid.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID owning this student record."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "grade": {
+          "type": "string",
+          "enum": [
+            "Class 1",
+            "Class 2",
+            "Class 3",
+            "Class 4",
+            "Class 5",
+            "Class 6",
+            "Class 7",
+            "Class 8",
+            "Class 9",
+            "Class 10"
+          ]
+        },
+        "rollNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10,
+          "pattern": "^[0-9]{1,4}$"
+        },
+        "schoolName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "avatar": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "stars": {
+          "type": "number"
+        },
+        "streakDays": {
+          "type": "number"
+        },
+        "appLanguage": {
+          "type": "string",
+          "enum": ["English", "Telugu", "Hindi"]
+        },
+        "easyMode": {
+          "type": "string",
+          "enum": ["auto", "on", "off"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerUid",
+        "name",
+        "grade",
+        "rollNumber",
+        "schoolName",
+        "avatar",
+        "stars",
+        "streakDays",
+        "appLanguage",
+        "easyMode",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "Server-provisioned administrator marker document.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "active": {
+          "type": "boolean"
+        }
+      },
+      "required": ["uid", "active"]
+    },
+    "PlatformConfig": {
+      "title": "PlatformConfig",
+      "description": "State and academic year runtime configuration managed by authorized SuperAdmins via backend routes.",
+      "type": "object",
+      "properties": {
+        "activeState": { "type": "string", "enum": ["ap", "tg"] },
+        "activeAcademicYear": { "type": "string", "maxLength": 16 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["activeState", "activeAcademicYear", "updatedAt"]
+    },
+    "DocumentRegistry": {
+      "title": "DocumentRegistry",
+      "description": "AP official source verification registry state.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "verificationStatus": { "type": "string", "enum": ["verified_official", "pending_verification", "supplementary"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "verificationStatus", "updatedAt"]
+    },
+    "SchoolEvent": {
+      "title": "SchoolEvent",
+      "description": "School-specific local calendar events overlaid onto read-only official AP calendar dates.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "schoolId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "academicYear": { "type": "string", "maxLength": 16 },
+        "title": { "type": "string", "maxLength": 120 },
+        "startDate": { "type": "string", "maxLength": 16 }
+      },
+      "required": ["id", "schoolId", "academicYear", "title", "startDate"]
+    },
+    "TeacherTraining": {
+      "title": "TeacherTraining",
+      "description": "Platform-internal teacher practice record for AP training modules (not official government certification).",
+      "type": "object",
+      "properties": {
+        "moduleId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "schoolId": { "type": "string", "maxLength": 64 },
+        "completedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["moduleId", "uid", "schoolId", "completedAt"]
+    },
+    "SchoolObservation": {
+      "title": "SchoolObservation",
+      "description": "Role-restricted classroom mentoring observation record under the Pathana Shakthi Supplementary AP Framework.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "schoolId": { "type": "string", "maxLength": 64 },
+        "academicYear": { "type": "string", "maxLength": 16 },
+        "grade": { "type": "string", "maxLength": 20 },
+        "observerUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "schoolId", "academicYear", "grade", "observerUid", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account profiles indexed by Firebase Auth UID."
+    },
+    "/students/{studentId}": {
+      "schema": { "$ref": "#/entities/StudentProfile" },
+      "description": "Student classroom and learning progress documents."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "Administrator role lookup documents."
+    },
+    "/platformConfig/{configId}": {
+      "schema": { "$ref": "#/entities/PlatformConfig" },
+      "description": "AP/TG state & academic year governance settings."
+    },
+    "/documentRegistry/{docId}": {
+      "schema": { "$ref": "#/entities/DocumentRegistry" },
+      "description": "Verification status overrides for official AP education source documents."
+    },
+    "/schoolEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/SchoolEvent" },
+      "description": "Local school calendar events complementing official AP holidays and exam windows."
+    },
+    "/teacherTraining/{trainingId}": {
+      "schema": { "$ref": "#/entities/TeacherTraining" },
+      "description": "Internal AP teacher training module practice progress records."
+    },
+    "/schoolObservations/{observationId}": {
+      "schema": { "$ref": "#/entities/SchoolObservation" },
+      "description": "Role-restricted school mentoring observations."
+    }
+  }
+}

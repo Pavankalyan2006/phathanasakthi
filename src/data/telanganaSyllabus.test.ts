@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { TELANGANA_SYLLABUS, syllabusFor, syllabusLabIds, syllabusTitleKey } from "./telanganaSyllabus";
 import { LAB_CHAPTERS, labCardsFor, labChapterById, labChaptersFor } from "./learnPlay";
+import { setPlatformStateConfig } from "./stateConfig";
 
 const HIGH = [6, 7, 8, 9, 10];
 
@@ -29,7 +30,9 @@ test("every syllabus lab exists as a simulation chapter, and every simulation ch
     assert.ok(lab, `missing lab ${id}`);
     assert.equal(lab!.game.kind, "sim", id);
   }
-  for (const c of LAB_CHAPTERS.filter((c) => c.game.kind === "sim")) assert.ok(used.has(c.id), `unused lab ${c.id}`);
+  for (const c of LAB_CHAPTERS.filter((c) => c.game.kind === "sim" && (!c.stateScope || c.stateScope.includes("tg")))) {
+    assert.ok(used.has(c.id), `unused lab ${c.id}`);
+  }
   for (const [n, books] of Object.entries(TELANGANA_SYLLABUS)) {
     for (const b of books) {
       for (const u of b.units) {
@@ -42,23 +45,28 @@ test("every syllabus lab exists as a simulation chapter, and every simulation ch
 });
 
 test("a lab shows only in the classes whose syllabus teaches it, with enough cards", () => {
-  const ids = (subject: string, grade: string) => labChaptersFor(subject, grade).map((c) => c.id);
-  assert.ok(ids("Science", "Class 9").includes("hs-refraction"));
-  assert.ok(!ids("Science", "Class 9").includes("hs-lens"));
-  assert.ok(ids("Science", "Class 10").includes("hs-lens"));
-  assert.ok(ids("Maths", "Class 6").includes("hs-integers"));
-  assert.ok(!ids("Maths", "Class 10").includes("hs-integers"));
-  assert.ok(!ids("Science", "Class 5").some((id) => id.startsWith("hs-")), "no labs below Class 6");
-  for (const n of HIGH) {
-    for (const id of syllabusLabIds(`Class ${n}`)) {
-      const cards = labCardsFor(labChapterById(id)!, `Class ${n}`);
-      assert.ok(cards.length >= 3, `Class ${n} ${id}: ${cards.length} cards`);
-      assert.ok(cards.every((c) => c.sim), `Class ${n} ${id}: every card has a simulation`);
+  setPlatformStateConfig({ activeState: "tg" });
+  try {
+    const ids = (subject: string, grade: string) => labChaptersFor(subject, grade).map((c) => c.id);
+    assert.ok(ids("Science", "Class 9").includes("hs-refraction"));
+    assert.ok(!ids("Science", "Class 9").includes("hs-lens"));
+    assert.ok(ids("Science", "Class 10").includes("hs-lens"));
+    assert.ok(ids("Maths", "Class 6").includes("hs-integers"));
+    assert.ok(!ids("Maths", "Class 10").includes("hs-integers"));
+    assert.ok(!ids("Science", "Class 5").some((id) => id.startsWith("hs-")), "no labs below Class 6");
+    for (const n of HIGH) {
+      for (const id of syllabusLabIds(`Class ${n}`)) {
+        const cards = labCardsFor(labChapterById(id)!, `Class ${n}`);
+        assert.ok(cards.length >= 3, `Class ${n} ${id}: ${cards.length} cards`);
+        assert.ok(cards.every((c) => c.sim), `Class ${n} ${id}: every card has a simulation`);
+      }
     }
+    const circuit = labChapterById("hs-circuits")!;
+    assert.ok(!labCardsFor(circuit, "Class 6").some((c) => /Ohm/.test(c.title)), "Class 6 does not get Ohm's law");
+    assert.ok(labCardsFor(circuit, "Class 10").some((c) => /Ohm/.test(c.title)));
+  } finally {
+    setPlatformStateConfig({ activeState: "ap" });
   }
-  const circuit = labChapterById("hs-circuits")!;
-  assert.ok(!labCardsFor(circuit, "Class 6").some((c) => /Ohm/.test(c.title)), "Class 6 does not get Ohm's law");
-  assert.ok(labCardsFor(circuit, "Class 10").some((c) => /Ohm/.test(c.title)));
 });
 
 test("title keys match OCR chapter titles loosely", () => {

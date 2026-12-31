@@ -107,7 +107,7 @@ export const GEO_STRINGS = {
   kind_reference: L('Reference figure (world-countries dataset)', 'సూచన సంఖ్య (world-countries డేటాసెట్)', 'संदर्भ आँकड़ा (world-countries डेटासेट)'),
   km2: L('{n} km²', '{n} కి.మీ²', '{n} किमी²'),
   youSelected: L('Selected: {name}', 'ఎంచుకున్నది: {name}', 'चुना गया: {name}'),
-  myState: L('My state: Telangana', 'నా రాష్ట్రం: తెలంగాణ', 'मेरा राज्य: तेलंगाना'),
+  myState: L('My state: Andhra Pradesh', 'నా రాష్ట్రం: ఆంధ్రప్రదేశ్', 'मेरा राज्य: आंध्र प्रदेश'),
   englishOnly: L('Details in English', 'వివరాలు ఇంగ్లీషులో', 'विवरण अंग्रेज़ी में'),
   // quiz
   quiz: L('Quiz', 'క్విజ్', 'क्विज़'),

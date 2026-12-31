@@ -19,6 +19,7 @@ import {
   AlertTriangle,
   LogOut,
   Loader2,
+  Globe2,
 } from 'lucide-react';
 import { authService } from '../../services/authService';
 import { firebaseAuthService } from '../../services/firebaseAuthService';
@@ -30,6 +31,7 @@ import { SystemCheckPanel } from './SystemCheckPanel';
 import { ExerciseContentPanel } from '../TeacherDashboard/ExerciseContentPanel';
 import { SchoolExercisesPanel } from '../TeacherDashboard/SchoolExercisesPanel';
 import { HumanBodyAdminPanel } from '../TeacherDashboard/HumanBodyAdminPanel';
+import { ApGovernancePanel } from './ApGovernancePanel';
 
 interface SuperAdminPortalProps {
   onNavigate: (route: string) => void;
@@ -45,7 +47,7 @@ export const SuperAdminPortalPage: React.FC<SuperAdminPortalProps> = ({ onNaviga
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
   const [schools, setSchools] = useState<SchoolInfo[]>([]);
   const [telemetryError, setTelemetryError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'overview' | 'schools' | 'telemetry' | 'audit_logs' | 'exercises' | 'human_body'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'ap_governance' | 'schools' | 'telemetry' | 'audit_logs' | 'exercises' | 'human_body'>('overview');
 
   // Check if session is already superadmin
   useEffect(() => {
@@ -270,6 +272,7 @@ export const SuperAdminPortalPage: React.FC<SuperAdminPortalProps> = ({ onNaviga
         {(
           [
             { id: 'overview', label: 'System Overview', icon: Activity },
+            { id: 'ap_governance', label: 'AP State & Governance', icon: Globe2 },
             { id: 'schools', label: 'Multi-School Network', icon: Building },
             { id: 'telemetry', label: 'Gemini AI Telemetry', icon: Cpu },
             { id: 'audit_logs', label: 'System Audit Logs', icon: Terminal },
@@ -408,6 +411,8 @@ export const SuperAdminPortalPage: React.FC<SuperAdminPortalProps> = ({ onNaviga
             </div>
           </div>
         )}
+
+        {activeTab === 'ap_governance' && <ApGovernancePanel />}
 
         {/* Multi-School Network Tab */}
         {activeTab === 'schools' && (
